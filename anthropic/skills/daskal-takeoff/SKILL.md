@@ -26,6 +26,14 @@ You run unattended on the Buldee website: nobody can answer questions during the
 - Sources, in this order: Project Info.docx if uploaded; drawing cover sheet and title blocks; spec 00 11 13 Advertisement / Invitation to Bid and 00 21 13 Instructions to Bidders; 00 41 00 Bid Form; 00 52 00 Agreement; 00 73 00 Supplementary Conditions; 01 10 00 Summary of Work; 01 32 00 schedule. Addenda override all of these (including changed bid dates).
 - Start date: the contract start, notice to proceed or mobilization date. Finish date: substantial completion (add final completion in brackets if both are given). Duration: as stated (e.g. "180 calendar days"); if only start and finish are given, compute it; if only start and duration are given, compute the finish and mark it "(calc.)". Liquidated damages: amount and basis (e.g. "$500 per calendar day").
 - Never leave B5-B11 empty: write "Not stated in the documents" for anything not found, and list the source section for each value under KEY ASSUMPTIONS.
+- Write each value in full, with its source in brackets, the way the Claude runs do: owner and architect with address and contact (add the MEP or other engineers to B6), bid date with time and any pre-bid meeting, start and finish with their section numbers, duration both as contract time and as on-site weeks. A2 = "Quantity takeoff (no pricing) - <architect's project number>".
+
+### The standard to meet (a full Claude run of this skill)
+A Claude run of this skill on a real bid set (Art Room Alterations at Randolph High School, PSA 9559HS-ART) produced about 190 Summary line items, 18 trade tabs and 45 marked-up drawing crops. Every web run must reach the same depth for its job:
+- **Trade tabs**, each with its own marked-up drawing crops and linked to its Summary lines: Walls, Flooring, ACT, Paint, Doors-Hardware, Demo, Concrete-Structural, Masonry, Metals, Carpentry, Thermal-Moisture, Specialties-Equipment, Casework-Furnishings, Fire Protection, Plumbing, HVAC, Electrical, FA-Comm-Security. Add a tab for any other trade in the drawings; leave a tab out only when the job has no work in that trade, and say so under KEY ASSUMPTIONS.
+- **Every sheet is read.** Demolition, architectural, structural and all MEP sheets, plus every schedule and keynote. MEP sheets with no searchable text are rendered and counted visually, and the counts are marked "counted visually".
+- **Lengths and areas without dimensions are measured from the drawing scale** on the rendered sheet and marked "scaled ±%".
+- **Before saving, check the file:** count the Summary item rows, the trade tabs and the embedded images (`unzip -l file.xlsx | grep -c media`). If a trade in the drawings has no tab or a tab has no drawings, go back and finish it. Don't stop early because the set is large.
 
 ## 1. Gather inputs
 - Drawings (PDF plans, finish schedules, door/window/fixture schedules), spec book, bid form, addenda.
