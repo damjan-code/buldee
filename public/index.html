@@ -713,7 +713,16 @@ $("#regForm").addEventListener("submit",e=>{ e.preventDefault();
   if(!$("#rg-terms").checked) miss.push("agreement to the Terms");
   if(miss.length){ $("#regErr").textContent="Please add "+miss.join(", ")+"."; return; }
   profile=Object.assign({color:"#5b9bd5"},profile||{},rgDraft()); try{localStorage.setItem("conny-profile",JSON.stringify(profile));}catch(e){} showLogo();
-  signIn("email", v("rg-first")+" "+v("rg-last"), {first:v("rg-first"),last:v("rg-last"),company:v("rg-company"),role:$("#rg-role").value,phone:v("rg-phone"),email:v("rg-email")}); });
+  signIn("email", v("rg-first")+" "+v("rg-last"), {first:v("rg-first"),last:v("rg-last"),company:v("rg-company"),role:$("#rg-role").value,phone:v("rg-phone"),email:v("rg-email")});
+  sendConfirmEmail(v("rg-email"),v("rg-first"),v("rg-company")); });
+/* Registration confirmation email (real site only; /api/register sends it through Resend) */
+function sendConfirmEmail(email,first,company){
+  fetch("/api/register",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({email,first,company})})
+    .then(r=>r.ok?r.json():null).then(d=>{ if(d&&d.sent) toast("We sent a confirmation email to "+email+"."); }).catch(()=>{});
+}
+function toast(t){ const d=document.createElement("div"); d.textContent=t; d.setAttribute("role","status");
+  d.style.cssText="position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#13203a;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;z-index:9999;max-width:calc(100% - 32px);box-shadow:0 6px 20px rgba(0,0,0,.2)";
+  document.body.appendChild(d); setTimeout(()=>d.remove(),6000); }
 $("#ltOut").onclick=()=>{ user=null; try{localStorage.removeItem("buldee-user");}catch(e){} showUser(); };
 $("#signCancel").onclick=()=>{ pending=null; $("#signModal").hidden=true; };
 $("#signOut").onclick=()=>{ user=null; try{localStorage.removeItem("buldee-user");}catch(e){} showUser(); files=[]; $("#log").innerHTML=""; render(); };

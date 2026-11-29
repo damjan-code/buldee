@@ -27,3 +27,15 @@ Commit the `claude-lock.json` it writes. Then copy the agent and environment IDs
 | `BLOB_READ_WRITE_TOKEN` | added automatically when you connect a Vercel Blob store |
 
 To change the skill or the agent, edit the files and run `ant apply` again.
+
+## Registration confirmation email
+
+`api/register.ts` emails each new registration through [Resend](https://resend.com). In Vercel add:
+
+| Vercel env var | Value |
+| --- | --- |
+| `RESEND_API_KEY` | API key from resend.com |
+| `BULDEE_EMAIL_FROM` | e.g. `Buldee <hello@buldee.ai>` (the domain must be verified in Resend: add its DNS records in GoDaddy) |
+| `BULDEE_SITE_URL` | optional, defaults to `https://buldee.ai` |
+
+Until these are set, registration works as before and no email is sent.
