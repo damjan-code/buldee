@@ -1,15 +1,14 @@
 // POST /api/runs - start a Take Off or Estimate run.
-// Body: { job, files: [{url, name}], company?: {name, slogan, addr, tel, email, web, logo?}, tool?: "takeoff" | "estimate", markup?: number }
-// The files were uploaded to Vercel Blob by the browser (see api/upload.ts).
+// Body: { job, files: [{fileId, name, sig}] (from /api/stage-file), company?: {name, slogan, addr, tel, email, web, logo?}, tool?: "takeoff" | "estimate", markup?: number }
+// The browser uploads each file to Vercel Blob (api/upload.ts), then /api/stage-file moves it into the Files API.
 import { toFile } from "@anthropic-ai/sdk";
-import { del } from "@vercel/blob";
 import {
-  AGENT_ID, ESTIMATE_AGENT_ID, ENVIRONMENT_ID, MAX_FILES, RUN_BUDGET_CENTS,
-  checkAccess, client, configured, json,
+  AGENT_ID, ESTIMATE_AGENT_ID, ENVIRONMENT_ID, RUN_BUDGET_CENTS,
+  checkAccess, client, configured, fileSigOk, json,
 } from "../lib/anthropic.js";
 
 type Company = { name?: string; slogan?: string; addr?: string; tel?: string; fax?: string; email?: string; web?: string; logo?: string | null };
-type Body = { job?: string; files?: { url: string; name: string }[]; company?: Company | null; tool?: string; markup?: number };
+type Body = { job?: string; files?: { fileId: string; name: string; sig: string }[]; company?: Company | null; tool?: string; markup?: number };
 
 const safeName = (s: string) => s.replace(/[\\/:*?"<>|\u0000-\u001f]+/g, "_").slice(0, 120) || "file";
 
@@ -20,19 +19,18 @@ export async function POST(req: Request): Promise<Response> {
   if (denied) return denied;
   const markup = Math.min(100, Math.max(0, Number(body.markup ?? 15) || 0));
   const job = safeName((body.job ?? "").trim() || "Job");
-  const files = (body.files ?? []).slice(0, MAX_FILES);
+  const files = body.files ?? [];
   if (!files.length) return json({ error: "no_files" }, 400);
-  const blobHost = /\.public\.blob\.vercel-storage\.com$/;
-  if (files.some((f) => !blobHost.test(new URL(f.url).hostname))) return json({ error: "bad_file_url" }, 400);
+  if (files.some((f) => !f.fileId || !fileSigOk(f.fileId, f.sig))) return json({ error: "bad_file" }, 400);
 
-  const resources: { type: "file"; file_id: string; mount_path: string }[] = [];
-  try {
-    for (const f of files) {
-      const r = await fetch(f.url);
-      if (!r.ok) throw new Error(`could not read ${f.name}`);
-      const up = await client.files.upload({ file: await toFile(r, safeName(f.name)) });
-      resources.push({ type: "file", file_id: up.id, mount_path: `/job/${safeName(f.name)}` });
-    }
+  const used = new Set<string>();
+  const resources: { type: "file"; file_id: string; mount_path: string }[] = files.map((f) => {
+    let n = safeName(f.name), k = 2;
+    while (used.has(n.toLowerCase())) n = safeName(f.name).replace(/(\.[^.]*)?$/, (ext) => ` (${k++})${ext}`);
+    used.add(n.toLowerCase());
+    return { type: "file" as const, file_id: f.fileId, mount_path: `/job/${n}` };
+  });
+  {
     const c = body.company;
     if (c && (c.name || c.slogan || c.logo)) {
       const { logo, ...info } = c;
@@ -46,9 +44,6 @@ export async function POST(req: Request): Promise<Response> {
         resources.push({ type: "file", file_id: img.id, mount_path: "/company/logo.png" });
       }
     }
-  } finally {
-    // The job files now live in the Anthropic Files API; drop the temporary blobs.
-    await del(files.map((f) => f.url)).catch(() => {});
   }
 
   const session = await client.beta.sessions.create({
@@ -56,7 +51,7 @@ export async function POST(req: Request): Promise<Response> {
     environment_id: ENVIRONMENT_ID,
     title: `${tool === "estimate" ? "Estimate" : "Take Off"} - ${job}`,
     resources,
-    budget: { type: "limit", max_list_cost: { amount: RUN_BUDGET_CENTS, currency: "USD" } },
+    ...(RUN_BUDGET_CENTS ? { budget: { type: "limit" as const, max_list_cost: { amount: RUN_BUDGET_CENTS, currency: "USD" } } } : {}),
     initial_events: [
       {
         type: "user.message",

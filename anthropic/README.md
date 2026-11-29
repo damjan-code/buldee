@@ -26,7 +26,7 @@ Commit the `claude-lock.json` it writes. Then copy the agent and environment IDs
 | `BULDEE_ESTIMATE_AGENT_ID` | the estimate `agent_...` from `claude-lock.json` |
 | `BULDEE_ENVIRONMENT_ID` | `env_...` from `claude-lock.json` |
 | `BULDEE_ACCESS_CODE` | any code; the page asks for it before a paid run (until real sign-in exists) |
-| `BULDEE_RUN_BUDGET_CENTS` | optional, per-run spend cap in cents, default `2500` ($25) |
+| `BULDEE_RUN_BUDGET_CENTS` | optional, per-run spend cap in cents (e.g. `5000` = $50). Not set = no cap. |
 | `BLOB_READ_WRITE_TOKEN` | added automatically when you connect a Vercel Blob store |
 
 To change the skill or the agent, edit the files and run `ant apply` again.

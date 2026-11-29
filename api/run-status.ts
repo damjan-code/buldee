@@ -8,8 +8,12 @@ export async function GET(req: Request): Promise<Response> {
   if (!/^sesn_[A-Za-z0-9]+$/.test(id)) return json({ error: "bad_id" }, 400);
 
   const session = await client.beta.sessions.retrieve(id);
-  if (session.status === "terminated") return json({ status: "failed", reason: "terminated" });
-  if (session.status !== "idle") return json({ status: "running" });
+  // What the run has used so far, at list prices, and how long it has been working.
+  const u = (session as { usage?: { list_cost?: { amount?: string }; active_seconds?: number } }).usage;
+  const usage = { costCents: Number(u?.list_cost?.amount ?? 0) || 0, activeSeconds: u?.active_seconds ?? 0 };
+  const out = (b: Record<string, unknown>) => json({ ...b, usage });
+  if (session.status === "terminated") return out({ status: "failed", reason: "terminated" });
+  if (session.status !== "idle") return out({ status: "running" });
 
   // Idle: find out why from the latest idle event.
   const page = await client.beta.sessions.events.list(id, { order: "desc", limit: 50 });
@@ -26,16 +30,16 @@ export async function GET(req: Request): Promise<Response> {
         deny_message: "Unattended run: skip this step and note it under Key Assumptions.",
       })),
     });
-    return json({ status: "running" });
+    return out({ status: "running" });
   }
-  if (stop?.type === "budget_reached") return json({ status: "failed", reason: "budget_reached" });
-  if (stop && stop.type !== "end_turn") return json({ status: "failed", reason: stop.type });
+  if (stop?.type === "budget_reached") return out({ status: "failed", reason: "budget_reached" });
+  if (stop && stop.type !== "end_turn") return out({ status: "failed", reason: stop.type });
 
   const files = [];
   for await (const f of client.beta.files.list({ scope_id: id, betas: ["managed-agents-2026-04-01"] })) {
     if (f.filename.toLowerCase().endsWith(".xlsx")) files.push({ id: f.id, name: f.filename, size: f.size_bytes });
   }
   // Outputs can take a few seconds to show up after the run goes idle.
-  if (!files.length) return json({ status: "finishing" });
-  return json({ status: "done", files });
+  if (!files.length) return out({ status: "finishing" });
+  return out({ status: "done", files });
 }
