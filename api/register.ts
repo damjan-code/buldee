@@ -1,7 +1,9 @@
-// POST /api/register - sends the registration confirmation email.
+// POST /api/register - sends the registration confirmation email with a link the person must click
+// before their login works (see api/verify.ts).
 // Body: { email, first?, company? }. Uses Resend (https://resend.com):
 // RESEND_API_KEY and BULDEE_EMAIL_FROM (e.g. "Buldee <hello@buldee.ai>", on a domain verified in Resend).
 import { json } from "../lib/anthropic.js";
+import { makeToken } from "../lib/confirm.js";
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 const clip = (s: unknown, n: number) => (typeof s === "string" ? s.replace(/[\r\n\t]+/g, " ").trim().slice(0, n) : "");
@@ -26,19 +28,21 @@ export async function POST(req: Request): Promise<Response> {
 
   const first = esc(clip(body.first, 40)), company = esc(clip(body.company, 80));
   const site = process.env.BULDEE_SITE_URL ?? "https://buldee.ai";
+  const link = `${site}/?confirm=${encodeURIComponent(makeToken(email))}`;
   const html = `<div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;color:#13203a;max-width:560px">
 <p style="font-size:28px;font-weight:800;margin:0 0 16px">Buld<span style="color:#c97a12">ee</span></p>
 <p>Hi${first ? " " + first : ""},</p>
-<p>Your Buldee account${company ? " for " + company : ""} is registered. You can now upload a job and try one project free: up to 4 files (drawings, specs, site photos), 30 MB each.</p>
-<p><a href="${site}/#profile" style="display:inline-block;background:#1f4e9e;color:#fff;padding:10px 18px;border-radius:999px;text-decoration:none;font-weight:600">Go to My profile</a></p>
+<p>Thanks for registering${company ? " " + company : ""} at Buldee. Please confirm your email address to activate your account. Your login works once you've confirmed.</p>
+<p><a href="${link}" style="display:inline-block;background:#1f4e9e;color:#fff;padding:10px 18px;border-radius:999px;text-decoration:none;font-weight:600">Confirm my email</a></p>
+<p style="color:#5b6678;font-size:13px">The link works for 3 days. After that, register again to get a new one.</p>
 <p style="color:#5b6678;font-size:13px">If you didn't register at Buldee, you can ignore this email.</p>
 </div>`;
-  const text = `Hi${first ? " " + clip(body.first, 40) : ""},\n\nYour Buldee account${company ? " for " + clip(body.company, 80) : ""} is registered. You can now upload a job and try one project free: up to 4 files (drawings, specs, site photos), 30 MB each.\n\nMy profile: ${site}/#profile\n\nIf you didn't register at Buldee, you can ignore this email.`;
+  const text = `Hi${first ? " " + clip(body.first, 40) : ""},\n\nThanks for registering at Buldee${company ? " (" + clip(body.company, 80) + ")" : ""}. Please confirm your email address to activate your account. Your login works once you've confirmed.\n\nConfirm my email: ${link}\n\nThe link works for 3 days.\n\nIf you didn't register at Buldee, you can ignore this email.`;
 
   const r = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: { authorization: `Bearer ${key}`, "content-type": "application/json" },
-    body: JSON.stringify({ from, to: [email], subject: "Welcome to Buldee: your registration is confirmed", html, text }),
+    body: JSON.stringify({ from, to: [email], subject: "Confirm your email to activate your Buldee account", html, text }),
   });
   if (!r.ok) return json({ sent: false, error: "send_failed" }, 502);
   return json({ sent: true });

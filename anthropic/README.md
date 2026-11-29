@@ -30,12 +30,13 @@ To change the skill or the agent, edit the files and run `ant apply` again.
 
 ## Registration confirmation email
 
-`api/register.ts` emails each new registration through [Resend](https://resend.com). In Vercel add:
+`api/register.ts` emails each new registration a "Confirm my email" link through [Resend](https://resend.com); the login only works after the link is clicked (`api/verify.ts` checks it; links are signed and last 3 days). In Vercel add:
 
 | Vercel env var | Value |
 | --- | --- |
 | `RESEND_API_KEY` | API key from resend.com |
 | `BULDEE_EMAIL_FROM` | e.g. `Buldee <hello@buldee.ai>` (the domain must be verified in Resend: add its DNS records in GoDaddy) |
 | `BULDEE_SITE_URL` | optional, defaults to `https://buldee.ai` |
+| `BULDEE_EMAIL_SECRET` | optional, any long random text used to sign the links (defaults to one derived from `RESEND_API_KEY`) |
 
-Until these are set, registration works as before and no email is sent.
+Until these are set, registration signs people in right away and no email is sent.

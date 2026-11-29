@@ -697,7 +697,9 @@ $("#home").onclick=()=>{$("#limitMsg").textContent="";$("#landMsg").textContent=
 $("#sampleBid").onclick=()=>{files=[];manual=false;$("#jobName").value="12-03-2026 Bridgewater-Raritan Middle School Classroom Interior Renovations";addFiles(SAMPLES.bid,true);$("#log").innerHTML="";};
 $("#sampleField").onclick=()=>{files=[];manual=false;$("#jobName").value="Wallington Municipal";addFiles(SAMPLES.field,true);$("#log").innerHTML="";};
 document.querySelectorAll(".sso button, .lt-btns button").forEach(b=>b.onclick=()=>signIn(b.dataset.p));
-$("#emailSign").addEventListener("submit",e=>{ e.preventDefault(); signIn("email ("+$("#signEmail").value+")"); });
+$("#emailSign").addEventListener("submit",e=>{ e.preventDefault(); const em=$("#signEmail").value.trim(), p=getPend();
+  if(p&&p.det&&p.det.email.toLowerCase()===em.toLowerCase()){ $("#signModal").hidden=true; showConfirmWait(em); return; }
+  signIn("email ("+em+")"); });
 $("#toReg").onclick=()=>{ $("#signModal").hidden=true; $("#regErr").textContent=""; $("#regModal").hidden=false; $("#rg-first").focus(); };
 $("#regX").onclick=()=>{ pending=null; $("#regModal").hidden=true; };
 $("#signX").onclick=()=>{ pending=null; $("#signModal").hidden=true; };
@@ -713,12 +715,38 @@ $("#regForm").addEventListener("submit",e=>{ e.preventDefault();
   if(!$("#rg-terms").checked) miss.push("agreement to the Terms");
   if(miss.length){ $("#regErr").textContent="Please add "+miss.join(", ")+"."; return; }
   profile=Object.assign({color:"#5b9bd5"},profile||{},rgDraft()); try{localStorage.setItem("conny-profile",JSON.stringify(profile));}catch(e){} showLogo();
-  signIn("email", v("rg-first")+" "+v("rg-last"), {first:v("rg-first"),last:v("rg-last"),company:v("rg-company"),role:$("#rg-role").value,phone:v("rg-phone"),email:v("rg-email")});
-  sendConfirmEmail(v("rg-email"),v("rg-first"),v("rg-company")); });
-/* Registration confirmation email (real site only; /api/register sends it through Resend) */
-function sendConfirmEmail(email,first,company){
-  fetch("/api/register",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({email,first,company})})
-    .then(r=>r.ok?r.json():null).then(d=>{ if(d&&d.sent) toast("We sent a confirmation email to "+email+"."); }).catch(()=>{});
+  const name=v("rg-first")+" "+v("rg-last"), det={first:v("rg-first"),last:v("rg-last"),company:v("rg-company"),role:$("#rg-role").value,phone:v("rg-phone"),email:v("rg-email")};
+  sendConfirmEmail(name,det); });
+/* Registration confirmation: on the real site the login only works after the person clicks the link in the email.
+   /api/register sends it (Resend); /api/verify checks the link. Where email isn't set up, registration signs in as before. */
+function getPend(){ try{ return JSON.parse(localStorage.getItem("buldee-pending")||"null"); }catch(e){ return null; } }
+async function sendConfirmEmail(name,det){
+  const btn=$("#regForm button[type=submit]")||$("#regForm button.primary"); if(btn) btn.disabled=true;
+  let r=null; try{ r=await fetch("/api/register",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({email:det.email,first:det.first,company:det.company})}); }catch(e){}
+  if(btn) btn.disabled=false;
+  const d=r?await r.json().catch(()=>null):null;
+  if(!r||!d||(r.status===503&&d.error==="not_configured")||r.status===404){ signIn("email",name,det); return; }
+  if(!d.sent){ $("#regErr").textContent=d.error==="rate_limited"?"We already sent a confirmation email to that address. Check your inbox and spam folder.":"We couldn't send the confirmation email. Check the address and try again."; return; }
+  try{ localStorage.setItem("buldee-pending",JSON.stringify({name,det,at:Date.now()})); }catch(e){}
+  $("#regModal").hidden=true; pending=null; showConfirmWait(det.email);
+}
+function showConfirmWait(email){
+  let m=$("#confirmModal");
+  if(!m){ m=document.createElement("div"); m.className="modal"; m.id="confirmModal"; m.setAttribute("role","dialog"); m.setAttribute("aria-modal","true");
+    m.innerHTML='<div class="dialog"><button class="xbtn" type="button" aria-label="Close">&times;</button><h2>Confirm your email</h2><p id="confirmTxt"></p><p class="sub">Your login works once you click the link in that email. The link works for 3 days. If you don\'t see it, check your spam folder.</p></div>';
+    document.body.appendChild(m); m.querySelector(".xbtn").onclick=()=>{ m.hidden=true; }; }
+  m.querySelector("#confirmTxt").textContent="We sent a confirmation link to "+email+".";
+  m.hidden=false;
+}
+async function checkConfirmLink(){
+  const t=new URLSearchParams(location.search).get("confirm"); if(!t) return;
+  history.replaceState(null,"",location.pathname+location.hash);
+  let d=null; try{ const r=await fetch("/api/verify?t="+encodeURIComponent(t),{cache:"no-store"}); d=await r.json(); }catch(e){}
+  if(!d||!d.ok){ toast(d&&d.error==="expired"?"That confirmation link has expired. Please register again to get a new one.":"That confirmation link isn't valid. Please register again."); return; }
+  const p=getPend(); try{ localStorage.removeItem("buldee-pending"); }catch(e){}
+  if(p&&p.det&&p.det.email.toLowerCase()===d.email.toLowerCase()) signIn("email",p.name,Object.assign({},p.det,{verified:true}));
+  else signIn("email ("+d.email+")",d.email,{email:d.email,verified:true});
+  toast("Email confirmed. You're signed in.");
 }
 function toast(t){ const d=document.createElement("div"); d.textContent=t; d.setAttribute("role","status");
   d.style.cssText="position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#13203a;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;z-index:9999;max-width:calc(100% - 32px);box-shadow:0 6px 20px rgba(0,0,0,.2)";
@@ -1124,6 +1152,7 @@ async function liveDownload(rec,btn){
 }
 
 drawRgSheet();
+checkConfirmLink();
 hashRoute();
 </script>
 
