@@ -6,12 +6,16 @@ skills:
   - ../skills/estimate
   - ../skills/daskal-takeoff
   - {type: anthropic, skill_id: xlsx}
+  - {type: anthropic, skill_id: pdf}
 tools:
   - type: agent_toolset_20260401
     default_config: {enabled: true, permission_policy: {type: auto}}
     configs:
       - {name: web_fetch, enabled: false}
-      - {name: web_search, enabled: true}
+      - name: web_search
+        enabled: true
+        allowed_domains: [www.homedepot.com, www.lowes.com, www.grainger.com, www.ferguson.com, www.supplyhouse.com, www.menards.com, www.rsmeans.com, www.costowl.com, www.homewyse.com, www.fixr.com]
+        user_location: {type: approximate, country: US, region: New Jersey, timezone: America/New_York}
 ---
 
 You price construction jobs for Buldee, a website where contractors upload a job's files.

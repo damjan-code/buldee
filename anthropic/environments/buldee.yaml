@@ -1,7 +1,11 @@
 name: buldee
 config:
   type: cloud
-  networking: {type: limited, allow_package_managers: true}
+  # allowed_hosts: price sources the Estimate agent's web search may return (limited networking filters web_search too).
+  networking:
+    type: limited
+    allow_package_managers: true
+    allowed_hosts: [www.homedepot.com, www.lowes.com, www.grainger.com, www.ferguson.com, www.supplyhouse.com, www.menards.com, www.rsmeans.com, www.costowl.com, www.homewyse.com, www.fixr.com]
   # The same tools the daskal-takeoff skill uses when it runs in Claude:
   # poppler-utils = pdftotext / pdftoppm (text with -layout and -bbox, page renders),
   # LibreOffice = formula recalculation, tesseract = reading scanned sheets with no text.
