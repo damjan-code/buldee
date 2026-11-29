@@ -5,6 +5,7 @@ model: claude-opus-5-5
 skills:
   - ../skills/daskal-takeoff
   - {type: anthropic, skill_id: xlsx}
+  - {type: anthropic, skill_id: pdf}
 tools:
   - type: agent_toolset_20260401
     default_config: {enabled: true, permission_policy: {type: auto}}
