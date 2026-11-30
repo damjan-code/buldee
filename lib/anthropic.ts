@@ -2,10 +2,11 @@ import Anthropic from "@anthropic-ai/sdk";
 
 // IDs come from `ant apply` (see anthropic/README.md) and are set as Vercel env vars.
 export const AGENT_ID = process.env.BULDEE_TAKEOFF_AGENT_ID ?? "";
+export const ESTIMATE_AGENT_ID = process.env.BULDEE_ESTIMATE_AGENT_ID ?? "";
 export const ENVIRONMENT_ID = process.env.BULDEE_ENVIRONMENT_ID ?? "";
 
-// Hard cap per run, in US cents (list price). Default $25.
-export const RUN_BUDGET_CENTS = process.env.BULDEE_RUN_BUDGET_CENTS ?? "2500";
+// Optional hard cap per run, in US cents (list price). No cap unless BULDEE_RUN_BUDGET_CENTS is set.
+export const RUN_BUDGET_CENTS = /^[1-9]\d*$/.test(process.env.BULDEE_RUN_BUDGET_CENTS ?? "") ? process.env.BULDEE_RUN_BUDGET_CENTS! : "";
 
 export const client = new Anthropic(); // reads ANTHROPIC_API_KEY
 
@@ -24,12 +25,22 @@ export function checkAccess(req: Request): Response | null {
   return json({ error: "access_code" }, 401);
 }
 
-export function configured(): Response | null {
-  if (!process.env.ANTHROPIC_API_KEY || !AGENT_ID || !ENVIRONMENT_ID) {
+export function configured(tool: "takeoff" | "estimate" | "any" = "any"): Response | null {
+  const agent = tool === "estimate" ? ESTIMATE_AGENT_ID : tool === "takeoff" ? AGENT_ID : AGENT_ID || ESTIMATE_AGENT_ID;
+  if (!process.env.ANTHROPIC_API_KEY || !agent || !ENVIRONMENT_ID) {
     return json({ error: "not_configured" }, 503);
   }
   return null;
 }
 
-export const MAX_FILES = 4;
-export const MAX_BYTES = 30 * 1024 * 1024;
+// No limit on the number of files. 500 MB per file is the Anthropic Files API maximum.
+export const MAX_BYTES = 500 * 1024 * 1024;
+
+// Signs staged file ids so /api/runs only mounts files this site uploaded for this person.
+import { createHmac, timingSafeEqual } from "node:crypto";
+const stageKey = () => "buldee-stage:" + (process.env.BULDEE_EMAIL_SECRET || process.env.ANTHROPIC_API_KEY || "");
+export const signFile = (fileId: string) => createHmac("sha256", stageKey()).update(fileId).digest("base64url");
+export function fileSigOk(fileId: string, sig: string): boolean {
+  const a = Buffer.from(signFile(fileId)), b = Buffer.from(sig || "");
+  return a.length === b.length && timingSafeEqual(a, b);
+}

@@ -292,7 +292,7 @@ table.proj td:nth-child(2){white-space:nowrap}
         <button data-p="Salesforce"><span class="mk">S</span>Salesforce</button>
       </span>
       <span class="lt-user" id="ltUser" hidden><span id="ltWho"></span><button class="linkish" id="ltProfile">My profile</button><button class="linkish" id="ltOut">Sign out</button></span>
-      <p class="lt-line" id="ltLine">and Try One Project for free up to 4 files (drawings, specs, site photos), <b>30 MB</b> each.</p>
+      <p class="lt-line" id="ltLine">and Try One Project for free: upload the whole bid set (drawings, specs, addenda, site photos).</p>
     </nav>
   </main>
   <div id="work" hidden>
@@ -333,7 +333,7 @@ table.proj td:nth-child(2){white-space:nowrap}
   <section class="panel how" aria-labelledby="howH">
     <h2 id="howH">How the real site would work</h2>
     <ol>
-      <li><b>Upload.</b> Drop up to 4 files, or paste a Google Drive or Dropbox link.</li>
+      <li><b>Upload.</b> Drop the whole bid set, or paste a Google Drive or Dropbox link.</li>
       <li><b>Sort.</b> Claude reads each file's title block, first pages and sheet names and labels it: drawings, specs, addenda, bid form, takeoff, estimate, schedule, photos or field notes. Labels can be corrected.</li>
       <li><b>Pick tools.</b> Rules decide which of your skills can run on what's there, and in what order (takeoff → estimate → schedule). You confirm or override.</li>
       <li><b>Run and download.</b> Each chosen tool runs as a Claude session with your files. Its questions (markup %, start date, crew counts) show up on the page. Buldee then makes one Excel file for the project, with a tab for each tool and your letterhead at the top, ready to download.</li>
@@ -363,7 +363,7 @@ table.proj td:nth-child(2){white-space:nowrap}
       </section>
       <section class="panel" aria-labelledby="pvPlanH">
         <h2 id="pvPlanH">Upload project</h2>
-        <p class="sub">Drop drawings, specs and site photos. Up to 4 files, <b>30 MB</b> each.</p>
+        <p class="sub">Drop the whole bid set: drawings, specs, addenda and site photos. Up to <b>500 MB</b> per file.</p>
         <div class="dropper" id="pvDrop" tabindex="0" role="button" aria-label="Upload project files">
           <span class="dz-text" id="pvDzText">Drag and drop your job files here</span>
           <div class="chips" id="pvChips"></div>
@@ -430,7 +430,7 @@ table.proj td:nth-child(2){white-space:nowrap}
   <div class="dialog" style="max-width:640px">
     <button class="xbtn" id="regX" type="button" aria-label="Close">&times;</button>
     <h2 id="regH">Register for Buldee</h2>
-    <p>Create your free account to try one project, up to 4 files. Your company details become the letterhead on everything Buldee makes for you.</p>
+    <p>Create your free account to try one project with the whole bid set. Your company details become the letterhead on everything Buldee makes for you.</p>
     <div class="sso" style="flex-direction:row;flex-wrap:wrap">
       <button data-p="Google" style="flex:1 1 45%"><span class="mk">G</span>Google</button>
       <button data-p="Apple" style="flex:1 1 45%"><span class="mk">A</span>Apple</button>
@@ -514,7 +514,7 @@ const SKILLS = [
   {id:"estimate", name:"Bid estimate", what:"Prices the takeoff on the same Buldee Estimate Template, from sub quotes and market prices.",
    needs:[["takeoff","Takeoff"]], ask:"Markup % to use?",
    out:["Summary"],
-   steps:["Load takeoff","Ask: markup %","Find prices in past bids (last 2 years, NJ)","Fill price and price basis per line","Compare cost per SF with past bids"]},
+   steps:["Load takeoff","Ask: markup %","Find prices: your sub quotes first, then current market prices","Fill price and price basis per line","Check cost per SF"]},
   {id:"scheduling", name:"Construction schedule", what:"CPM Gantt with critical path, submittals, lead times, RFI and CO forms.",
    needs:[["drawings","Drawings"],["specs","Specs"],["takeoff","Takeoff",true]], alt:"schedule",
    out:["Schedule","Submittals"],
@@ -550,7 +550,8 @@ const SAMPLES = {
   bid:[["A-101 First Floor Plan.pdf",4.2e6],["A-201 Reflected Ceiling Plan.pdf",3.1e6],["Specifications - Div 09 Finishes.pdf",7.8e6],["Existing classroom photo.jpg",2.4e6]],
   field:[["IMG_4410.jpg",2.9e6],["IMG_4411.jpg",3.1e6],["IMG_4415.jpg",2.7e6],["Field notes 11-25.txt",0.01e6]]
 };
-const MAX_FILES=4, MAX_BYTES=30*1024*1024;
+/* No file-count limit. 500 MB per file is the most the Anthropic Files API accepts. */
+const MAX_FILES=Infinity, MAX_BYTES=500*1024*1024;
 
 let files = []; let view = null;
 const $ = s => document.querySelector(s);
@@ -562,12 +563,12 @@ function gateHTML(){ return `<h4>Want to run more projects?</h4><p>Leave your em
 function wireGate(el){ el.innerHTML=gateHTML(); el.querySelector("form").addEventListener("submit",e=>{ e.preventDefault(); const v=e.target.querySelector("input").value; el.innerHTML=`<h4>Thanks.</h4><p>We'll email ${esc(v)} about more projects. (Prototype: nothing was sent.)</p>`; }); }
 let user=null, pending=null;
 try{ user=JSON.parse(localStorage.getItem("buldee-user")||"null"); }catch(e){}
-function showUser(){ const a=!!user; $("#landing").classList.toggle("authed",a); $("#authMark").hidden=!a; $("#bigMark").hidden=a; $("#toolRow").hidden=!a; $("#samplesRow").hidden=a; $("#ltLine").innerHTML=a?"Try One Project for free up to 4 files (drawings, specs, site photos), <b>30 MB</b> each.":"and Try One Project for free up to 4 files (drawings, specs, site photos), <b>30 MB</b> each."; $("#ltBtns").hidden=!!user; $("#ltLabel").hidden=!!user; $("#ltUser").hidden=!user; $("#ltWho").textContent=user?(user.name?`Signed in as ${user.name}`:`Signed in with ${user.via}`):""; $("#whoTxt").textContent=user?`Signed in with ${user.via}`:""; $("#signOut").hidden=!user; $("#whoProfile").hidden=!user; }
+function showUser(){ const a=!!user; $("#landing").classList.toggle("authed",a); $("#authMark").hidden=!a; $("#bigMark").hidden=a; $("#toolRow").hidden=!a; $("#samplesRow").hidden=a; $("#ltLine").innerHTML=a?"Try One Project for free: upload the whole bid set (drawings, specs, addenda, site photos).":"and Try One Project for free: upload the whole bid set (drawings, specs, addenda, site photos)."; $("#ltBtns").hidden=!!user; $("#ltLabel").hidden=!!user; $("#ltUser").hidden=!user; $("#ltWho").textContent=user?(user.name?`Signed in as ${user.name}`:`Signed in with ${user.via}`):""; $("#whoTxt").textContent=user?`Signed in with ${user.via}`:""; $("#signOut").hidden=!user; $("#whoProfile").hidden=!user; }
 function signIn(via,name,details){ user=Object.assign({via,name},details||{}); $("#regModal").hidden=true; try{localStorage.setItem("buldee-user",JSON.stringify(user));}catch(e){} $("#signModal").hidden=true; showUser(); if(pending){ const p=pending; pending=null; addFiles(p,false); } else openProfile(); }
 function updateBadge(){ $("#demoBadge").textContent = isSample ? "Sample project · free" : demoUsed ? "Free project used" : "Free demo · 1 project"; }
 function addFiles(list, sample){ if(view==="profile"){ view=null; try{ if(location.hash) history.replaceState(null,"",location.pathname+location.search); }catch(e){} } if(!files.length){ if(!sample && !user){ pending=list; $("#signModal").hidden=false; return; } if(!sample && demoUsed){ wireGate($("#gateBox2")); $("#gateModal").hidden=false; return; } isSample=!!sample; if(!sample&&list.length){ const n=String(list[0][0]||"").replace(/\.[a-z0-9]{2,5}$/i,"").split(/\s[-–]\s/)[0].replace(/[_]+/g," ").trim(); $("#jobName").value=n||"New job"; } }
   const first=!files.length; const notes=[];
-  const big=list.filter(([n,sz])=>sz>MAX_BYTES); if(big.length) notes.push(`${big.map(b=>b[0]).join(", ")} ${big.length>1?"are":"is"} over 30 MB and ${big.length>1?"were":"was"} not added.`);
+  const big=list.filter(([n,sz])=>sz>MAX_BYTES); if(big.length) notes.push(`${big.map(b=>b[0]).join(", ")} ${big.length>1?"are":"is"} over 500 MB and ${big.length>1?"were":"was"} not added.`);
   let ok=list.filter(([n,sz])=>sz<=MAX_BYTES); const room=MAX_FILES-files.length;
   if(ok.length>room){ notes.push(`A job can have up to ${MAX_FILES} files. ${ok.length-Math.max(room,0)} file${ok.length-room>1?"s were":" was"} left out.`); ok=ok.slice(0,Math.max(room,0)); }
   const msg=notes.join(" "); $("#limitMsg").textContent=msg; $("#landMsg").textContent=files.length||ok.length?"":msg;
@@ -598,7 +599,7 @@ function route(){
 let picked = new Set(); let manual = false; let preTool = null;
 
 function render(){
-  const am=$("#addMore"); if(am){ am.disabled=files.length>=MAX_FILES; am.textContent=files.length>=MAX_FILES?"4 of 4 files added":"Add more files"; }
+  const am=$("#addMore"); if(am){ am.disabled=false; am.textContent="Add more files"; }
   $("#landing").hidden = view==="profile" || files.length>0; $("#work").hidden = view==="profile" || files.length===0; $("#profileView").hidden = view!=="profile";
   const ul = $("#files"); ul.innerHTML = "";
   if (!files.length) ul.innerHTML = '<li class="empty" style="border:none">No files yet. Drop some, or load a sample above.</li>';
@@ -612,7 +613,7 @@ function render(){
     ul.appendChild(li);
   });
   const counts = {}; files.forEach(f=>counts[f.kind]=(counts[f.kind]||0)+1);
-  $("#tally").innerHTML = `<span><b>${files.length} of ${MAX_FILES} files</b></span>` + Object.entries(counts).map(([k,c])=>`<span>${c} × ${KINDS[k]}</span>`).join("");
+  $("#tally").innerHTML = `<span><b>${files.length} file${files.length===1?"":"s"}</b></span>` + Object.entries(counts).map(([k,c])=>`<span>${c} × ${KINDS[k]}</span>`).join("");
 
   const r = route();
   if (!manual) picked = new Set(SKILLS.filter(s=>r[s.id][0]==="rec").map(s=>s.id));
@@ -642,9 +643,24 @@ function updateRunBar(){
 }
 
 const sleep = ms => new Promise(r=>setTimeout(r,ms));
+/* Estimate asks for the markup % before it runs (the estimate skill uses it on every line except plumbing) */
+function askMarkup(){
+  return new Promise(res=>{
+    const log=$("#log"); log.innerHTML="";
+    let last=15; try{ last=Number(localStorage.getItem("buldee-markup"))||15; }catch(e){}
+    const box=document.createElement("div"); box.className="job-run";
+    box.innerHTML=`<h4><span>Bid estimate <code class="skilltag">/estimate</code></span></h4><p class="sub" style="margin:4px 0 10px">Markup % to put on every line (plumbing carries none, as in your estimate skill).</p><form id="mkForm" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><label style="display:flex;gap:6px;align-items:center">Markup <input id="mkPct" type="number" min="0" max="100" step="0.5" value="${last}" style="width:80px"> %</label><button class="primary" type="submit">Run estimate</button><button type="button" id="mkCancel">Cancel</button></form>`;
+    log.appendChild(box); const inp=box.querySelector("#mkPct"); inp.focus(); inp.select();
+    box.querySelector("#mkForm").onsubmit=e=>{ e.preventDefault(); const v=Math.max(0,Math.min(100,Number(inp.value))); if(isNaN(v)) return; try{ localStorage.setItem("buldee-markup",String(v)); }catch(e){} box.remove(); res(v); };
+    box.querySelector("#mkCancel").onclick=()=>{ box.remove(); res(null); };
+  });
+}
 async function run(){
   const job = $("#jobName").value.replace(/^\d{2}-\d{2}-\d{4}\s*/,"") || "Job";
-  if(!isSample && picked.has("daskal-takeoff") && files.length && files.every(f=>FILEMAP.has(f.name)) && await liveReady()) return runLive(job);
+  let markup=null;
+  if(picked.has("estimate")){ markup=await askMarkup(); if(markup===null) return; }
+  const tool=picked.has("estimate")?"estimate":picked.has("daskal-takeoff")?"takeoff":null;
+  if(!isSample && tool && files.length && files.every(f=>FILEMAP.has(f.name)) && (await liveReady())[tool]) return runLive(job,tool,markup);
   const log = $("#log"); log.innerHTML = "";
   $("#run").disabled = true;
   for (const s of SKILLS.filter(s=>picked.has(s.id))){
@@ -672,7 +688,7 @@ async function run(){
   const xf=document.createElement("div"); xf.className="xfile";
   xf.innerHTML=`<div class="xicon">XLSX</div><div class="xbody"><b>${esc(xname)}</b><span>One Excel file on the Buldee Estimate Template, ${new Set(ran.flatMap(s=>s.out)).size} tabs: ${esc([...new Set(ran.flatMap(s=>s.out))].join(", "))}${profile?` · ${esc(profile.name||"your")} letterhead on every tab`:""}</span></div><button class="primary dlx" type="button">Download</button>`;
   log.appendChild(xf);
-  const rec={job:$("#jobName").value, date:new Date().toISOString().slice(0,10), sample:isSample, ids:ran.map(s=>s.id), tools:ran.map(s=>s.name), outs:[xname], info};
+  const rec={job:$("#jobName").value, date:new Date().toISOString().slice(0,10), sample:isSample, ids:ran.map(s=>s.id), tools:ran.map(s=>s.name), outs:[xname], info, markup};
   xf.querySelector(".dlx").onclick=e=>downloadProject(rec,e.target);
   const saved=document.createElement("p"); saved.className="savednote"; saved.innerHTML='&#10003; Added to My projects with a Download button. <a href="#profile">Go to My projects</a>'; log.appendChild(saved);
   try{ const pr=JSON.parse(localStorage.getItem("buldee-projects")||"[]"); pr.unshift(rec); localStorage.setItem("buldee-projects",JSON.stringify(pr.slice(0,50))); }catch(e){}
@@ -831,7 +847,7 @@ $("#rgLogoPick").addEventListener("change",e=>{ const f=e.target.files[0]; e.tar
   $("#rgLogoErr").textContent=""; const r=new FileReader(); r.onload=()=>{ rgLogo=r.result; $("#rgLogoThumb").src=rgLogo; $("#rgLogoThumb").hidden=false; $("#rgLogoBtn").textContent="Change logo"; drawRgSheet(); }; r.readAsDataURL(f); });
 const pvd=$("#pvDrop"); let pvFiles=[];
 function pvStage(list){ keepFiles(list);
-  const notes=[]; const big=list.filter(f=>f.size>MAX_BYTES); if(big.length) notes.push(`${big.map(f=>f.name).join(", ")} ${big.length>1?"are":"is"} over 30 MB and ${big.length>1?"were":"was"} not added.`);
+  const notes=[]; const big=list.filter(f=>f.size>MAX_BYTES); if(big.length) notes.push(`${big.map(f=>f.name).join(", ")} ${big.length>1?"are":"is"} over 500 MB and ${big.length>1?"were":"was"} not added.`);
   let ok=list.filter(f=>f.size<=MAX_BYTES); const room=MAX_FILES-pvFiles.length;
   if(ok.length>room){ notes.push(`A project can have up to ${MAX_FILES} files.`); ok=ok.slice(0,Math.max(room,0)); }
   pvFiles=pvFiles.concat(ok.map(f=>[f.name,f.size,undefined,0])); $("#pvMsg").textContent=notes.join(" "); pvDraw(); pvUpload();
@@ -960,7 +976,7 @@ async function readProjectInfo(list,onMsg){
 }
 const SAMPLE_INFO={owner:"Sample County Board of Education",architect:"Sample Architects, LLC",bid:"January 15, 2027, 2:00 PM",start:"March 1, 2027",finish:"August 27, 2027",duration:"180 calendar days",lds:"$500 per calendar day"};
 const INFO_KEYS=["owner","architect","bid","start","finish","duration","lds"];
-function btSummary(wb,p,job,mode,info){ /* mode: "blank" | "takeoff" | "priced" */
+function btSummary(wb,p,job,mode,info,markup){ /* mode: "blank" | "takeoff" | "priced" */
   const ws=wb.addWorksheet("Summary",{views:[{state:"frozen",ySplit:13}]});
   ws.columns=BT_W.map(w=>({width:w}));
   btTitle(wb,ws,p,mode==="blank"?"Buldee Estimate Template":mode==="priced"?"Estimate":"Quantity takeoff",job);
@@ -974,7 +990,7 @@ function btSummary(wb,p,job,mode,info){ /* mode: "blank" | "takeoff" | "priced" 
     (mode==="blank"?[]:(BT_SAMPLE[no]||[])).forEach(([it,tag,q,w,u,price,link])=>{
       const row=ws.getRow(r); row.getCell(1).value=it; row.getCell(2).value=tag;
       row.getCell(3).value=q; row.getCell(4).value={formula:w?`C${r}*(1+${w})`:`C${r}`}; row.getCell(5).value=u;
-      if(mode==="priced"){ row.getCell(6).value=price; row.getCell(8).value=no==="01"?0:0.15; row.getCell(12).value="Sample unit price - confirm with sub quotes"; }
+      if(mode==="priced"){ row.getCell(6).value=price; row.getCell(8).value=(no==="01"||no==="22")?0:((markup==null?15:markup)/100); row.getCell(12).value="Sample unit price - confirm with sub quotes"; }
       row.getCell(7).value={formula:`D${r}*F${r}`}; row.getCell(9).value={formula:`G${r}*H${r}`}; row.getCell(11).value={formula:`G${r}+I${r}`};
       btStyleRow(row,1,12,{}); row.getCell(3).numFmt="#,##0"; row.getCell(4).numFmt="#,##0"; [6,7,9,11].forEach(c=>row.getCell(c).numFmt=BT_MONEY); row.getCell(8).numFmt="0%";
       if(link) row.getCell(2).note=`Quantity from the ${link} tab`;
@@ -1030,7 +1046,7 @@ async function buildWorkbook(rec){
   const wb=new ExcelJS.Workbook(); wb.creator="Buldee"; const job=(rec.info&&rec.info.name)||rec.job||"Job"; const ids=rec.ids||[];
   const tabs=SKILLS.filter(s=>ids.includes(s.id)).flatMap(s=>s.out);
   const hasT=ids.includes("daskal-takeoff"), hasE=ids.includes("estimate");
-  if(hasT||hasE||!tabs.length) btSummary(wb,profile,job,hasE?"priced":"takeoff",rec.sample?SAMPLE_INFO:rec.info);
+  if(hasT||hasE||!tabs.length) btSummary(wb,profile,job,hasE?"priced":"takeoff",rec.sample?SAMPLE_INFO:rec.info,rec.markup);
   tabs.forEach(t=>{ const b=BT_TABS[t]; if(b) b(wb,profile,job); });
   return await wb.xlsx.writeBuffer();
 }
@@ -1054,7 +1070,7 @@ $("#pvTplBlank").onclick=e=>saveXlsx("Buldee Estimate Template.xlsx",buildBlankT
 const FILEMAP=new Map();
 function keepFiles(list){ list.forEach(f=>{ if(f&&f.name&&typeof f.size==="number") FILEMAP.set(f.name,f); }); return list; }
 let liveP=null;
-function liveReady(){ if(!liveP) liveP=fetch("/api/runs",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(d=>!!(d&&d.ready)).catch(()=>false); return liveP; }
+function liveReady(){ if(!liveP) liveP=fetch("/api/runs",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(d=>({takeoff:!!(d&&d.ready),estimate:!!(d&&d.estimate)})).catch(()=>({takeoff:false,estimate:false})); return liveP; }
 function codeHeader(){ let c=""; try{ c=localStorage.getItem("buldee-code")||""; }catch(e){} return c?{"x-buldee-code":c}:{}; }
 async function liveFetch(url,opts){
   for(let i=0;i<2;i++){
@@ -1069,11 +1085,12 @@ async function liveFetch(url,opts){
 function saveProjects(fn){ let pr=[]; try{ pr=JSON.parse(localStorage.getItem("buldee-projects")||"[]"); }catch(e){} fn(pr); try{ localStorage.setItem("buldee-projects",JSON.stringify(pr.slice(0,50))); }catch(e){} return pr; }
 function updateRun(runId,patch){ saveProjects(pr=>{ const x=pr.find(p=>p.runId===runId); if(x) Object.assign(x,patch); }); if(view==="profile") fillProfile(); }
 
-async function runLive(job){
+async function runLive(job,tool,markup){
+  tool=tool||"takeoff"; const est=tool==="estimate";
   const log=$("#log"); log.innerHTML=""; $("#run").disabled=true;
-  const s=SKILLS.find(k=>k.id==="daskal-takeoff");
+  const s=SKILLS.find(k=>k.id===(est?"estimate":"daskal-takeoff"));
   const card=document.createElement("div"); card.className="job-run";
-  card.innerHTML=`<h4><span>${s.name} <code class="skilltag">/daskal-takeoff</code></span><span class="pill next">Running</span></h4><ul class="steps"><li class="active">Uploading ${files.length} file${files.length>1?"s":""}</li><li>Running the takeoff on Anthropic (often 20 to 60 minutes)</li><li>Saving the Excel file on the Buldee Estimate Template</li></ul><p class="sub" id="liveMsg" style="margin:8px 0 0"></p>`;
+  card.innerHTML=`<h4><span>${s.name} <code class="skilltag">${est?"/estimate":"/daskal-takeoff"}</code></span><span class="pill next">Running</span></h4><ul class="steps"><li class="active">Uploading ${files.length} file${files.length>1?"s":""}</li><li>${est?`Pricing the job at ${markup}% markup (runs the takeoff first if you didn't upload one; often 30 to 90 minutes)`:"Running the takeoff on Anthropic (often 20 to 60 minutes)"}</li><li>Saving the Excel file on the Buldee Estimate Template</li></ul><p class="sub" id="liveMsg" style="margin:8px 0 0"></p>`;
   log.appendChild(card);
   const lis=card.querySelectorAll("li"), pill=card.querySelector(".pill"), msg=card.querySelector("#liveMsg");
   const fail=t=>{ pill.className="pill off"; pill.textContent="Stopped"; msg.textContent=t; $("#run").disabled=false; };
@@ -1085,15 +1102,18 @@ async function runLive(job){
       const file=FILEMAP.get(f.name);
       const b=await upload(f.name,file,{access:"public",handleUploadUrl:"/api/upload",headers:codeHeader(),multipart:file.size>5*1024*1024,
         onUploadProgress:p=>{ msg.textContent=`Uploading ${f.name}: ${Math.round(p.percentage)}%`; }});
-      blobs.push({url:b.url,name:f.name});
+      msg.textContent=`Preparing ${f.name} for the run…`;
+      const sr=await liveFetch("/api/stage-file",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({url:b.url,name:f.name})});
+      if(!sr.ok){ const d=await sr.json().catch(()=>({})); throw new Error(d.error==="access_code"?"access code":(d.error||sr.status)); }
+      blobs.push(await sr.json());
     }
   }catch(e){ return fail("Upload failed: "+(e&&e.message||e)+". Check the access code and try again."); }
   lis[0].className="done"; lis[1].className="active"; msg.textContent="Starting the run…";
   const company=profile?{name:profile.name,slogan:profile.slogan,addr:profile.addr,tel:profile.tel,fax:profile.fax,email:profile.email,web:profile.web,logo:(profile.logo&&profile.logo.length<1500000)?profile.logo:null}:null;
-  let r; try{ r=await liveFetch("/api/runs",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({job,files:blobs,company})}); }catch(e){ return fail("Couldn't reach Buldee. Check your connection."); }
+  let r; try{ r=await liveFetch("/api/runs",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({job,files:blobs,company,tool,markup})}); }catch(e){ return fail("Couldn't reach Buldee. Check your connection."); }
   if(!r.ok){ const d=await r.json().catch(()=>({})); return fail(d.error==="access_code"?"That access code didn't work.":"The run couldn't start ("+(d.error||r.status)+")."); }
   const {runId}=await r.json();
-  const rec={job:$("#jobName").value,date:new Date().toISOString().slice(0,10),sample:false,ids:["daskal-takeoff"],tools:[s.name],outs:[xname],live:true,runId,status:"running"};
+  const rec={job:$("#jobName").value,date:new Date().toISOString().slice(0,10),sample:false,ids:[est?"estimate":"daskal-takeoff"],markup,tools:[s.name],outs:[xname],live:true,runId,status:"running"};
   saveProjects(pr=>pr.unshift(rec));
   if(!demoUsed){ demoUsed=true; try{localStorage.setItem("buldee-demo-used","1");}catch(e){} }
   updateBadge();
@@ -1102,7 +1122,7 @@ async function runLive(job){
     lis[1].className="done"; lis[2].className="done"; pill.className="pill rec"; pill.textContent="Done";
     msg.textContent="";
     const xf=document.createElement("div"); xf.className="xfile";
-    xf.innerHTML=`<div class="xicon">XLSX</div><div class="xbody"><b>${esc(xname)}</b><span>Takeoff on the Buldee Estimate Template</span></div><button class="primary dlx" type="button">Download</button>`;
+    xf.innerHTML=`<div class="xicon">XLSX</div><div class="xbody"><b>${esc(xname)}</b><span>${est?"Priced estimate":"Takeoff"} on the Buldee Estimate Template</span></div><button class="primary dlx" type="button">Download</button>`;
     log.appendChild(xf); xf.querySelector(".dlx").onclick=e=>downloadProject(x,e.target);
     const saved=document.createElement("p"); saved.className="savednote"; saved.innerHTML='&#10003; Added to My projects with a Download button. <a href="#profile">Go to My projects</a>'; log.appendChild(saved);
     $("#run").disabled=false;
@@ -1117,9 +1137,10 @@ async function pollRun(runId,cb){
     await sleep(15000);
     let d=null; try{ const r=await liveFetch("/api/run-status?id="+encodeURIComponent(runId)); d=r.ok?await r.json():null; }catch(e){}
     if(!d) continue;
-    if(d.status==="done"){ updateRun(runId,{status:"done",files:d.files}); POLLING.delete(runId); let x=null; saveProjects(pr=>{ x=pr.find(p=>p.runId===runId); }); if(cb&&cb.onDone) cb.onDone(x); return; }
+    if(d.status==="done"){ updateRun(runId,{status:"done",files:d.files,usage:d.usage}); POLLING.delete(runId); let x=null; saveProjects(pr=>{ x=pr.find(p=>p.runId===runId); }); if(cb&&cb.onDone) cb.onDone(x); return; }
     if(d.status==="failed"){ updateRun(runId,{status:"failed",reason:d.reason}); POLLING.delete(runId); if(cb&&cb.onFail) cb.onFail(d.reason); return; }
-    const m=document.getElementById("liveMsg"); if(cb&&m) m.innerHTML=`Running for ${Math.round((Date.now()-t0)/60000)} min. You can leave this page: the job is in <a href="#profile">My projects</a>.`;
+    const m=document.getElementById("liveMsg"); const used=d.usage&&d.usage.costCents?` · $${(d.usage.costCents/100).toFixed(2)} used so far`:"";
+    if(cb&&m) m.innerHTML=`Running for ${Math.round((Date.now()-t0)/60000)} min${used}. You can leave this page: the job is in <a href="#profile">My projects</a>.`;
   }
 }
 

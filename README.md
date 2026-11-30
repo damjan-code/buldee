@@ -10,6 +10,7 @@ Upload a construction job's files and Buldee runs the right tool on them (Take O
 
 ## How a Take Off run works
 
-1. The browser uploads the job files (up to 4, 30 MB each) to Vercel Blob.
-2. `POST /api/runs` copies them into the Anthropic Files API, deletes the blobs, and starts a Managed Agents session with the `daskal-takeoff` skill and a $25 spend cap.
-3. The page checks `/api/run-status` every 15 seconds. When the run finishes, the Excel file shows up in My projects and downloads through `/api/run-file`.
+1. The browser uploads the job files to Vercel Blob (any number of files, up to 500 MB each, the Files API maximum).
+2. For each file, `POST /api/stage-file` copies it into the Anthropic Files API, deletes the blob, and returns a signed file id.
+3. `POST /api/runs` starts a Managed Agents session with the `daskal-takeoff` skill (or `estimate`) and those files. There is no spend cap unless `BULDEE_RUN_BUDGET_CENTS` is set.
+4. The page checks `/api/run-status` every 15 seconds and shows the run's cost so far. When the run finishes, the Excel file shows up in My projects and downloads through `/api/run-file`.

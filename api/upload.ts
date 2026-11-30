@@ -1,4 +1,4 @@
-// Issues short-lived tokens so the browser uploads job files (up to 30 MB each)
+// Issues short-lived tokens so the browser uploads job files (up to 500 MB each)
 // straight to Vercel Blob; function request bodies are capped at 4.5 MB.
 import { handleUpload, type HandleUploadBody } from "@vercel/blob/client";
 import { MAX_BYTES, checkAccess, json } from "../lib/anthropic.js";

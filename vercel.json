@@ -3,6 +3,7 @@
   "outputDirectory": "public",
   "functions": {
     "api/runs.ts": { "maxDuration": 300 },
+    "api/stage-file.ts": { "maxDuration": 300 },
     "api/run-file.ts": { "maxDuration": 60 }
   }
 }
