@@ -2,3 +2,9 @@ name: buldee
 config:
   type: cloud
   networking: {type: limited, allow_package_managers: true}
+  # The same tools the daskal-takeoff skill uses when it runs in Claude:
+  # poppler-utils = pdftotext / pdftoppm (text with -layout and -bbox, page renders),
+  # LibreOffice = formula recalculation, tesseract = reading scanned sheets with no text.
+  packages:
+    apt: [poppler-utils, libreoffice-calc, tesseract-ocr, fonts-dejavu-core]
+    pip: [openpyxl, pymupdf, pillow, python-docx, pdfplumber, pytesseract]
