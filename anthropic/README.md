@@ -10,7 +10,9 @@ The Take Off button runs the `daskal-takeoff` skill and the Estimate button runs
 
 ## One-time setup
 
-Needs the `ant` CLI and an API key in `ANTHROPIC_API_KEY`. From the repo root:
+**Easiest: from the site.** With `ANTHROPIC_API_KEY` and `BULDEE_ACCESS_CODE` set in Vercel, open `https://buldee.ai/setup.html`, enter the access code, and press "Create the agents". It uploads the skills, creates the environment and both agents from the files in this folder, and shows the three IDs to paste into Vercel (then redeploy). Running it again updates the same skills, environment and agents in place. The page refuses to run if `BULDEE_ACCESS_CODE` isn't set.
+
+**Or with the CLI.** Needs the `ant` CLI and an API key in `ANTHROPIC_API_KEY`. From the repo root:
 
 ```sh
 ant apply --dry-run -v anthropic/agents/buldee-takeoff.md anthropic/agents/buldee-estimate.md anthropic/environments/buldee.yaml
