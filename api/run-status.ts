@@ -1,4 +1,5 @@
 // GET /api/run-status?id=sesn_... - where a run is, and its Excel file once done.
+import { checkTakeoff } from "../lib/takeoff-quality.js";
 import { checkAccess, client, configured, json } from "../lib/anthropic.js";
 
 export async function GET(req: Request): Promise<Response> {
@@ -41,5 +42,16 @@ export async function GET(req: Request): Promise<Response> {
   }
   // Outputs can take a few seconds to show up after the run goes idle.
   if (!files.length) return out({ status: "finishing" });
-  return out({ status: "done", files });
+  // Estimates can price an uploaded workbook without the original drawings.
+  if (session.title?.startsWith("Estimate - ")) return out({ status: "done", files });
+  // A finished agent turn and an .xlsx extension do not prove a usable takeoff.
+  if (files.length !== 1) return out({ status: "failed", reason: "incomplete_takeoff", issues: ["Expected exactly one final workbook; review the agent output."] });
+  try {
+    const response = await client.files.download(files[0].id);
+    const quality = checkTakeoff(new Uint8Array(await response.arrayBuffer()));
+    if (quality.issues.length) return out({ status: "failed", reason: "incomplete_takeoff", issues: quality.issues, quality });
+    return out({ status: "done", files, quality });
+  } catch {
+    return out({ status: "failed", reason: "incomplete_takeoff", issues: ["The generated workbook could not be validated. Review the agent output before using it."] });
+  }
 }

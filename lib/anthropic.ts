@@ -25,12 +25,17 @@ export function checkAccess(req: Request): Response | null {
   return json({ error: "access_code" }, 401);
 }
 
+export function missingConfiguration(tool: "takeoff" | "estimate" | "any" = "any"): string[] {
+  const missing = ["ANTHROPIC_API_KEY", "BULDEE_ENVIRONMENT_ID"].filter(k => !process.env[k]);
+  if (tool === "takeoff" && !AGENT_ID) missing.push("BULDEE_TAKEOFF_AGENT_ID");
+  if (tool === "estimate" && !ESTIMATE_AGENT_ID) missing.push("BULDEE_ESTIMATE_AGENT_ID");
+  if (tool === "any" && !AGENT_ID && !ESTIMATE_AGENT_ID) missing.push("BULDEE_TAKEOFF_AGENT_ID or BULDEE_ESTIMATE_AGENT_ID");
+  return missing;
+}
+
 export function configured(tool: "takeoff" | "estimate" | "any" = "any"): Response | null {
-  const agent = tool === "estimate" ? ESTIMATE_AGENT_ID : tool === "takeoff" ? AGENT_ID : AGENT_ID || ESTIMATE_AGENT_ID;
-  if (!process.env.ANTHROPIC_API_KEY || !agent || !ENVIRONMENT_ID) {
-    return json({ error: "not_configured" }, 503);
-  }
-  return null;
+  const missing = missingConfiguration(tool);
+  return missing.length ? json({ error: "not_configured", missing }, 503) : null;
 }
 
 // No limit on the number of files. 500 MB per file is the Anthropic Files API maximum.

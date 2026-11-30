@@ -4,6 +4,7 @@
   "functions": {
     "api/runs.ts": { "maxDuration": 300 },
     "api/stage-file.ts": { "maxDuration": 300 },
-    "api/run-file.ts": { "maxDuration": 60 }
+    "api/run-file.ts": { "maxDuration": 60 },
+    "api/run-status.ts": { "maxDuration": 60 }
   }
 }
