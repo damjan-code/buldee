@@ -4,7 +4,7 @@
 import { toFile } from "@anthropic-ai/sdk";
 import {
   AGENT_ID, ESTIMATE_AGENT_ID, ENVIRONMENT_ID, RUN_BUDGET_CENTS,
-  checkAccess, client, configured, fileSigOk, json,
+  checkAccess, client, configured, fileSigOk, json, missingConfiguration,
 } from "../lib/anthropic.js";
 
 type Company = { name?: string; slogan?: string; addr?: string; tel?: string; fax?: string; email?: string; web?: string; logo?: string | null };
@@ -57,12 +57,19 @@ export async function POST(req: Request): Promise<Response> {
         type: "user.message",
         content: [{
           type: "text",
-          text: tool === "estimate"
+          text: (tool === "estimate"
             ? `Run the estimate skill for the job "${job}" with a markup of ${markup}%. The job files are in /mnt/session/uploads/job/. ` +
               `If they include a takeoff (.xlsx), price it; otherwise run the daskal-takeoff skill first, then price it. ` +
               `Save the result as /mnt/session/outputs/${job} - Buldee Estimate Template.xlsx.`
             : `Run the daskal-takeoff skill for the job "${job}". The job files are in /mnt/session/uploads/job/. ` +
-              `Save the result as /mnt/session/outputs/${job} - Buldee Estimate Template.xlsx.`,
+              `Save the result as /mnt/session/outputs/${job} - Buldee Estimate Template.xlsx.`) +
+            ` When creating a takeoff (rather than pricing an uploaded takeoff), follow this complete daskal-takeoff workflow, not a sample or abbreviated spreadsheet: ` +
+            `First inventory every uploaded file and map every drawing page to its sheet number. Read project information, bid form, specifications and addenda before quantities. ` +
+            `Fill all seven project-info fields with document sources; do not mistake a table of contents for the architect. ` +
+            `Then render the drawings, measure/count all in-scope work by trade, build the detailed trade tabs with marked-up drawing evidence, and link their quantities to Summary. ` +
+            `Reconcile every sheet/keynote and scope requirement to a takeoff item or an explicit exclusion/RFI in Key Assumptions. ` +
+            `Check dates, duration, liquidated damages, allowances, alternates, formulas, waste factors, trade coverage and drawing images before saving. ` +
+            `Never invent quantities, reuse demo values, or claim unread documents were reviewed. If inputs are missing or unreadable, explicitly identify them and the unquantified scope.`,
         }],
       },
     ],
@@ -73,5 +80,8 @@ export async function POST(req: Request): Promise<Response> {
 
 // GET /api/runs - lets the page know whether live runs are switched on.
 export async function GET(): Promise<Response> {
-  return json({ ready: configured("takeoff") === null, estimate: configured("estimate") === null });
+  return json({
+    ready: configured("takeoff") === null, estimate: configured("estimate") === null,
+    missing: { takeoff: missingConfiguration("takeoff"), estimate: missingConfiguration("estimate") },
+  });
 }

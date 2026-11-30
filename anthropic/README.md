@@ -29,7 +29,16 @@ Commit the `claude-lock.json` it writes. Then copy the agent and environment IDs
 | `BULDEE_RUN_BUDGET_CENTS` | optional, per-run spend cap in cents (e.g. `5000` = $50). Not set = no cap. |
 | `BLOB_READ_WRITE_TOKEN` | added automatically when you connect a Vercel Blob store |
 
-To change the skill or the agent, edit the files and run `ant apply` again.
+To change the skill or the agent, edit the files and run `ant apply` again. A Vercel deployment does not publish these Anthropic resources.
+
+### Before accepting real jobs
+
+- Apply the agent and environment definitions above in the Anthropic account that owns the API key used by the site. Keep the key private; do not paste it into chat or commit it.
+- Configure at least `ANTHROPIC_API_KEY`, `BULDEE_TAKEOFF_AGENT_ID`, and `BULDEE_ENVIRONMENT_ID` for the target Vercel environment. Estimate additionally needs `BULDEE_ESTIMATE_AGENT_ID`. The IDs are not API keys.
+- Confirm the Blob upload integration is configured, and deploy with the target environment configuration.
+- Check `GET /api/runs`: `ready` must be true for Take Off. A false value includes missing configuration names. Real uploads now stop rather than silently generating a prototype spreadsheet.
+- Run a known bid set with **all** drawings, specifications, project information and addenda, and compare project details, measured quantities and trade coverage to the reference takeoff. The structural completion check is not a semantic or estimating accuracy guarantee.
+
 
 ## Registration confirmation email
 
