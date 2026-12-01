@@ -15,5 +15,11 @@
       "maxDuration": 300,
       "includeFiles": "anthropic/**"
     }
-  }
+  },
+  "rewrites": [
+    {
+      "source": "/setup",
+      "destination": "/setup.html"
+    }
+  ]
 }
