@@ -1158,17 +1158,30 @@ async function runLive(job,tool,markup){
   const xname=`${job} - Buldee Estimate Template.xlsx`;
   let blobs=[];
   try{
+    msg.textContent="Checking the file storage…";
+    const pre=await fetch("/api/upload",{cache:"no-store",headers:codeHeader()});
+    const pd=await pre.json().catch(()=>({}));
+    if(!pre.ok) throw new Error(pd.error==="no_blob_store"?"no Blob store is connected to the site in Vercel":pd.error==="access_code"?"access code":("file storage isn't working ("+(pd.message||pd.error||pre.status)+")"));
+    msg.textContent="Loading the uploader…";
     const {upload}=await import("https://esm.sh/@vercel/blob@2.9.0/client");
     for(const f of files){
       const file=FILEMAP.get(f.name);
-      const b=await upload(f.name,file,{access:"public",handleUploadUrl:"/api/upload",headers:codeHeader(),multipart:file.size>5*1024*1024,
-        onUploadProgress:p=>{ msg.textContent=`Uploading ${f.name}: ${Math.round(p.percentage)}%`; }});
+      // Abort if no bytes move for 3 minutes, so a stalled upload shows an error instead of spinning forever.
+      const ac=new AbortController(); let stall;
+      const arm=()=>{ clearTimeout(stall); stall=setTimeout(()=>ac.abort(),180000); };
+      arm(); msg.textContent=`Starting upload of ${f.name}…`;
+      let b;
+      try{
+        b=await upload(f.name,file,{access:pd.access||"public",handleUploadUrl:"/api/upload",headers:codeHeader(),multipart:file.size>100*1024*1024,abortSignal:ac.signal,
+          onUploadProgress:p=>{ arm(); msg.textContent=`Uploading ${f.name}: ${Math.round(p.percentage)}%`; }});
+      }catch(e){ throw new Error(ac.signal.aborted?`${f.name} stopped uploading (no progress for 3 minutes)`:`${f.name}: ${e&&e.message||e}`); }
+      finally{ clearTimeout(stall); }
       msg.textContent=`Preparing ${f.name} for the run…`;
       const sr=await liveFetch("/api/stage-file",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({url:b.url,name:f.name})});
       if(!sr.ok){ const d=await sr.json().catch(()=>({})); throw new Error(d.error==="access_code"?"access code":(d.error||sr.status)); }
       blobs.push(await sr.json());
     }
-  }catch(e){ return fail("Upload failed: "+(e&&e.message||e)+". Check the access code and try again."); }
+  }catch(e){ console.error("Buldee upload failed",e); return fail("Upload failed: "+(e&&e.message||e)+". Press Run selected tools to try again."); }
   lis[0].className="done"; lis[1].className="active"; msg.textContent="Starting the run…";
   const company=profile?{name:profile.name,slogan:profile.slogan,addr:profile.addr,tel:profile.tel,fax:profile.fax,email:profile.email,web:profile.web,logo:(profile.logo&&profile.logo.length<1500000)?profile.logo:null}:null;
   let r; try{ r=await liveFetch("/api/runs",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({job,files:blobs,company,tool,markup})}); }catch(e){ return fail("Couldn't reach Buldee. Check your connection."); }
