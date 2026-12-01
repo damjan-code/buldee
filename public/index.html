@@ -1108,6 +1108,29 @@ const FILEMAP=new Map();
 function keepFiles(list){ list.forEach(f=>{ if(f&&f.name&&typeof f.size==="number") FILEMAP.set(f.name,f); }); return list; }
 let liveP=null;
 function liveReady(){ if(!liveP) liveP=fetch("/api/runs",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(d=>({takeoff:!!(d&&d.ready),estimate:!!(d&&d.estimate)})).catch(()=>({takeoff:false,estimate:false})); return liveP; }
+/* Paid runs need the access code. Check it on the server first, and ask for it in a box on the page if it's missing or wrong. */
+async function ensureCode(){
+  let bad=false;
+  for(;;){
+    let d=null; try{ d=await fetch("/api/runs",{cache:"no-store",headers:codeHeader()}).then(r=>r.ok?r.json():null); }catch(e){}
+    if(!d || !d.needsCode || d.codeOk) return true;
+    const c=await askCode(bad); if(c===null) return false;
+    try{ localStorage.setItem("buldee-code",c); }catch(e){}
+    bad=true;
+  }
+}
+function askCode(bad){
+  return new Promise(res=>{
+    const log=$("#log"); log.innerHTML="";
+    const box=document.createElement("div"); box.className="job-run";
+    box.innerHTML=`<h4><span>Access code</span></h4><p class="sub" style="margin:4px 0 10px"></p><form style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><input type="password" autocomplete="current-password" placeholder="Access code" style="width:220px" required><button class="primary" type="submit">Continue</button><button type="button">Cancel</button></form>`;
+    box.querySelector("p").textContent=bad?"That access code didn't work. Try again.":"Enter your Buldee access code to run this job.";
+    log.appendChild(box); box.scrollIntoView({block:"center",behavior:"smooth"});
+    const inp=box.querySelector("input"); inp.focus();
+    box.querySelector("form").onsubmit=e=>{ e.preventDefault(); const v=inp.value.trim(); if(!v) return; box.remove(); res(v); };
+    box.querySelector("button[type=button]").onclick=()=>{ box.remove(); res(null); };
+  });
+}
 function codeHeader(){ let c=""; try{ c=localStorage.getItem("buldee-code")||""; }catch(e){} return c?{"x-buldee-code":c}:{}; }
 async function liveFetch(url,opts){
   for(let i=0;i<2;i++){
@@ -1124,6 +1147,7 @@ function updateRun(runId,patch){ saveProjects(pr=>{ const x=pr.find(p=>p.runId==
 
 async function runLive(job,tool,markup){
   tool=tool||"takeoff"; const est=tool==="estimate";
+  if(!(await ensureCode())){ $("#log").innerHTML=""; return; }
   const log=$("#log"); log.innerHTML=""; $("#run").disabled=true;
   const s=SKILLS.find(k=>k.id===(est?"estimate":"daskal-takeoff"));
   const card=document.createElement("div"); card.className="job-run";
