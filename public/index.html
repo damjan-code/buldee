@@ -566,7 +566,7 @@ try{ user=JSON.parse(localStorage.getItem("buldee-user")||"null"); }catch(e){}
 function showUser(){ const a=!!user; $("#landing").classList.toggle("authed",a); $("#authMark").hidden=!a; $("#bigMark").hidden=a; $("#toolRow").hidden=!a; $("#samplesRow").hidden=a; $("#ltLine").innerHTML=a?"Try One Project for free: upload the whole bid set (drawings, specs, addenda, site photos).":"and Try One Project for free: upload the whole bid set (drawings, specs, addenda, site photos)."; $("#ltBtns").hidden=!!user; $("#ltLabel").hidden=!!user; $("#ltUser").hidden=!user; $("#ltWho").textContent=user?(user.name?`Signed in as ${user.name}`:`Signed in with ${user.via}`):""; $("#whoTxt").textContent=user?`Signed in with ${user.via}`:""; $("#signOut").hidden=!user; $("#whoProfile").hidden=!user; }
 function signIn(via,name,details){ user=Object.assign({via,name},details||{}); $("#regModal").hidden=true; try{localStorage.setItem("buldee-user",JSON.stringify(user));}catch(e){} $("#signModal").hidden=true; showUser(); if(pending){ const p=pending; pending=null; addFiles(p,false); } else openProfile(); }
 function updateBadge(){ $("#demoBadge").textContent = isSample ? "Sample project · free" : demoUsed ? "Free project used" : "Free demo · 1 project"; }
-function addFiles(list, sample){ if(view==="profile"){ view=null; try{ if(location.hash) history.replaceState(null,"",location.pathname+location.search); }catch(e){} } if(!files.length){ if(!sample && !user){ pending=list; $("#signModal").hidden=false; return; } if(!sample && demoUsed){ wireGate($("#gateBox2")); $("#gateModal").hidden=false; return; } isSample=!!sample; if(!sample&&list.length){ const n=String(list[0][0]||"").replace(/\.[a-z0-9]{2,5}$/i,"").split(/\s[-–]\s/)[0].replace(/[_]+/g," ").trim(); $("#jobName").value=n||"New job"; } }
+function addFiles(list, sample){ if(view==="profile"){ view=null; try{ if(location.hash) history.replaceState(null,"",location.pathname+location.search); }catch(e){} } if(!files.length){ if(!sample && !user){ pending=list; $("#signModal").hidden=false; return; } if(!sample && demoUsed && !BILLING){ wireGate($("#gateBox2")); $("#gateModal").hidden=false; return; } isSample=!!sample; if(!sample&&list.length){ const n=String(list[0][0]||"").replace(/\.[a-z0-9]{2,5}$/i,"").split(/\s[-–]\s/)[0].replace(/[_]+/g," ").trim(); $("#jobName").value=n||"New job"; } }
   const first=!files.length; const notes=[];
   const big=list.filter(([n,sz])=>sz>MAX_BYTES); if(big.length) notes.push(`${big.map(b=>b[0]).join(", ")} ${big.length>1?"are":"is"} over 500 MB and ${big.length>1?"were":"was"} not added.`);
   let ok=list.filter(([n,sz])=>sz<=MAX_BYTES); const room=MAX_FILES-files.length;
@@ -839,16 +839,17 @@ function fillProfile(){
   if(user.role) $("#pv-role").value=user.role;
   $("#pvSaved").textContent="";
   $("#pvCard").innerHTML=cardHTML(); $("#pvEdit").onclick=()=>setEdit(true); setEdit(!(user.first||user.company));
-  $("#pvPlanPill").className="pill "+(demoUsed?"next":"rec"); $("#pvPlanPill").textContent=demoUsed?"Free project used":"1 free project left";
-  $("#pvPlanTxt").textContent=demoUsed?"You have used your free project.":"1 free project left";
+  $("#pvPlanPill").className="pill "+(BILLING?"rec":demoUsed?"next":"rec"); $("#pvPlanPill").textContent=BILLING?"Pay per run":demoUsed?"Free project used":"1 free project left";
+  $("#pvPlanTxt").textContent=BILLING?`Each run is charged to your card when it finishes: its AI cost plus ${BILLING.markupPercent}%.`:demoUsed?"You have used your free project.":"1 free project left";
   $("#pvSheet").innerHTML=sheetHTML(profile||{});
   $("#pvTplTxt").textContent = profile ? `Saved for ${profile.name||"your company"}.` : "Not set up yet. Add your logo and contact details so they go on your outputs.";
   $("#pvTplEdit").textContent = profile ? "Edit company template" : "Set up company template";
   let pr=[]; try{ pr=JSON.parse(localStorage.getItem("buldee-projects")||"[]"); }catch(e){}
-  $("#pvProjects").innerHTML = pr.length ? `<div class="tw"><table class="proj"><thead><tr><th>Job name</th><th>Excel file</th></tr></thead><tbody>${pr.map((x,i)=>`<tr><td>${esc(x.job)}${x.sample?' <span class="pill off">Sample</span>':""}<div class="sub" style="margin:2px 0 0">${esc(x.date)} · ${(x.tools||[]).map(esc).join(", ")}</div></td><td><div class="xrow"><span class="mono">${esc((x.outs||[])[0]||"")}</span>${x.live&&x.status!=="done"?`<span class="pill ${x.status==="failed"?"off":"next"}">${x.status==="failed"?"Failed":"Running"}</span>`:`<button class="primary dlp" data-i="${i}" type="button">Download</button>`}<button class="xdel pdel" data-i="${i}" type="button" aria-label="Delete ${esc(x.job)}" title="Delete project">&times;</button></div></td></tr>`).join("")}</tbody></table></div>`
+  $("#pvProjects").innerHTML = pr.length ? `<div class="tw"><table class="proj"><thead><tr><th>Job name</th><th>Excel file</th></tr></thead><tbody>${pr.map((x,i)=>`<tr><td>${esc(x.job)}${x.sample?' <span class="pill off">Sample</span>':""}<div class="sub" style="margin:2px 0 0">${esc(x.date)} · ${(x.tools||[]).map(esc).join(", ")}${x.bill&&x.bill.state==="paid"?` · Charged ${money(x.bill.chargeCents)}`:""}</div></td><td><div class="xrow"><span class="mono">${esc((x.outs||[])[0]||"")}</span>${x.live&&x.status==="payment_failed"?`<span class="pill off">Payment needed</span><button class="primary ppay" data-i="${i}" type="button">Pay</button>`:x.live&&x.status!=="done"?`<span class="pill ${x.status==="failed"?"off":"next"}">${x.status==="failed"?"Failed":"Running"}</span>`:`<button class="primary dlp" data-i="${i}" type="button">Download</button>`}<button class="xdel pdel" data-i="${i}" type="button" aria-label="Delete ${esc(x.job)}" title="Delete project">&times;</button></div></td></tr>`).join("")}</tbody></table></div>`
     : '<p class="empty">No projects yet. Upload a job and it will show up here with its Excel file.</p>';
   $("#pvProjects").querySelectorAll(".dlp").forEach(b=>b.onclick=e=>downloadProject(pr[+b.dataset.i],e.target));
-  pr.filter(x=>x.live&&x.runId&&x.status!=="done"&&x.status!=="failed").forEach(x=>pollRun(x.runId));
+  pr.filter(x=>x.live&&x.runId&&x.status!=="done"&&x.status!=="failed"&&x.status!=="payment_failed").forEach(x=>pollRun(x.runId));
+  $("#pvProjects").querySelectorAll(".ppay").forEach(b=>b.onclick=()=>{ const x=pr[+b.dataset.i]; closeProfile(); retryPay(x.runId,`Your card wasn't charged for ${x.job} (${money(x.bill&&x.bill.chargeCents)}): ${String((x.bill&&x.bill.message)||"it was declined").replace(/\.+$/,"")}.`); });
   $("#pvProjects").querySelectorAll(".pdel").forEach(b=>b.onclick=()=>{ const box=b.parentElement; const i=+b.dataset.i;
     box.innerHTML='<div class="delask"><span>Delete this project and its Excel file?</span><button type="button" class="danger">Delete</button><button type="button">Cancel</button></div>';
     const [yes,no]=box.querySelectorAll("button");
@@ -1107,7 +1108,10 @@ $("#pvTplBlank").onclick=e=>saveXlsx("Buldee Estimate Template.xlsx",buildBlankT
 const FILEMAP=new Map();
 function keepFiles(list){ list.forEach(f=>{ if(f&&f.name&&typeof f.size==="number") FILEMAP.set(f.name,f); }); return list; }
 let liveP=null;
-function liveReady(){ if(!liveP) liveP=fetch("/api/runs",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(d=>({takeoff:!!(d&&d.ready),estimate:!!(d&&d.estimate)})).catch(()=>({takeoff:false,estimate:false})); return liveP; }
+/* Pay per run: set when the site charges cards ({markupPercent}); null when billing is off. */
+let BILLING=null;
+function liveReady(){ if(!liveP) liveP=fetch("/api/runs",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(d=>{ BILLING=(d&&d.billing)||null; if(view==="profile") fillProfile(); return {takeoff:!!(d&&d.ready),estimate:!!(d&&d.estimate)}; }).catch(()=>({takeoff:false,estimate:false})); return liveP; }
+liveReady();
 /* Paid runs need the access code. Check it on the server first, and ask for it in a box on the page if it's missing or wrong. */
 async function ensureCode(){
   let bad=false;
@@ -1131,7 +1135,38 @@ function askCode(bad){
     box.querySelector("button[type=button]").onclick=()=>{ box.remove(); res(null); };
   });
 }
-function codeHeader(){ let c=""; try{ c=localStorage.getItem("buldee-code")||""; }catch(e){} return c?{"x-buldee-code":c}:{}; }
+function codeHeader(){ let c="",b=""; try{ c=localStorage.getItem("buldee-code")||""; b=localStorage.getItem("buldee-billing")||""; }catch(e){} const h={}; if(c) h["x-buldee-code"]=c; if(b) h["x-buldee-billing"]=b; return h; }
+/* Pay per run: make sure a card is saved before a paid run starts. The card is charged after the run finishes. */
+async function ensureCard(){
+  let d=null; try{ d=await fetch("/api/billing",{cache:"no-store",headers:codeHeader()}).then(r=>r.ok?r.json():null); }catch(e){}
+  if(!d || !d.on || d.card) return true;
+  return askCard(d.markupPercent);
+}
+const money=c=>"$"+((c||0)/100).toFixed(2);
+function askCard(pct,why){
+  return new Promise(res=>{
+    const log=$("#log"); log.innerHTML="";
+    const box=document.createElement("div"); box.className="job-run";
+    box.innerHTML=`<h4><span>${why?"Update your card":"Add a card"}</span></h4><p class="sub" style="margin:4px 0 10px"></p><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button class="primary" type="button">${why?"Use another card":"Add a card"}</button><button type="button">Cancel</button></div><p class="sub cardMsg" style="margin:8px 0 0"></p>`;
+    box.querySelector("p").textContent=(why?why+" ":"")+`Buldee is pay per run: when a job finishes, your card is charged that run's AI cost plus ${pct}%. You see the cost while it runs. Nothing is charged now.`;
+    log.appendChild(box); box.scrollIntoView({block:"center",behavior:"smooth"});
+    const [go,cancel]=box.querySelectorAll("button"), cm=box.querySelector(".cardMsg");
+    // card-saved.html (opened by Stripe in the other tab) writes buldee-card-at when a card is saved.
+    const stamp=()=>{ try{ return localStorage.getItem("buldee-card-at")||""; }catch(e){ return ""; } };
+    const before=stamp(); let tick=null;
+    const finish=v=>{ clearInterval(tick); box.remove(); res(v); };
+    go.onclick=async()=>{
+      // Open the tab now (browsers block tabs opened after a wait), then send it to Stripe.
+      const w=window.open("","_blank"); go.disabled=true; cm.textContent="Opening Stripe…";
+      let r=null; try{ r=await fetch("/api/billing",{method:"POST",headers:Object.assign({"content-type":"application/json"},codeHeader()),body:JSON.stringify({email:(user&&user.email)||"",name:(user&&user.name)||""})}).then(x=>x.ok?x.json():null); }catch(e){}
+      if(!r||!r.url){ if(w) w.close(); go.disabled=false; cm.textContent="Couldn't open the card page. Try again."; return; }
+      if(w) w.location=r.url; else { cm.innerHTML=""; const a=document.createElement("a"); a.href=r.url; a.target="_blank"; a.rel="opener"; a.textContent="Open the Stripe card page"; cm.appendChild(a); }
+      if(w) cm.textContent="Save your card in the Stripe tab. This continues on its own once the card is saved.";
+      clearInterval(tick); tick=setInterval(()=>{ if(stamp()!==before) finish(true); },1500);
+    };
+    cancel.onclick=()=>finish(false);
+  });
+}
 async function liveFetch(url,opts){
   for(let i=0;i<2;i++){
     const r=await fetch(url,Object.assign({},opts,{headers:Object.assign({},(opts&&opts.headers)||{},codeHeader())}));
@@ -1148,6 +1183,7 @@ function updateRun(runId,patch){ saveProjects(pr=>{ const x=pr.find(p=>p.runId==
 async function runLive(job,tool,markup){
   tool=tool||"takeoff"; const est=tool==="estimate";
   if(!(await ensureCode())){ $("#log").innerHTML=""; return; }
+  if(!(await ensureCard())){ $("#log").innerHTML=""; return; }
   const log=$("#log"); log.innerHTML=""; $("#run").disabled=true;
   const s=SKILLS.find(k=>k.id===(est?"estimate":"daskal-takeoff"));
   const card=document.createElement("div"); card.className="job-run";
@@ -1185,7 +1221,7 @@ async function runLive(job,tool,markup){
   lis[0].className="done"; lis[1].className="active"; msg.textContent="Starting the run…";
   const company=profile?{name:profile.name,slogan:profile.slogan,addr:profile.addr,tel:profile.tel,fax:profile.fax,email:profile.email,web:profile.web,logo:(profile.logo&&profile.logo.length<1500000)?profile.logo:null}:null;
   let r; try{ r=await liveFetch("/api/runs",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({job,files:blobs,company,tool,markup})}); }catch(e){ return fail("Couldn't reach Buldee. Check your connection."); }
-  if(!r.ok){ const d=await r.json().catch(()=>({})); return fail(d.error==="access_code"?"That access code didn't work.":"The run couldn't start ("+(d.error||r.status)+")."); }
+  if(!r.ok){ const d=await r.json().catch(()=>({})); return fail(d.error==="access_code"?"That access code didn't work.":d.error==="card_required"?"Add a card first, then press Run selected tools again.":"The run couldn't start ("+(d.error||r.status)+")."); }
   const {runId}=await r.json();
   const rec={job:$("#jobName").value,date:new Date().toISOString().slice(0,10),sample:false,ids:[est?"estimate":"daskal-takeoff"],markup,tools:[s.name],outs:[xname],live:true,runId,status:"running"};
   saveProjects(pr=>pr.unshift(rec));
@@ -1194,13 +1230,46 @@ async function runLive(job,tool,markup){
   msg.innerHTML='Running. You can leave this page: the job is in <a href="#profile">My projects</a> and its Excel file appears there when it\'s done.';
   pollRun(runId,{onDone:x=>{
     lis[1].className="done"; lis[2].className="done"; pill.className="pill rec"; pill.textContent="Done";
-    msg.textContent="";
+    msg.textContent=billText(x&&x.bill);
     const xf=document.createElement("div"); xf.className="xfile";
     xf.innerHTML=`<div class="xicon">XLSX</div><div class="xbody"><b>${esc(xname)}</b><span>${est?"Priced estimate":"Takeoff"} on the Buldee Estimate Template</span></div><button class="primary dlx" type="button">Download</button>`;
     log.appendChild(xf); xf.querySelector(".dlx").onclick=e=>downloadProject(x,e.target);
     const saved=document.createElement("p"); saved.className="savednote"; saved.innerHTML='&#10003; Added to My projects with a Download button. <a href="#profile">Go to My projects</a>'; log.appendChild(saved);
     $("#run").disabled=false;
-  },onFail:reason=>fail(reason==="budget_reached"?"The run hit its spending cap before finishing.":"The run stopped before finishing ("+reason+").")});
+  },onFail:reason=>fail(reason==="budget_reached"?"The run hit its spending cap before finishing. You were not charged.":"The run stopped before finishing ("+reason+"). You were not charged."),
+    onPayFail:b=>{ payFail(runId,b,{pill,msg}); $("#run").disabled=false; }});
+}
+function billText(b){
+  if(!b||b.state==="none") return "";
+  if(b.state==="paid") return `Charged ${money(b.chargeCents)} to your card (AI cost ${money(b.costCents)} plus ${BILLING?BILLING.markupPercent:30}%).`;
+  if(b.state==="waived") return `No charge: this run cost under $0.50.`;
+  return "";
+}
+/* The run finished but the card was declined: the Excel file is held until a card goes through. */
+function payFail(runId,b,ui){
+  const why=`Your card wasn't charged for this run (${money(b&&b.chargeCents)}): ${String((b&&b.message)||"it was declined").replace(/\.+$/,"")}.`;
+  if(ui&&ui.pill){ ui.pill.className="pill off"; ui.pill.textContent="Payment needed"; }
+  if(ui&&ui.msg){
+    ui.msg.innerHTML=""; ui.msg.append(why+" The Excel file is ready once it's paid. ");
+    const b2=document.createElement("button"); b2.type="button"; b2.className="primary"; b2.textContent="Use another card"; ui.msg.appendChild(b2);
+    b2.onclick=()=>retryPay(runId,why);
+  }
+}
+/* After a new card is saved, charge the finished run again and hand over its Excel file. */
+async function retryPay(runId,why){
+  if(!(await askCard(BILLING?BILLING.markupPercent:30,why))) return;
+  updateRun(runId,{status:"running"});
+  const log=$("#log"); log.innerHTML="";
+  const card=document.createElement("div"); card.className="job-run";
+  card.innerHTML=`<h4><span>Payment</span><span class="pill next">Charging</span></h4><p class="sub" style="margin:4px 0 0">Charging your card…</p>`;
+  log.appendChild(card); card.scrollIntoView({block:"center",behavior:"smooth"});
+  const pill=card.querySelector(".pill"), msg=card.querySelector("p");
+  pollRun(runId,{
+    onDone:x=>{ pill.className="pill rec"; pill.textContent="Paid"; msg.textContent=billText(x&&x.bill)+" ";
+      const d=document.createElement("button"); d.type="button"; d.className="primary"; d.textContent="Download"; msg.appendChild(d); d.onclick=e=>downloadProject(x,e.target); },
+    onPayFail:b=>payFail(runId,b,{pill,msg}),
+    onFail:reason=>{ pill.className="pill off"; pill.textContent="Stopped"; msg.textContent="Couldn't finish ("+reason+")."; },
+  });
 }
 
 const POLLING=new Set();
@@ -1211,9 +1280,10 @@ async function pollRun(runId,cb){
     await sleep(15000);
     let d=null; try{ const r=await liveFetch("/api/run-status?id="+encodeURIComponent(runId)); d=r.ok?await r.json():null; }catch(e){}
     if(!d) continue;
-    if(d.status==="done"){ updateRun(runId,{status:"done",files:d.files,usage:d.usage}); POLLING.delete(runId); let x=null; saveProjects(pr=>{ x=pr.find(p=>p.runId===runId); }); if(cb&&cb.onDone) cb.onDone(x); return; }
+    if(d.status==="payment_failed"){ updateRun(runId,{status:"payment_failed",bill:d.bill,usage:d.usage}); POLLING.delete(runId); if(cb&&cb.onPayFail) cb.onPayFail(d.bill); return; }
+    if(d.status==="done"){ updateRun(runId,{status:"done",files:d.files,usage:d.usage,bill:d.bill}); POLLING.delete(runId); let x=null; saveProjects(pr=>{ x=pr.find(p=>p.runId===runId); }); if(cb&&cb.onDone) cb.onDone(x); return; }
     if(d.status==="failed"){ updateRun(runId,{status:"failed",reason:d.reason}); POLLING.delete(runId); if(cb&&cb.onFail) cb.onFail(d.reason); return; }
-    const m=document.getElementById("liveMsg"); const used=d.usage&&d.usage.costCents?` · $${(d.usage.costCents/100).toFixed(2)} used so far`:"";
+    const m=document.getElementById("liveMsg"); const used=d.usage&&d.usage.costCents?` · $${(d.usage.costCents/100).toFixed(2)} used so far`+(BILLING?` (charged when done, plus ${BILLING.markupPercent}%)`:""):"";
     if(cb&&m) m.innerHTML=`Running for ${Math.round((Date.now()-t0)/60000)} min${used}. You can leave this page: the job is in <a href="#profile">My projects</a>.`;
   }
 }

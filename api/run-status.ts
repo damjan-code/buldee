@@ -1,5 +1,6 @@
 // GET /api/run-status?id=sesn_... - where a run is, and its Excel file once done.
 import { checkAccess, client, configured, json } from "../lib/anthropic.js";
+import { billFromMeta, chargeRun } from "../lib/billing.js";
 
 export async function GET(req: Request): Promise<Response> {
   const denied = checkAccess(req) ?? configured();
@@ -41,5 +42,10 @@ export async function GET(req: Request): Promise<Response> {
   }
   // Outputs can take a few seconds to show up after the run goes idle.
   if (!files.length) return out({ status: "finishing" });
-  return out({ status: "done", files });
+  // Pay per run: charge the saved card the run's cost plus the markup, once. The Excel file is
+  // released after the charge goes through (or right away when billing is off).
+  const meta = (session as { metadata?: Record<string, string> }).metadata ?? {};
+  const bill = meta.stripe_customer ? await chargeRun(id, usage.costCents, meta) : billFromMeta(meta, usage.costCents);
+  if (bill.state === "declined") return out({ status: "payment_failed", bill });
+  return out({ status: "done", files, bill });
 }

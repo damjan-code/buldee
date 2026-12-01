@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Buldee card</title>
+<style>
+  :root { --bg:#f6f5f1; --card:#fff; --ink:#1d1d1b; --muted:#6b6a65; --line:#e3e1da; --ok:#2f7d32; --bad:#b3261e; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#161614; --card:#1f1f1c; --ink:#f1f0ea; --muted:#a3a29b; --line:#34332e; --ok:#7bc47f; --bad:#f2827a; } }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif; }
+  main { max-width:520px; margin:64px auto; padding:0 16px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:24px; }
+  h1 { font-size:22px; margin:0 0 8px; }
+  p { color:var(--muted); margin:0; }
+  .ok { color:var(--ok); } .bad { color:var(--bad); }
+  a { color:inherit; }
+</style>
+</head>
+<body>
+<main>
+  <div class="card">
+    <h1 id="h">Saving your card…</h1>
+    <p id="p">One moment.</p>
+  </div>
+</main>
+<script>
+// Stripe Checkout sends people here after saving a card. This stores the signed billing token
+// where buldee.ai can read it; the Buldee tab that opened Checkout picks it up and continues the run.
+(async () => {
+  const q = new URLSearchParams(location.search), h = document.getElementById("h"), p = document.getElementById("p");
+  const done = (title, text, cls) => { h.textContent = title; h.className = cls || ""; p.innerHTML = text; };
+  if (q.get("cancelled")) { done("No card saved", 'You can close this tab and try again from <a href="/">Buldee</a>.'); return; }
+  let d = null;
+  try { const r = await fetch("/api/billing?cs=" + encodeURIComponent(q.get("cs") || ""), { cache: "no-store" }); d = r.ok ? await r.json() : null; } catch (e) {}
+  if (!d || !d.token) { done("Couldn't save the card", 'Close this tab and try again from <a href="/">Buldee</a>.', "bad"); return; }
+  try {
+    localStorage.setItem("buldee-billing", d.token);
+    localStorage.setItem("buldee-card", JSON.stringify(d.card || null));
+    localStorage.setItem("buldee-card-at", String(Date.now()));
+  } catch (e) {}
+  const c = d.card ? `${d.card.brand.toUpperCase()}${d.card.last4 ? " ending " + d.card.last4 : ""}` : "Your card";
+  done("Card saved", `${c} is saved. Go back to the Buldee tab: your run starts there. You can close this tab.`, "ok");
+  setTimeout(() => { try { window.close(); } catch (e) {} }, 2500);
+})();
+</script>
+</body>
+</html>

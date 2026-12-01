@@ -1,5 +1,6 @@
 // GET /api/run-file?id=sesn_...&file=file_... - download a run's Excel file.
 import { checkAccess, client, configured, json } from "../lib/anthropic.js";
+import { billFromMeta } from "../lib/billing.js";
 
 export async function GET(req: Request): Promise<Response> {
   const denied = checkAccess(req) ?? configured();
@@ -7,6 +8,11 @@ export async function GET(req: Request): Promise<Response> {
   const q = new URL(req.url).searchParams;
   const id = q.get("id") ?? "", fileId = q.get("file") ?? "";
   if (!/^sesn_[A-Za-z0-9]+$/.test(id) || !/^file_[A-Za-z0-9]+$/.test(fileId)) return json({ error: "bad_id" }, 400);
+
+  // A billed run's file is only served once its charge went through (see api/run-status.ts).
+  const session = await client.beta.sessions.retrieve(id);
+  const st = billFromMeta((session as { metadata?: Record<string, string> }).metadata, 0).state;
+  if (st === "pending" || st === "declined") return json({ error: "payment_required" }, 402);
 
   // Only serve files that this run wrote.
   let name = "";
