@@ -1,7 +1,7 @@
 ---
 name: Buldee Estimate
 description: Runs the estimate skill (and daskal-takeoff first when no takeoff was uploaded) and saves the priced Buldee Estimate Template Excel file.
-model: claude-opus-5-5
+model: {id: claude-opus-5-5, speed: fast}
 skills:
   - ../skills/estimate
   - ../skills/daskal-takeoff

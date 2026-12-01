@@ -4,8 +4,8 @@ The Take Off button runs the `daskal-takeoff` skill and the Estimate button runs
 
 - `skills/daskal-takeoff/` - Damjan's daskal-takeoff skill, word for word, with a "Running on Buldee" section 0 in place of the Dropbox download steps and `assets/Buldee Estimate Template.xlsx`.
 - `skills/estimate/` - Damjan's estimate skill, word for word, with a "Running on Buldee" section 0: markup from the page, takeoff first if none was uploaded, and prices from uploaded quotes, uploaded past bids, then market prices (Daskal's own past bids are not used on the site).
-- `agents/buldee-takeoff.md` - the Take Off agent (Claude Opus 5.5, daskal-takeoff, the xlsx skill, web tools off).
-- `agents/buldee-estimate.md` - the Estimate agent (estimate + daskal-takeoff + xlsx, web search on for market prices).
+- `agents/buldee-takeoff.md` - the Take Off agent (Claude Opus 5.5 in fast mode, daskal-takeoff, the xlsx skill, web tools off).
+- `agents/buldee-estimate.md` - the Estimate agent (Claude Opus 5.5 in fast mode; estimate + daskal-takeoff + xlsx, web search on for market prices).
 - `environments/buldee.yaml` - the cloud sandbox (limited network, package installs allowed).
 
 ## One-time setup
