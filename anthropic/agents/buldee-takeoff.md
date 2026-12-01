@@ -1,7 +1,7 @@
 ---
 name: Buldee Takeoff
 description: Runs the daskal-takeoff skill on a job's uploaded files and saves the Buldee Estimate Template Excel file.
-model: claude-opus-5-5
+model: {id: claude-opus-5-5, speed: fast}
 skills:
   - ../skills/daskal-takeoff
   - {type: anthropic, skill_id: xlsx}
