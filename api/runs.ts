@@ -72,6 +72,13 @@ export async function POST(req: Request): Promise<Response> {
 }
 
 // GET /api/runs - lets the page know whether live runs are switched on.
-export async function GET(): Promise<Response> {
-  return json({ ready: configured("takeoff") === null, estimate: configured("estimate") === null });
+// Also says whether an access code is needed and whether the one sent (x-buldee-code) is right,
+// so the page can ask for it before uploading anything.
+export async function GET(req: Request): Promise<Response> {
+  return json({
+    ready: configured("takeoff") === null,
+    estimate: configured("estimate") === null,
+    needsCode: !!process.env.BULDEE_ACCESS_CODE,
+    codeOk: checkAccess(req) === null,
+  });
 }
