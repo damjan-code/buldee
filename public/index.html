@@ -294,7 +294,7 @@ table.proj td:nth-child(2){white-space:nowrap}
       <button data-tool="estimate">Estimate</button>
       <button data-tool="purchase">Purchase</button>
     </div>
-    <div class="actions samples" id="samplesRow"><span>See a Sample:</span><button id="sampleBid">Take off</button><button id="sampleField">Field day</button></div>
+    <div class="actions samples" id="samplesRow"><span>See a Sample:</span><button id="sampleBid">Take off</button></div>
     <p class="limit" id="landMsg" role="status"></p>
     <nav class="landtop" id="landTop" aria-label="Log in">
       <p class="lt-line" id="ltLine">Register and try our services for free.</p>
@@ -723,8 +723,7 @@ $("#picker").addEventListener("change",e=>{ addFiles(keepFiles([...e.target.file
 ["dragleave","drop"].forEach(t=>document.addEventListener(t,e=>{e.preventDefault();bb.classList.remove("over");}));
 document.addEventListener("drop",e=>{ if(!(e.dataTransfer&&e.dataTransfer.files.length)) return; if(view==="profile") pvStage([...e.dataTransfer.files]); else addFiles(keepFiles([...e.dataTransfer.files]).map(f=>[f.name,f.size])); });
 $("#home").onclick=()=>{$("#limitMsg").textContent="";$("#landMsg").textContent="";files=[];manual=false;$("#log").innerHTML="";render();};
-$("#sampleBid").onclick=()=>{files=[];manual=false;$("#jobName").value="12-03-2026 Bridgewater-Raritan Middle School Classroom Interior Renovations";addFiles(SAMPLES.bid,true);$("#log").innerHTML="";};
-$("#sampleField").onclick=()=>{files=[];manual=false;$("#jobName").value="Wallington Municipal";addFiles(SAMPLES.field,true);$("#log").innerHTML="";};
+$("#sampleBid").onclick=e=>{ const job="Bridgewater-Raritan Middle School Classroom Interior Renovations"; saveXlsx("Sample Take Off - "+job+".xlsx",()=>buildWorkbook({job,sample:true,ids:["daskal-takeoff"]}),e.currentTarget); };
 document.querySelectorAll(".sso button, .lt-btns button").forEach(b=>b.onclick=()=>signIn(b.dataset.p));
 $("#emailSign").addEventListener("submit",e=>{ e.preventDefault(); const em=$("#signEmail").value.trim(), p=getPend();
   if(p&&p.det&&p.det.email.toLowerCase()===em.toLowerCase()){ $("#signModal").hidden=true; showConfirmWait(em); return; }
