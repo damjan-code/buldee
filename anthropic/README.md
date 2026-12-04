@@ -55,7 +55,8 @@ How it works:
 - `api/runs.ts` refuses a run without a saved card and records the Stripe customer on the run.
 - When the run is done, `api/run-status.ts` charges the card once (`lib/billing.ts`) and records the charge on the run. The Excel file downloads only after the charge goes through. If the card is declined, the page and My projects show "Payment needed" with a button to use another card.
 - Failed or stopped runs, and runs that hit the spending cap, are not charged. Runs under $0.50 are not charged (Stripe's minimum).
-- With billing on, the one-free-project limit no longer blocks more projects, since every run is paid.
+- New users get 3 free take offs: no card needed and no charge. After that (and for every Estimate run) a card is needed. The free count is kept in the browser until accounts have a database, so someone who clears their browser can get 3 more.
+- With billing on, used-up free take offs no longer block more projects, since later runs are paid.
 - The charge happens when someone opens the page or My projects after the run ends. A run nobody comes back for is not charged (and its file isn't handed over).
 
 In Vercel add:
