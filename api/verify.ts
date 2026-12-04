@@ -12,7 +12,7 @@ export async function GET(req: Request): Promise<Response> {
   const r = readToken(t);
   if (!("email" in r)) return json({ ok: false, error: r.error }, 400);
   let welcome = false;
-  if (!welcomed.has(t)) {
+  if (!r.reset && !welcomed.has(t)) {
     welcomed.add(t);
     welcome = await sendWelcome(r.email, r.first).catch(() => false);
   }
