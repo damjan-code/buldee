@@ -261,6 +261,14 @@ table.proj td:nth-child(2){white-space:nowrap}
 .pwform label{font-size:14px;color:var(--muted)}
 .pwform input{font:inherit;font-size:14px;min-width:0;border:1px solid var(--line);border-radius:6px;padding:8px 10px;background:var(--surface);color:var(--ink)}
 .pwform button{min-width:96px}
+#signModal .forgot{margin:8px 0 0;font-size:14px;text-align:right}
+#signModal .forgot .reglink{font-weight:500;text-decoration-thickness:1px;color:var(--muted)}
+.forgotbox{margin-top:10px;padding:12px 14px;border:1px solid var(--line);border-radius:8px;font-size:14px}
+.forgotbox p{margin:0 0 8px}
+.forgotbox .pwrow{display:flex;gap:10px}
+.forgotbox input{flex:1;font:inherit;font-size:14px;min-width:0;border:1px solid var(--line);border-radius:6px;padding:8px 10px;background:var(--surface);color:var(--ink)}
+.forgotbox #forgotMsg{margin:8px 0 0}
+.forgotbox #forgotMsg:empty{display:none}
 .loglink{background:none;border:none;padding:0;font:inherit;color:var(--navy);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .orreg .reglink{font:inherit}
 .linkish{background:none;border:none;padding:0;color:var(--muted);text-decoration:underline;font-size:12px}
@@ -528,6 +536,12 @@ table.proj td:nth-child(2){white-space:nowrap}
       <label for="signEmail">Login:</label><input type="email" id="signEmail" required placeholder="you@company.com" autocomplete="username"><span></span>
       <label for="signPass">Password:</label><input type="password" id="signPass" required placeholder="Password" autocomplete="current-password"><button class="primary">Login</button>
     </form>
+    <p class="forgot"><button class="reglink" id="forgotLink" type="button" aria-expanded="false" aria-controls="forgotBox">Forgot user name or password?</button></p>
+    <form class="forgotbox" id="forgotBox" hidden>
+      <p>Your user name is your work email. Enter it and we'll email you a link to log in.</p>
+      <div class="pwrow"><input type="email" id="forgotEmail" required placeholder="you@company.com" autocomplete="email" aria-label="Work email"><button class="primary">Send link</button></div>
+      <p class="sub" id="forgotMsg" role="status"></p>
+    </form>
     <p class="fine">New here? <button class="reglink" id="toReg" type="button">Register</button> and get three take offs for free.</p>
     <div class="row" style="margin-top:12px"><button id="signCancel">Cancel</button></div>
   </div>
@@ -762,6 +776,15 @@ document.querySelectorAll(".sso button, .lt-btns button").forEach(b=>b.onclick=(
 $("#emailSign").addEventListener("submit",e=>{ e.preventDefault(); const em=$("#signEmail").value.trim(), p=getPend();
   if(p&&p.det&&p.det.email.toLowerCase()===em.toLowerCase()){ $("#signModal").hidden=true; showConfirmWait(em); return; }
   signIn("email ("+em+")"); });
+$("#forgotLink").onclick=()=>{ const b=$("#forgotBox"); b.hidden=!b.hidden; $("#forgotLink").setAttribute("aria-expanded",String(!b.hidden));
+  if(!b.hidden){ $("#forgotMsg").textContent=""; $("#forgotEmail").value=$("#signEmail").value.trim(); $("#forgotEmail").focus(); } };
+$("#forgotBox").addEventListener("submit",async e=>{ e.preventDefault(); const em=$("#forgotEmail").value.trim(), msg=$("#forgotMsg"), btn=$("#forgotBox button");
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){ msg.textContent="Enter a valid work email."; return; }
+  btn.disabled=true; let r=null,d=null; try{ r=await fetch("/api/register",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({email:em,reset:true})}); d=await r.json(); }catch(e){} btn.disabled=false;
+  if(d&&d.sent) msg.textContent="Check "+em+" for a link to log in. It works for 3 days. If you don't see it, check your spam folder.";
+  else if(d&&d.error==="rate_limited") msg.textContent="We already sent a link to that address. Check your inbox and spam folder.";
+  else if(!r||r.status===404||(d&&d.error==="not_configured")) msg.textContent="Email isn't set up on this site yet, so we can't send a link right now.";
+  else msg.textContent="We couldn't send the email. Check the address and try again."; });
 $("#ltLine").addEventListener("click",e=>{ if(e.target.closest("#ltReg")) $("#toReg").onclick(); });
 $("#toReg").onclick=$("#toReg2").onclick=()=>{ $("#signModal").hidden=true; $("#regErr").textContent=""; $("#regModal").hidden=false; $("#rg-first").focus(); };
 $("#regX").onclick=()=>{ pending=null; $("#regModal").hidden=true; };
