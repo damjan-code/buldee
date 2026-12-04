@@ -124,13 +124,26 @@ select.kind{font:inherit;font-size:12px;border:1px solid var(--line);border-radi
 .emailrow{display:flex;gap:8px;flex-wrap:wrap}
 .emailrow input{font:inherit;font-size:14px;flex:1 1 200px;min-width:0;border:1px solid var(--line);border-radius:6px;padding:8px 10px;background:var(--surface);color:var(--ink)}
 .fine{font-size:12px;color:var(--muted);margin:12px 0 0}
+.landing{position:relative}
+.authrow{position:absolute;top:0;right:0;display:flex;gap:12px;z-index:2}
+.authrow button{min-width:110px;padding:9px 22px;font-size:15px;font-weight:700;border-radius:999px;background:var(--navy);color:var(--navy-ink);border-color:var(--navy)}
+.authrow button:hover{filter:brightness(1.08)}
+@media (max-width:640px){.landing:has(.authrow:not([hidden])){padding-top:56px}.authrow button{min-width:0;padding:7px 16px;font-size:14px}}
 .landtop{display:flex;flex-wrap:wrap;justify-content:center;margin-top:-4px;max-width:760px;align-items:center;gap:8px 10px}
 .lt-label{font-size:13px;color:var(--muted);width:100%;text-align:center}
 @media (min-width:760px){.lt-label{width:auto}}
-.lt-btns{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
-.lt-btns button{display:flex;align-items:center;gap:7px;padding:5px 11px 5px 6px;border-radius:999px;font-size:13px;font-weight:600}
+.lt-btns{display:flex;flex-wrap:wrap;gap:14px;justify-content:center}
+.lt-btns button{width:54px;height:54px;padding:0;display:inline-flex;align-items:center;justify-content:center;border-radius:999px;background:var(--surface);border:1px solid var(--line);color:var(--ink);transition:border-color .15s,transform .15s}
+.lt-btns button:hover,.lt-btns button:focus-visible{border-color:var(--navy);transform:translateY(-1px)}
+.lt-btns svg{width:26px;height:26px;display:block}
+.ssologos{margin:22px 0 8px}
+.lt-btns button{position:relative}
+.lt-btns button::after{content:attr(data-p);position:absolute;bottom:calc(100% + 10px);left:50%;transform:translate(-50%,4px);background:var(--ink);color:var(--bg);font-size:13px;font-weight:600;white-space:nowrap;padding:6px 12px;border-radius:999px;box-shadow:0 4px 14px rgba(0,0,0,.25);opacity:0;pointer-events:none;transition:opacity .15s,transform .15s}
+.lt-btns button::before{content:"";position:absolute;bottom:calc(100% + 4px);left:50%;transform:translate(-50%,4px);border:6px solid transparent;border-top-color:var(--ink);border-bottom:0;opacity:0;pointer-events:none;transition:opacity .15s,transform .15s}
+.lt-btns button:hover::after,.lt-btns button:focus-visible::after,.lt-btns button:hover::before,.lt-btns button:focus-visible::before{opacity:1;transform:translate(-50%,0)}
+.lt-btns button[data-p=Salesforce] svg{width:34px}
 .lt-btns .mk,.sso .mk{width:22px;height:22px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;font-family:var(--display);font-weight:800;font-size:11px;background:var(--chip);color:var(--ink);flex:none}
-.lt-line{width:100%;margin:2px 0 0;text-align:center;color:var(--muted);font-size:13.5px}
+.lt-line{width:100%;margin:2px 0 4px;text-align:center;color:var(--muted);font-size:15px}
 .lt-user{display:flex;gap:10px;align-items:center;font-size:13px;color:var(--muted)}
 .reglink{background:none;border:none;padding:0;font:inherit;font-weight:700;color:var(--navy);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .regform{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -147,12 +160,23 @@ select.kind{font:inherit;font-size:12px;border:1px solid var(--line);border-radi
 .dialog h2{padding-right:36px}
 .pv-hello h2{font-size:24px;margin:0}
 .pv-grid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:20px;margin-top:16px}
+.pv-grid.solo{grid-template-columns:minmax(0,1fr)}
 .pv-wide{grid-column:1 / -1}
 @media (max-width:860px){.pv-grid{grid-template-columns:1fr}}
 .pv-plan{display:flex;flex-wrap:wrap;gap:10px;align-items:center;font-size:14px}
 .pv-saved{font-size:13px;color:var(--ok);margin-right:auto;align-self:center}
 .pv-tpl{display:grid;grid-template-columns:minmax(0,260px) minmax(0,1fr);gap:20px;align-items:start}
 @media (max-width:560px){.pv-tpl{grid-template-columns:1fr}}
+.pvtoolbox{margin-top:22px;padding-top:18px;border-top:1px solid var(--line)}
+.pvtoolbox h3{font-family:var(--display);font-size:15px;margin:0 0 2px}
+.pvtoolgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:10px}
+.pvtoolgrid button{text-align:left;padding:10px 12px;font-weight:600;display:flex;justify-content:space-between;align-items:center;gap:6px}
+.pvtoolgrid button[data-soon]{color:var(--muted);font-weight:500}
+.pvtoolgrid button[data-tip]{position:relative}
+.pvtoolgrid button[data-tip]::after{content:attr(data-tip);position:absolute;left:50%;bottom:calc(100% + 8px);transform:translateX(-50%);white-space:nowrap;background:var(--ink);color:var(--bg);font-size:13px;font-weight:500;padding:6px 10px;border-radius:8px;box-shadow:0 4px 14px rgba(0,0,0,.25);opacity:0;pointer-events:none;transition:opacity .15s;z-index:5}
+.pvtoolgrid button[data-tip]::before{content:"";position:absolute;left:50%;bottom:calc(100% + 2px);transform:translateX(-50%);border:6px solid transparent;border-top-color:var(--ink);border-bottom:0;opacity:0;pointer-events:none;transition:opacity .15s;z-index:5}
+.pvtoolgrid button[data-tip]:hover::after,.pvtoolgrid button[data-tip]:hover::before,.pvtoolgrid button[data-tip]:focus-visible::after,.pvtoolgrid button[data-tip]:focus-visible::before{opacity:1}
+.pvtoolgrid .soon{font-size:11px;font-weight:600;color:var(--amber);border:1px solid currentColor;border-radius:999px;padding:0 7px}
 .pv-sheet{font-size:6.5px}
 .pv-sheet .lh .lg{width:44px;height:36px;font-size:7px}
 .pv-sheet .slogan{font-size:7px;padding:2px 6px}
@@ -229,6 +253,26 @@ table.proj td:nth-child(2){white-space:nowrap}
 .gate p{margin:0;font-size:13.5px}
 .gate form{display:flex;flex-wrap:wrap;gap:8px}
 .gate input{font:inherit;font-size:14px;flex:1 1 220px;min-width:0;border:1px solid var(--line);border-radius:6px;padding:6px 9px;background:var(--surface);color:var(--ink)}
+.orreg{font-weight:inherit;color:var(--muted)}
+#signModal .signh2{font-family:var(--body);font-weight:400;font-size:15px;letter-spacing:.01em;line-height:1.4}
+#signModal .signh2 .loglink,#signModal .signh2 .reglink{font-weight:500;text-decoration-thickness:1px;text-underline-offset:4px}
+#signModal .signh2 #signH{color:var(--ink)}
+#signModal .dialog{max-width:540px}
+#signModal .fine{margin-top:22px}
+.pwform{display:grid;grid-template-columns:auto 1fr auto;gap:10px 10px;align-items:center}
+.pwform label{font-size:14px;color:var(--muted)}
+.pwform input{font:inherit;font-size:14px;min-width:0;border:1px solid var(--line);border-radius:6px;padding:8px 10px;background:var(--surface);color:var(--ink)}
+.pwform button{min-width:96px}
+#signModal .forgot{margin:8px 0 0;font-size:14px;text-align:right}
+#signModal .forgot .reglink{font-weight:500;text-decoration-thickness:1px;color:var(--muted)}
+.forgotbox{margin-top:10px;padding:12px 14px;border:1px solid var(--line);border-radius:8px;font-size:14px}
+.forgotbox p{margin:0 0 8px}
+.forgotbox .pwrow{display:flex;gap:10px}
+.forgotbox input{flex:1;font:inherit;font-size:14px;min-width:0;border:1px solid var(--line);border-radius:6px;padding:8px 10px;background:var(--surface);color:var(--ink)}
+.forgotbox #forgotMsg{margin:8px 0 0}
+.forgotbox #forgotMsg:empty{display:none}
+.loglink{background:none;border:none;padding:0;font:inherit;color:var(--navy);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.orreg .reglink{font:inherit}
 .linkish{background:none;border:none;padding:0;color:var(--muted);text-decoration:underline;font-size:12px}
 .mini{font-family:var(--display);font-weight:800;font-size:24px;letter-spacing:-.02em;margin:0;cursor:pointer;background:none;border:none;padding:0;color:var(--ink)}
 .mini i{font-style:normal;color:var(--amber)}
@@ -271,10 +315,11 @@ table.proj td:nth-child(2){white-space:nowrap}
 
 <div class="wrap">
   <main class="landing" id="landing">
+    <div class="authrow" id="authRow"><button id="signInBtn" type="button">Login</button><button id="regBtn" type="button">Register</button></div>
     <div class="authmark" id="authMark" hidden><span class="wordmark small">Buld<i>ee</i></span></div>
     <h1 class="wordmark" id="bigMark">Buld<i>ee</i></h1>
     <div class="bigbox" id="bigbox" tabindex="0" role="button" aria-label="Upload job files">
-      <span class="ph">Upload your job and enjoy doing nothing while we do everything for you</span>
+      <span class="ph">Drag and drop your files for your first take off to be generated</span>
       <button class="primary" type="button" tabindex="-1">Upload</button>
     </div>
     <div class="toolrow" id="toolRow" hidden aria-label="Start with a tool">
@@ -283,24 +328,24 @@ table.proj td:nth-child(2){white-space:nowrap}
       <button data-tool="estimate">Estimate</button>
       <button data-tool="purchase">Purchase</button>
     </div>
-    <div class="actions samples" id="samplesRow"><span>Or try a sample:</span><button id="sampleBid">Bid package</button><button id="sampleField">Field day</button></div>
+    <div class="actions samples" id="samplesRow"><span>See a Sample:</span><button id="sampleBid">Take off</button></div>
     <p class="limit" id="landMsg" role="status"></p>
     <nav class="landtop" id="landTop" aria-label="Log in">
-      <span class="lt-label" id="ltLabel"><button class="reglink" id="regOpen2" type="button">Register</button> or log in with</span>
+      <p class="lt-line" id="ltLine"><button class="reglink" id="ltReg" type="button">Register</button> and try our services for free.</p>
+      <!-- Apple, LinkedIn and Salesforce icons: Font Awesome Free 6.5.2 (CC BY 4.0, fontawesome.com) -->
       <span class="lt-btns" id="ltBtns">
-        <button data-p="Google"><span class="mk">G</span>Google</button>
-        <button data-p="Apple"><span class="mk">A</span>Apple</button>
-        <button data-p="LinkedIn"><span class="mk">in</span>LinkedIn</button>
-        <button data-p="Salesforce"><span class="mk">S</span>Salesforce</button>
+        <button data-p="Google" aria-label="Sign in with Google"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg></button>
+        <button data-p="Apple" aria-label="Sign in with Apple"><svg viewBox="0 0 384 512" aria-hidden="true"><path fill="currentColor" d="M318.7 268.7c-.2-36.7 16.4-64.4 50-84.8-18.8-26.9-47.2-41.7-84.7-44.6-35.5-2.8-74.3 20.7-88.5 20.7-15 0-49.4-19.7-76.4-19.7C63.3 141.2 4 184.8 4 273.5q0 39.3 14.4 81.2c12.8 36.7 59 126.7 107.2 125.2 25.2-.6 43-17.9 75.8-17.9 31.8 0 48.3 17.9 76.4 17.9 48.6-.7 90.4-82.5 102.6-119.3-65.2-30.7-61.7-90-61.7-91.9zm-56.6-164.2c27.3-32.4 24.8-61.9 24-72.5-24.1 1.4-52 16.4-67.9 34.9-17.5 19.8-27.8 44.3-25.6 71.9 26.1 2 49.9-11.4 69.5-34.3z"/></svg></button>
+        <button data-p="LinkedIn" aria-label="Sign in with LinkedIn"><svg viewBox="0 0 448 512" aria-hidden="true"><rect x="0" y="32" width="448" height="448" rx="64" fill="#0A66C2"/><g transform="translate(84 116) scale(.625)"><path fill="#fff" d="M100.28 448H7.4V148.9h92.88zM53.79 108.1C24.09 108.1 0 83.5 0 53.8a53.79 53.79 0 0 1 107.58 0c0 29.7-24.1 54.3-53.79 54.3zM447.9 448h-92.68V302.4c0-34.7-.7-79.2-48.29-79.2-48.29 0-55.69 37.7-55.69 76.7V448h-92.78V148.9h89.08v40.8h1.3c12.4-23.5 42.69-48.3 87.88-48.3 94 0 111.28 61.9 111.28 142.3V448z"/></g></svg></button>
+        <button data-p="Salesforce" aria-label="Sign in with Salesforce"><svg viewBox="0 0 640 512" aria-hidden="true"><path fill="#00A1E0" d="M248.89 245.64h-26.35c.69-5.16 3.32-14.12 13.64-14.12 6.75 0 11.97 3.82 12.71 14.12zm136.66-13.88c-.47 0-14.11-1.77-14.11 20s13.63 20 14.11 20c13 0 14.11-13.54 14.11-20 0-21.76-13.66-20-14.11-20zm-243.22 23.76a8.63 8.63 0 0 0-3.29 7.29c0 4.78 2.08 6.05 3.29 7.05 4.7 3.7 15.07 2.12 20.93.95v-16.94c-5.32-1.07-16.73-1.96-20.93 1.65zM640 232c0 87.58-80 154.39-165.36 136.43-18.37 33-70.73 70.75-132.2 41.63-41.16 96.05-177.89 92.18-213.81-5.17C8.91 428.78-50.19 266.52 53.36 205.61 18.61 126.18 76 32 167.67 32a124.24 124.24 0 0 1 98.56 48.7c20.7-21.4 49.4-34.81 81.15-34.81 42.34 0 79 23.52 98.8 58.57C539 63.78 640 132.69 640 232zm-519.55 31.8c0-11.76-11.69-15.17-17.87-17.17-5.27-2.11-13.41-3.51-13.41-8.94 0-9.46 17-6.66 25.17-2.12 0 0 1.17.71 1.64-.47.24-.7 2.36-6.58 2.59-7.29a1.13 1.13 0 0 0-.7-1.41c-12.33-7.63-40.7-8.51-40.7 12.7 0 12.46 11.49 15.44 17.88 17.17 4.72 1.58 13.17 3 13.17 8.7 0 4-3.53 7.06-9.17 7.06a31.76 31.76 0 0 1-19-6.35c-.47-.23-1.42-.71-1.65.71l-2.4 7.47c-.47.94.23 1.18.23 1.41 1.75 1.4 10.3 6.59 22.82 6.59 13.17 0 21.4-7.06 21.4-18.11zm32-42.58c-10.13 0-18.66 3.17-21.4 5.18a1 1 0 0 0-.24 1.41l2.59 7.06a1 1 0 0 0 1.18.7c.65 0 6.8-4 16.93-4 4 0 7.06.71 9.18 2.36 3.6 2.8 3.06 8.29 3.06 10.58-4.79-.3-19.11-3.44-29.41 3.76a16.92 16.92 0 0 0-7.34 14.54c0 5.9 1.51 10.4 6.59 14.35 12.24 8.16 36.28 2 38.1 1.41 1.58-.32 3.53-.66 3.53-1.88v-33.88c.04-4.61.32-21.64-22.78-21.64zM199 200.24a1.11 1.11 0 0 0-1.18-1.18H188a1.11 1.11 0 0 0-1.17 1.18v79a1.11 1.11 0 0 0 1.17 1.18h9.88a1.11 1.11 0 0 0 1.18-1.18zm55.75 28.93c-2.1-2.31-6.79-7.53-17.65-7.53-3.51 0-14.16.23-20.7 8.94-6.35 7.63-6.58 18.11-6.58 21.41 0 3.12.15 14.26 7.06 21.17 2.64 2.91 9.06 8.23 22.81 8.23 10.82 0 16.47-2.35 18.58-3.76.47-.24.71-.71.24-1.88l-2.35-6.83a1.26 1.26 0 0 0-1.41-.7c-2.59.94-6.35 2.82-15.29 2.82-17.42 0-16.85-14.74-16.94-16.7h37.17a1.23 1.23 0 0 0 1.17-.94c-.29 0 2.07-14.7-6.09-24.23zm36.69 52.69c13.17 0 21.41-7.06 21.41-18.11 0-11.76-11.7-15.17-17.88-17.17-4.14-1.66-13.41-3.38-13.41-8.94 0-3.76 3.29-6.35 8.47-6.35a38.11 38.11 0 0 1 16.7 4.23s1.18.71 1.65-.47c.23-.7 2.35-6.58 2.58-7.29a1.13 1.13 0 0 0-.7-1.41c-7.91-4.9-16.74-4.94-20.23-4.94-12 0-20.46 7.29-20.46 17.64 0 12.46 11.48 15.44 17.87 17.17 6.11 2 13.17 3.26 13.17 8.7 0 4-3.52 7.06-9.17 7.06a31.8 31.8 0 0 1-19-6.35 1 1 0 0 0-1.65.71l-2.35 7.52c-.47.94.23 1.18.23 1.41 1.72 1.4 10.33 6.59 22.79 6.59zM357.09 224c0-.71-.24-1.18-1.18-1.18h-11.76c0-.14.94-8.94 4.47-12.47 4.16-4.15 11.76-1.64 12-1.64 1.17.47 1.41 0 1.64-.47l2.83-7.77c.7-.94 0-1.17-.24-1.41-5.09-2-17.35-2.87-24.46 4.24-5.48 5.48-7 13.92-8 19.52h-8.47a1.28 1.28 0 0 0-1.17 1.18l-1.42 7.76c0 .7.24 1.17 1.18 1.17h8.23c-8.51 47.9-8.75 50.21-10.35 55.52-1.08 3.62-3.29 6.9-5.88 7.76-.09 0-3.88 1.68-9.64-.24 0 0-.94-.47-1.41.71-.24.71-2.59 6.82-2.83 7.53s0 1.41.47 1.41c5.11 2 13 1.77 17.88 0 6.28-2.28 9.72-7.89 11.53-12.94 2.75-7.71 2.81-9.79 11.76-59.74h12.23a1.29 1.29 0 0 0 1.18-1.18zm53.39 16c-.56-1.68-5.1-18.11-25.17-18.11-15.25 0-23 10-25.16 18.11-1 3-3.18 14 0 23.52.09.3 4.41 18.12 25.16 18.12 14.95 0 22.9-9.61 25.17-18.12 3.21-9.61 1.01-20.52 0-23.52zm45.4-16.7c-5-1.65-16.62-1.9-22.11 5.41v-4.47a1.11 1.11 0 0 0-1.18-1.17h-9.4a1.11 1.11 0 0 0-1.18 1.17v55.28a1.12 1.12 0 0 0 1.18 1.18h9.64a1.12 1.12 0 0 0 1.18-1.18v-27.77c0-2.91.05-11.37 4.46-15.05 4.9-4.9 12-3.36 13.41-3.06a1.57 1.57 0 0 0 1.41-.94 74 74 0 0 0 3.06-8 1.16 1.16 0 0 0-.47-1.41zm46.81 54.1l-2.12-7.29c-.47-1.18-1.41-.71-1.41-.71-4.23 1.82-10.15 1.89-11.29 1.89-4.64 0-17.17-1.13-17.17-19.76 0-6.23 1.85-19.76 16.47-19.76a34.85 34.85 0 0 1 11.52 1.65s.94.47 1.18-.71c.94-2.59 1.64-4.47 2.59-7.53.23-.94-.47-1.17-.71-1.17-11.59-3.87-22.34-2.53-27.76 0-1.59.74-16.23 6.49-16.23 27.52 0 2.9-.58 30.11 28.94 30.11a44.45 44.45 0 0 0 15.52-2.83 1.3 1.3 0 0 0 .47-1.42zm53.87-39.52c-.8-3-5.37-16.23-22.35-16.23-16 0-23.52 10.11-25.64 18.59a38.58 38.58 0 0 0-1.65 11.76c0 25.87 18.84 29.4 29.88 29.4 10.82 0 16.46-2.35 18.58-3.76.47-.24.71-.71.24-1.88l-2.36-6.83a1.26 1.26 0 0 0-1.41-.7c-2.59.94-6.35 2.82-15.29 2.82-17.42 0-16.85-14.74-16.93-16.7h37.16a1.25 1.25 0 0 0 1.18-.94c-.24-.01.94-7.07-1.41-15.54zm-23.29-6.35c-10.33 0-13 9-13.64 14.12H546c-.88-11.92-7.62-14.13-12.73-14.13z"/></svg></button>
       </span>
       <span class="lt-user" id="ltUser" hidden><span id="ltWho"></span><button class="linkish" id="ltProfile">My profile</button><button class="linkish" id="ltOut">Sign out</button></span>
-      <p class="lt-line" id="ltLine">and Try One Project for free: upload the whole bid set (drawings, specs, addenda, site photos).</p>
     </nav>
   </main>
   <div id="work" hidden>
   <header class="top">
     <div class="brand"><div><button class="mini" id="home" aria-label="Back to start">Buld<i>ee</i></button><p>Daskal LLC</p></div><img class="logo" id="logoImg" alt="Company logo" hidden><button class="addlogo" id="addLogo">Set up company template</button></div>
-    <span class="who"><span id="whoTxt"></span><button class="linkish" id="whoProfile" hidden>My profile</button><button class="linkish" id="signOut" hidden>Sign out</button><span class="proto" id="demoBadge">Free demo · 1 project</span></span>
+    <span class="who"><span id="whoTxt"></span><button class="linkish" id="whoProfile" hidden>My profile</button><button class="linkish" id="signOut" hidden>Sign out</button><span class="proto" id="demoBadge">Free · 3 free take offs left</span></span>
   </header>
 
   <div class="job">
@@ -352,18 +397,20 @@ table.proj td:nth-child(2){white-space:nowrap}
       <section class="panel" aria-labelledby="pvAccH">
         <h2 id="pvAccH">Profile</h2>
         <p class="pv-saved" id="pvDone" role="status"></p>
+        <p class="sub" id="pvRegNote" hidden>Finish your registration below (name, company, phone and work email) and the Upload project box will appear.</p>
         <div class="pcard" id="pvCard"></div>
         <form class="regform" id="pvForm" hidden>
-          <label>First name<input id="pv-first" autocomplete="given-name"></label>
-          <label>Last name<input id="pv-last" autocomplete="family-name"></label>
-          <label class="full">Company<input id="pv-company" autocomplete="organization"></label>
+          <label>First name<input required id="pv-first" autocomplete="given-name"></label>
+          <label>Last name<input required id="pv-last" autocomplete="family-name"></label>
+          <label class="full">Company<input required id="pv-company" autocomplete="organization"></label>
           <label>Role<select id="pv-role"><option>Owner / principal</option><option>Estimator</option><option>Project manager</option><option>Superintendent</option><option>Other</option></select></label>
-          <label>Phone<input id="pv-phone" type="tel" autocomplete="tel"></label>
-          <label class="full">Work email<input id="pv-email" type="email" autocomplete="email"></label>
+          <label>Phone<input required id="pv-phone" type="tel" autocomplete="tel"></label>
+          <label class="full">Work email<input required id="pv-email" type="email" autocomplete="email"></label>
+          <label class="full">Industry<select id="pv-industry"><option value="">Select your industry</option><option>General contractor</option><option>Construction manager</option><option>Subcontractor / trade</option><option>Owner / developer</option><option>Architect / engineer</option><option>Supplier / vendor</option><option>Other</option></select></label>
           <div class="row full"><span class="pv-saved" id="pvSaved" role="status"></span><button type="button" id="pvCancel">Cancel</button><button class="primary">Save changes</button></div>
         </form>
       </section>
-      <section class="panel" aria-labelledby="pvPlanH">
+      <section class="panel" aria-labelledby="pvPlanH" id="pvUpPanel" hidden>
         <h2 id="pvPlanH">Upload project</h2>
         <p class="sub">Drop the whole bid set: drawings, specs, addenda and site photos. Up to <b>500 MB</b> per file.</p>
         <div class="dropper" id="pvDrop" tabindex="0" role="button" aria-label="Upload project files">
@@ -391,7 +438,8 @@ table.proj td:nth-child(2){white-space:nowrap}
       <section class="panel pv-wide" aria-labelledby="pvTplH">
         <h2 id="pvTplH">Company template</h2>
         <p class="sub">Your logo, slogan and contact details go on every takeoff, estimate, schedule and daily log.</p>
-        <div class="pv-tpl"><div class="sheet pv-sheet" id="pvSheet"></div><div><p id="pvTplTxt" class="sub"></p><button id="pvTplEdit">Edit company template</button> <button id="pvTplBlank">Download blank Buldee Estimate Template</button></div></div>
+        <div class="pv-tpl"><div class="sheet pv-sheet" id="pvSheet"></div><div><p id="pvTplTxt" class="sub"></p><button id="pvTplEdit">Edit company template</button>
+          <div class="pvtoolbox"><h3>Tools</h3><p class="sub">Pick a tool, then add your job files.</p><div class="pvtoolgrid" id="pvToolGrid"><button type="button" data-tool="daskal-takeoff">Job Take Off</button><button type="button" data-soon="Schedule">Schedule<span class="soon">Soon</span></button><button type="button" data-soon="RFI" data-tip="Request for Information" aria-label="RFI, Request for Information">RFI<span class="soon">Soon</span></button><button type="button" data-soon="PCO" data-tip="Proposed Change Order" aria-label="PCO, Proposed Change Order">PCO<span class="soon">Soon</span></button><button type="button" data-soon="SOV" data-tip="Schedule of Values" aria-label="SOV, Schedule of Values">SOV<span class="soon">Soon</span></button><button type="button" data-soon="Submittal Schedule">Submittal Schedule<span class="soon">Soon</span></button><button type="button" data-soon="Delay Notice">Delay Notice<span class="soon">Soon</span></button><button type="button" data-soon="Estimate">Estimate<span class="soon">Soon</span></button><button type="button" data-soon="Closeout Package">Closeout Package<span class="soon">Soon</span></button><button type="button" data-soon="As Built Drawings">As Built Drawings<span class="soon">Soon</span></button></div><p class="sub" id="pvToolMsg" role="status"></p></div></div></div>
       </section>
       <section class="panel pv-wide" aria-labelledby="pvProjH">
         <h2 id="pvProjH">Executed projects</h2>
@@ -431,13 +479,13 @@ table.proj td:nth-child(2){white-space:nowrap}
 <div class="modal" id="regModal" role="dialog" aria-modal="true" aria-labelledby="regH" hidden>
   <div class="dialog" style="max-width:640px">
     <button class="xbtn" id="regX" type="button" aria-label="Close">&times;</button>
-    <h2 id="regH">Register for Buldee</h2>
-    <p>Create your free account to try one project with the whole bid set. Your company details become the letterhead on everything Buldee makes for you.</p>
-    <div class="sso" style="flex-direction:row;flex-wrap:wrap">
-      <button data-p="Google" style="flex:1 1 45%"><span class="mk">G</span>Google</button>
-      <button data-p="Apple" style="flex:1 1 45%"><span class="mk">A</span>Apple</button>
-      <button data-p="LinkedIn" style="flex:1 1 45%"><span class="mk">in</span>LinkedIn</button>
-      <button data-p="Salesforce" style="flex:1 1 45%"><span class="mk">S</span>Salesforce</button>
+    <h2><span id="regH">Register for Buldee</span> <span class="orreg">or <button class="loglink" id="toLogin" type="button">Log in</button></span></h2>
+    <p>Create your free account. New users get three take offs for free. Your company details become the letterhead on everything Buldee makes for you.</p>
+    <div class="lt-btns ssologos">
+      <button data-p="Google" aria-label="Sign in with Google"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg></button>
+      <button data-p="Apple" aria-label="Sign in with Apple"><svg viewBox="0 0 384 512" aria-hidden="true"><path fill="currentColor" d="M318.7 268.7c-.2-36.7 16.4-64.4 50-84.8-18.8-26.9-47.2-41.7-84.7-44.6-35.5-2.8-74.3 20.7-88.5 20.7-15 0-49.4-19.7-76.4-19.7C63.3 141.2 4 184.8 4 273.5q0 39.3 14.4 81.2c12.8 36.7 59 126.7 107.2 125.2 25.2-.6 43-17.9 75.8-17.9 31.8 0 48.3 17.9 76.4 17.9 48.6-.7 90.4-82.5 102.6-119.3-65.2-30.7-61.7-90-61.7-91.9zm-56.6-164.2c27.3-32.4 24.8-61.9 24-72.5-24.1 1.4-52 16.4-67.9 34.9-17.5 19.8-27.8 44.3-25.6 71.9 26.1 2 49.9-11.4 69.5-34.3z"/></svg></button>
+      <button data-p="LinkedIn" aria-label="Sign in with LinkedIn"><svg viewBox="0 0 448 512" aria-hidden="true"><rect x="0" y="32" width="448" height="448" rx="64" fill="#0A66C2"/><g transform="translate(84 116) scale(.625)"><path fill="#fff" d="M100.28 448H7.4V148.9h92.88zM53.79 108.1C24.09 108.1 0 83.5 0 53.8a53.79 53.79 0 0 1 107.58 0c0 29.7-24.1 54.3-53.79 54.3zM447.9 448h-92.68V302.4c0-34.7-.7-79.2-48.29-79.2-48.29 0-55.69 37.7-55.69 76.7V448h-92.78V148.9h89.08v40.8h1.3c12.4-23.5 42.69-48.3 87.88-48.3 94 0 111.28 61.9 111.28 142.3V448z"/></g></svg></button>
+      <button data-p="Salesforce" aria-label="Sign in with Salesforce"><svg viewBox="0 0 640 512" aria-hidden="true"><path fill="#00A1E0" d="M248.89 245.64h-26.35c.69-5.16 3.32-14.12 13.64-14.12 6.75 0 11.97 3.82 12.71 14.12zm136.66-13.88c-.47 0-14.11-1.77-14.11 20s13.63 20 14.11 20c13 0 14.11-13.54 14.11-20 0-21.76-13.66-20-14.11-20zm-243.22 23.76a8.63 8.63 0 0 0-3.29 7.29c0 4.78 2.08 6.05 3.29 7.05 4.7 3.7 15.07 2.12 20.93.95v-16.94c-5.32-1.07-16.73-1.96-20.93 1.65zM640 232c0 87.58-80 154.39-165.36 136.43-18.37 33-70.73 70.75-132.2 41.63-41.16 96.05-177.89 92.18-213.81-5.17C8.91 428.78-50.19 266.52 53.36 205.61 18.61 126.18 76 32 167.67 32a124.24 124.24 0 0 1 98.56 48.7c20.7-21.4 49.4-34.81 81.15-34.81 42.34 0 79 23.52 98.8 58.57C539 63.78 640 132.69 640 232zm-519.55 31.8c0-11.76-11.69-15.17-17.87-17.17-5.27-2.11-13.41-3.51-13.41-8.94 0-9.46 17-6.66 25.17-2.12 0 0 1.17.71 1.64-.47.24-.7 2.36-6.58 2.59-7.29a1.13 1.13 0 0 0-.7-1.41c-12.33-7.63-40.7-8.51-40.7 12.7 0 12.46 11.49 15.44 17.88 17.17 4.72 1.58 13.17 3 13.17 8.7 0 4-3.53 7.06-9.17 7.06a31.76 31.76 0 0 1-19-6.35c-.47-.23-1.42-.71-1.65.71l-2.4 7.47c-.47.94.23 1.18.23 1.41 1.75 1.4 10.3 6.59 22.82 6.59 13.17 0 21.4-7.06 21.4-18.11zm32-42.58c-10.13 0-18.66 3.17-21.4 5.18a1 1 0 0 0-.24 1.41l2.59 7.06a1 1 0 0 0 1.18.7c.65 0 6.8-4 16.93-4 4 0 7.06.71 9.18 2.36 3.6 2.8 3.06 8.29 3.06 10.58-4.79-.3-19.11-3.44-29.41 3.76a16.92 16.92 0 0 0-7.34 14.54c0 5.9 1.51 10.4 6.59 14.35 12.24 8.16 36.28 2 38.1 1.41 1.58-.32 3.53-.66 3.53-1.88v-33.88c.04-4.61.32-21.64-22.78-21.64zM199 200.24a1.11 1.11 0 0 0-1.18-1.18H188a1.11 1.11 0 0 0-1.17 1.18v79a1.11 1.11 0 0 0 1.17 1.18h9.88a1.11 1.11 0 0 0 1.18-1.18zm55.75 28.93c-2.1-2.31-6.79-7.53-17.65-7.53-3.51 0-14.16.23-20.7 8.94-6.35 7.63-6.58 18.11-6.58 21.41 0 3.12.15 14.26 7.06 21.17 2.64 2.91 9.06 8.23 22.81 8.23 10.82 0 16.47-2.35 18.58-3.76.47-.24.71-.71.24-1.88l-2.35-6.83a1.26 1.26 0 0 0-1.41-.7c-2.59.94-6.35 2.82-15.29 2.82-17.42 0-16.85-14.74-16.94-16.7h37.17a1.23 1.23 0 0 0 1.17-.94c-.29 0 2.07-14.7-6.09-24.23zm36.69 52.69c13.17 0 21.41-7.06 21.41-18.11 0-11.76-11.7-15.17-17.88-17.17-4.14-1.66-13.41-3.38-13.41-8.94 0-3.76 3.29-6.35 8.47-6.35a38.11 38.11 0 0 1 16.7 4.23s1.18.71 1.65-.47c.23-.7 2.35-6.58 2.58-7.29a1.13 1.13 0 0 0-.7-1.41c-7.91-4.9-16.74-4.94-20.23-4.94-12 0-20.46 7.29-20.46 17.64 0 12.46 11.48 15.44 17.87 17.17 6.11 2 13.17 3.26 13.17 8.7 0 4-3.52 7.06-9.17 7.06a31.8 31.8 0 0 1-19-6.35 1 1 0 0 0-1.65.71l-2.35 7.52c-.47.94.23 1.18.23 1.41 1.72 1.4 10.33 6.59 22.79 6.59zM357.09 224c0-.71-.24-1.18-1.18-1.18h-11.76c0-.14.94-8.94 4.47-12.47 4.16-4.15 11.76-1.64 12-1.64 1.17.47 1.41 0 1.64-.47l2.83-7.77c.7-.94 0-1.17-.24-1.41-5.09-2-17.35-2.87-24.46 4.24-5.48 5.48-7 13.92-8 19.52h-8.47a1.28 1.28 0 0 0-1.17 1.18l-1.42 7.76c0 .7.24 1.17 1.18 1.17h8.23c-8.51 47.9-8.75 50.21-10.35 55.52-1.08 3.62-3.29 6.9-5.88 7.76-.09 0-3.88 1.68-9.64-.24 0 0-.94-.47-1.41.71-.24.71-2.59 6.82-2.83 7.53s0 1.41.47 1.41c5.11 2 13 1.77 17.88 0 6.28-2.28 9.72-7.89 11.53-12.94 2.75-7.71 2.81-9.79 11.76-59.74h12.23a1.29 1.29 0 0 0 1.18-1.18zm53.39 16c-.56-1.68-5.1-18.11-25.17-18.11-15.25 0-23 10-25.16 18.11-1 3-3.18 14 0 23.52.09.3 4.41 18.12 25.16 18.12 14.95 0 22.9-9.61 25.17-18.12 3.21-9.61 1.01-20.52 0-23.52zm45.4-16.7c-5-1.65-16.62-1.9-22.11 5.41v-4.47a1.11 1.11 0 0 0-1.18-1.17h-9.4a1.11 1.11 0 0 0-1.18 1.17v55.28a1.12 1.12 0 0 0 1.18 1.18h9.64a1.12 1.12 0 0 0 1.18-1.18v-27.77c0-2.91.05-11.37 4.46-15.05 4.9-4.9 12-3.36 13.41-3.06a1.57 1.57 0 0 0 1.41-.94 74 74 0 0 0 3.06-8 1.16 1.16 0 0 0-.47-1.41zm46.81 54.1l-2.12-7.29c-.47-1.18-1.41-.71-1.41-.71-4.23 1.82-10.15 1.89-11.29 1.89-4.64 0-17.17-1.13-17.17-19.76 0-6.23 1.85-19.76 16.47-19.76a34.85 34.85 0 0 1 11.52 1.65s.94.47 1.18-.71c.94-2.59 1.64-4.47 2.59-7.53.23-.94-.47-1.17-.71-1.17-11.59-3.87-22.34-2.53-27.76 0-1.59.74-16.23 6.49-16.23 27.52 0 2.9-.58 30.11 28.94 30.11a44.45 44.45 0 0 0 15.52-2.83 1.3 1.3 0 0 0 .47-1.42zm53.87-39.52c-.8-3-5.37-16.23-22.35-16.23-16 0-23.52 10.11-25.64 18.59a38.58 38.58 0 0 0-1.65 11.76c0 25.87 18.84 29.4 29.88 29.4 10.82 0 16.46-2.35 18.58-3.76.47-.24.71-.71.24-1.88l-2.36-6.83a1.26 1.26 0 0 0-1.41-.7c-2.59.94-6.35 2.82-15.29 2.82-17.42 0-16.85-14.74-16.93-16.7h37.16a1.25 1.25 0 0 0 1.18-.94c-.24-.01.94-7.07-1.41-15.54zm-23.29-6.35c-10.33 0-13 9-13.64 14.12H546c-.88-11.92-7.62-14.13-12.73-14.13z"/></svg></button>
     </div>
     <div class="or">or register with your email</div>
     <form class="regform" id="regForm" novalidate>
@@ -477,25 +525,34 @@ table.proj td:nth-child(2){white-space:nowrap}
 <div class="modal" id="signModal" role="dialog" aria-modal="true" aria-labelledby="signH" hidden>
   <div class="dialog">
     <button class="xbtn" id="signX" type="button" aria-label="Close">&times;</button>
-    <h2 id="signH">Sign in to start your free project</h2>
-    <p>Registering is free and takes one click. Your free project is saved to your account.</p>
-    <div class="sso">
-      <button data-p="Google"><span class="mk">G</span>Continue with Google</button>
-      <button data-p="Apple"><span class="mk">A</span>Continue with Apple</button>
-      <button data-p="LinkedIn"><span class="mk">in</span>Continue with LinkedIn</button>
-      <button data-p="Salesforce"><span class="mk">S</span>Continue with Salesforce</button>
+    <h2 class="signh2"><span id="signH">Sign in to start your free take off</span> <span class="orreg">or <button class="reglink" id="toReg2" type="button">Register for a free Take off</button></span></h2>
+    <p>Registering is free and takes one click. Your take offs are saved to your account.</p>
+    <div class="lt-btns ssologos">
+      <button data-p="Google" aria-label="Sign in with Google"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg></button>
+      <button data-p="Apple" aria-label="Sign in with Apple"><svg viewBox="0 0 384 512" aria-hidden="true"><path fill="currentColor" d="M318.7 268.7c-.2-36.7 16.4-64.4 50-84.8-18.8-26.9-47.2-41.7-84.7-44.6-35.5-2.8-74.3 20.7-88.5 20.7-15 0-49.4-19.7-76.4-19.7C63.3 141.2 4 184.8 4 273.5q0 39.3 14.4 81.2c12.8 36.7 59 126.7 107.2 125.2 25.2-.6 43-17.9 75.8-17.9 31.8 0 48.3 17.9 76.4 17.9 48.6-.7 90.4-82.5 102.6-119.3-65.2-30.7-61.7-90-61.7-91.9zm-56.6-164.2c27.3-32.4 24.8-61.9 24-72.5-24.1 1.4-52 16.4-67.9 34.9-17.5 19.8-27.8 44.3-25.6 71.9 26.1 2 49.9-11.4 69.5-34.3z"/></svg></button>
+      <button data-p="LinkedIn" aria-label="Sign in with LinkedIn"><svg viewBox="0 0 448 512" aria-hidden="true"><rect x="0" y="32" width="448" height="448" rx="64" fill="#0A66C2"/><g transform="translate(84 116) scale(.625)"><path fill="#fff" d="M100.28 448H7.4V148.9h92.88zM53.79 108.1C24.09 108.1 0 83.5 0 53.8a53.79 53.79 0 0 1 107.58 0c0 29.7-24.1 54.3-53.79 54.3zM447.9 448h-92.68V302.4c0-34.7-.7-79.2-48.29-79.2-48.29 0-55.69 37.7-55.69 76.7V448h-92.78V148.9h89.08v40.8h1.3c12.4-23.5 42.69-48.3 87.88-48.3 94 0 111.28 61.9 111.28 142.3V448z"/></g></svg></button>
+      <button data-p="Salesforce" aria-label="Sign in with Salesforce"><svg viewBox="0 0 640 512" aria-hidden="true"><path fill="#00A1E0" d="M248.89 245.64h-26.35c.69-5.16 3.32-14.12 13.64-14.12 6.75 0 11.97 3.82 12.71 14.12zm136.66-13.88c-.47 0-14.11-1.77-14.11 20s13.63 20 14.11 20c13 0 14.11-13.54 14.11-20 0-21.76-13.66-20-14.11-20zm-243.22 23.76a8.63 8.63 0 0 0-3.29 7.29c0 4.78 2.08 6.05 3.29 7.05 4.7 3.7 15.07 2.12 20.93.95v-16.94c-5.32-1.07-16.73-1.96-20.93 1.65zM640 232c0 87.58-80 154.39-165.36 136.43-18.37 33-70.73 70.75-132.2 41.63-41.16 96.05-177.89 92.18-213.81-5.17C8.91 428.78-50.19 266.52 53.36 205.61 18.61 126.18 76 32 167.67 32a124.24 124.24 0 0 1 98.56 48.7c20.7-21.4 49.4-34.81 81.15-34.81 42.34 0 79 23.52 98.8 58.57C539 63.78 640 132.69 640 232zm-519.55 31.8c0-11.76-11.69-15.17-17.87-17.17-5.27-2.11-13.41-3.51-13.41-8.94 0-9.46 17-6.66 25.17-2.12 0 0 1.17.71 1.64-.47.24-.7 2.36-6.58 2.59-7.29a1.13 1.13 0 0 0-.7-1.41c-12.33-7.63-40.7-8.51-40.7 12.7 0 12.46 11.49 15.44 17.88 17.17 4.72 1.58 13.17 3 13.17 8.7 0 4-3.53 7.06-9.17 7.06a31.76 31.76 0 0 1-19-6.35c-.47-.23-1.42-.71-1.65.71l-2.4 7.47c-.47.94.23 1.18.23 1.41 1.75 1.4 10.3 6.59 22.82 6.59 13.17 0 21.4-7.06 21.4-18.11zm32-42.58c-10.13 0-18.66 3.17-21.4 5.18a1 1 0 0 0-.24 1.41l2.59 7.06a1 1 0 0 0 1.18.7c.65 0 6.8-4 16.93-4 4 0 7.06.71 9.18 2.36 3.6 2.8 3.06 8.29 3.06 10.58-4.79-.3-19.11-3.44-29.41 3.76a16.92 16.92 0 0 0-7.34 14.54c0 5.9 1.51 10.4 6.59 14.35 12.24 8.16 36.28 2 38.1 1.41 1.58-.32 3.53-.66 3.53-1.88v-33.88c.04-4.61.32-21.64-22.78-21.64zM199 200.24a1.11 1.11 0 0 0-1.18-1.18H188a1.11 1.11 0 0 0-1.17 1.18v79a1.11 1.11 0 0 0 1.17 1.18h9.88a1.11 1.11 0 0 0 1.18-1.18zm55.75 28.93c-2.1-2.31-6.79-7.53-17.65-7.53-3.51 0-14.16.23-20.7 8.94-6.35 7.63-6.58 18.11-6.58 21.41 0 3.12.15 14.26 7.06 21.17 2.64 2.91 9.06 8.23 22.81 8.23 10.82 0 16.47-2.35 18.58-3.76.47-.24.71-.71.24-1.88l-2.35-6.83a1.26 1.26 0 0 0-1.41-.7c-2.59.94-6.35 2.82-15.29 2.82-17.42 0-16.85-14.74-16.94-16.7h37.17a1.23 1.23 0 0 0 1.17-.94c-.29 0 2.07-14.7-6.09-24.23zm36.69 52.69c13.17 0 21.41-7.06 21.41-18.11 0-11.76-11.7-15.17-17.88-17.17-4.14-1.66-13.41-3.38-13.41-8.94 0-3.76 3.29-6.35 8.47-6.35a38.11 38.11 0 0 1 16.7 4.23s1.18.71 1.65-.47c.23-.7 2.35-6.58 2.58-7.29a1.13 1.13 0 0 0-.7-1.41c-7.91-4.9-16.74-4.94-20.23-4.94-12 0-20.46 7.29-20.46 17.64 0 12.46 11.48 15.44 17.87 17.17 6.11 2 13.17 3.26 13.17 8.7 0 4-3.52 7.06-9.17 7.06a31.8 31.8 0 0 1-19-6.35 1 1 0 0 0-1.65.71l-2.35 7.52c-.47.94.23 1.18.23 1.41 1.72 1.4 10.33 6.59 22.79 6.59zM357.09 224c0-.71-.24-1.18-1.18-1.18h-11.76c0-.14.94-8.94 4.47-12.47 4.16-4.15 11.76-1.64 12-1.64 1.17.47 1.41 0 1.64-.47l2.83-7.77c.7-.94 0-1.17-.24-1.41-5.09-2-17.35-2.87-24.46 4.24-5.48 5.48-7 13.92-8 19.52h-8.47a1.28 1.28 0 0 0-1.17 1.18l-1.42 7.76c0 .7.24 1.17 1.18 1.17h8.23c-8.51 47.9-8.75 50.21-10.35 55.52-1.08 3.62-3.29 6.9-5.88 7.76-.09 0-3.88 1.68-9.64-.24 0 0-.94-.47-1.41.71-.24.71-2.59 6.82-2.83 7.53s0 1.41.47 1.41c5.11 2 13 1.77 17.88 0 6.28-2.28 9.72-7.89 11.53-12.94 2.75-7.71 2.81-9.79 11.76-59.74h12.23a1.29 1.29 0 0 0 1.18-1.18zm53.39 16c-.56-1.68-5.1-18.11-25.17-18.11-15.25 0-23 10-25.16 18.11-1 3-3.18 14 0 23.52.09.3 4.41 18.12 25.16 18.12 14.95 0 22.9-9.61 25.17-18.12 3.21-9.61 1.01-20.52 0-23.52zm45.4-16.7c-5-1.65-16.62-1.9-22.11 5.41v-4.47a1.11 1.11 0 0 0-1.18-1.17h-9.4a1.11 1.11 0 0 0-1.18 1.17v55.28a1.12 1.12 0 0 0 1.18 1.18h9.64a1.12 1.12 0 0 0 1.18-1.18v-27.77c0-2.91.05-11.37 4.46-15.05 4.9-4.9 12-3.36 13.41-3.06a1.57 1.57 0 0 0 1.41-.94 74 74 0 0 0 3.06-8 1.16 1.16 0 0 0-.47-1.41zm46.81 54.1l-2.12-7.29c-.47-1.18-1.41-.71-1.41-.71-4.23 1.82-10.15 1.89-11.29 1.89-4.64 0-17.17-1.13-17.17-19.76 0-6.23 1.85-19.76 16.47-19.76a34.85 34.85 0 0 1 11.52 1.65s.94.47 1.18-.71c.94-2.59 1.64-4.47 2.59-7.53.23-.94-.47-1.17-.71-1.17-11.59-3.87-22.34-2.53-27.76 0-1.59.74-16.23 6.49-16.23 27.52 0 2.9-.58 30.11 28.94 30.11a44.45 44.45 0 0 0 15.52-2.83 1.3 1.3 0 0 0 .47-1.42zm53.87-39.52c-.8-3-5.37-16.23-22.35-16.23-16 0-23.52 10.11-25.64 18.59a38.58 38.58 0 0 0-1.65 11.76c0 25.87 18.84 29.4 29.88 29.4 10.82 0 16.46-2.35 18.58-3.76.47-.24.71-.71.24-1.88l-2.36-6.83a1.26 1.26 0 0 0-1.41-.7c-2.59.94-6.35 2.82-15.29 2.82-17.42 0-16.85-14.74-16.93-16.7h37.16a1.25 1.25 0 0 0 1.18-.94c-.24-.01.94-7.07-1.41-15.54zm-23.29-6.35c-10.33 0-13 9-13.64 14.12H546c-.88-11.92-7.62-14.13-12.73-14.13z"/></svg></button>
     </div>
     <div class="or">or</div>
-    <form class="emailrow" id="emailSign"><input type="email" id="signEmail" required placeholder="you@company.com" aria-label="Email"><button class="primary">Email me a code</button></form>
-    <p class="fine">New here? <button class="reglink" id="toReg" type="button">Register</button>. Prototype: no real sign-in happens. Picking an option pretends you're signed in.</p>
+    <form class="pwform" id="emailSign">
+      <label for="signEmail">Login:</label><input type="email" id="signEmail" required placeholder="you@company.com" autocomplete="username"><span></span>
+      <label for="signPass">Password:</label><input type="password" id="signPass" required placeholder="Password" autocomplete="current-password"><button class="primary">Login</button>
+    </form>
+    <p class="forgot"><button class="reglink" id="forgotLink" type="button" aria-expanded="false" aria-controls="forgotBox">Forgot user name or password?</button></p>
+    <form class="forgotbox" id="forgotBox" hidden>
+      <p>Your user name is your work email. Enter it and we'll email you a link to log in.</p>
+      <div class="pwrow"><input type="email" id="forgotEmail" required placeholder="you@company.com" autocomplete="email" aria-label="Work email"><button class="primary">Send link</button></div>
+      <p class="sub" id="forgotMsg" role="status"></p>
+    </form>
+    <p class="fine">New here? <button class="reglink" id="toReg" type="button">Register</button> and get three take offs for free.</p>
     <div class="row" style="margin-top:12px"><button id="signCancel">Cancel</button></div>
   </div>
 </div>
 
 <div class="modal" id="gateModal" role="dialog" aria-modal="true" aria-labelledby="gateH" hidden>
   <div class="dialog">
-    <h2 id="gateH">You've used your free project</h2>
-    <p>Each visitor can run one project for free. Leave your email and we'll set you up to run more jobs on Buldee.</p>
+    <h2 id="gateH">You've used your free take offs</h2>
+    <p>New users get three take offs for free. Leave your email and we'll set you up to run more jobs on Buldee.</p>
     <div class="gate" id="gateBox2"></div>
     <div class="row" style="margin-top:14px"><button class="linkish" id="resetDemo2">Reset demo (prototype only)</button><button id="gateClose">Close</button></div>
   </div>
@@ -559,16 +616,20 @@ let files = []; let view = null;
 const $ = s => document.querySelector(s);
 const fmt = b => b>=1e6 ? (b/1e6).toFixed(1)+" MB" : Math.max(1,Math.round(b/1e3))+" KB";
 
-let demoUsed=false, isSample=false;
-try{ demoUsed=localStorage.getItem("buldee-demo-used")==="1"; }catch(e){}
+const FREE_TAKEOFFS=3; let freeUsed=0, demoUsed=false, isSample=false;
+try{ freeUsed=parseInt(localStorage.getItem("buldee-free-used")||"",10)||(localStorage.getItem("buldee-demo-used")==="1"?1:0); }catch(e){}
+demoUsed=freeUsed>=FREE_TAKEOFFS;
+function freeLeft(){ return Math.max(0,FREE_TAKEOFFS-freeUsed); }
+function useFree(){ freeUsed++; demoUsed=freeUsed>=FREE_TAKEOFFS; try{localStorage.setItem("buldee-free-used",String(freeUsed)); localStorage.removeItem("buldee-demo-used");}catch(e){} }
+function leftTxt(){ const n=freeLeft(); return n+" free take off"+(n===1?"":"s")+" left"; }
 function gateHTML(){ return `<h4>Want to run more projects?</h4><p>Leave your email and we'll get you set up.</p><form class="gateForm"><input type="email" required placeholder="you@company.com" aria-label="Email"><button class="primary">Get more projects</button></form>`; }
 function wireGate(el){ el.innerHTML=gateHTML(); el.querySelector("form").addEventListener("submit",e=>{ e.preventDefault(); const v=e.target.querySelector("input").value; el.innerHTML=`<h4>Thanks.</h4><p>We'll email ${esc(v)} about more projects. (Prototype: nothing was sent.)</p>`; }); }
 let user=null, pending=null;
 try{ user=JSON.parse(localStorage.getItem("buldee-user")||"null"); }catch(e){}
-function showUser(){ const a=!!user; $("#landing").classList.toggle("authed",a); $("#authMark").hidden=!a; $("#bigMark").hidden=a; $("#toolRow").hidden=!a; $("#samplesRow").hidden=a; $("#ltLine").innerHTML=a?"Try One Project for free: upload the whole bid set (drawings, specs, addenda, site photos).":"and Try One Project for free: upload the whole bid set (drawings, specs, addenda, site photos)."; $("#ltBtns").hidden=!!user; $("#ltLabel").hidden=!!user; $("#ltUser").hidden=!user; $("#ltWho").textContent=user?(user.name?`Signed in as ${user.name}`:`Signed in with ${user.via}`):""; $("#whoTxt").textContent=user?`Signed in with ${user.via}`:""; $("#signOut").hidden=!user; $("#whoProfile").hidden=!user; }
+function showUser(){ const a=!!user; $("#landing").classList.toggle("authed",a); $("#authMark").hidden=!a; $("#bigMark").hidden=a; $("#toolRow").hidden=!a; $("#samplesRow").hidden=a; $("#ltLine").innerHTML=a?"Try three take offs for free: upload the whole bid set (drawings, specs, addenda, site photos).":'<button class="reglink" id="ltReg" type="button">Register</button> and try our services for free.'; $("#ltBtns").hidden=!!user; $("#ltUser").hidden=!user; $("#authRow").hidden=a; $("#ltWho").textContent=user?(user.name?`Signed in as ${user.name}`:`Signed in with ${user.via}`):""; $("#whoTxt").textContent=user?`Signed in with ${user.via}`:""; $("#signOut").hidden=!user; $("#whoProfile").hidden=!user; }
 function signIn(via,name,details){ user=Object.assign({via,name},details||{}); $("#regModal").hidden=true; try{localStorage.setItem("buldee-user",JSON.stringify(user));}catch(e){} $("#signModal").hidden=true; showUser(); if(pending){ const p=pending; pending=null; addFiles(p,false); } else openProfile(); }
-function updateBadge(){ $("#demoBadge").textContent = isSample ? "Sample project · free" : demoUsed ? "Free project used" : "Free demo · 1 project"; }
-function addFiles(list, sample){ if(view==="profile"){ view=null; try{ if(location.hash) history.replaceState(null,"",location.pathname+location.search); }catch(e){} } if(!files.length){ if(!sample && !user){ pending=list; $("#signModal").hidden=false; return; } if(!sample && demoUsed){ wireGate($("#gateBox2")); $("#gateModal").hidden=false; return; } isSample=!!sample; if(!sample&&list.length){ const n=String(list[0][0]||"").replace(/\.[a-z0-9]{2,5}$/i,"").split(/\s[-–]\s/)[0].replace(/[_]+/g," ").trim(); $("#jobName").value=n||"New job"; } }
+function updateBadge(){ $("#demoBadge").textContent = isSample ? "Sample project · free" : demoUsed ? "Free take offs used" : "Free · "+leftTxt(); }
+function addFiles(list, sample){ if(view==="profile"){ view=null; try{ if(location.hash) history.replaceState(null,"",location.pathname+location.search); }catch(e){} } if(!files.length){ if(!sample && !user){ pending=list; $("#signH").textContent="Sign in to start your free take off"; $("#signModal").hidden=false; return; } if(!sample && demoUsed){ wireGate($("#gateBox2")); $("#gateModal").hidden=false; return; } isSample=!!sample; if(!sample&&list.length){ const n=String(list[0][0]||"").replace(/\.[a-z0-9]{2,5}$/i,"").split(/\s[-–]\s/)[0].replace(/[_]+/g," ").trim(); $("#jobName").value=n||"New job"; } }
   const first=!files.length; const notes=[];
   const big=list.filter(([n,sz])=>sz>MAX_BYTES); if(big.length) notes.push(`${big.map(b=>b[0]).join(", ")} ${big.length>1?"are":"is"} over 500 MB and ${big.length>1?"were":"was"} not added.`);
   let ok=list.filter(([n,sz])=>sz<=MAX_BYTES); const room=MAX_FILES-files.length;
@@ -695,9 +756,9 @@ async function run(){
   const saved=document.createElement("p"); saved.className="savednote"; saved.innerHTML='&#10003; Added to Executed projects with a Download button. <a href="#profile">Go to Executed projects</a>'; log.appendChild(saved);
   try{ const pr=JSON.parse(localStorage.getItem("buldee-projects")||"[]"); pr.unshift(rec); localStorage.setItem("buldee-projects",JSON.stringify(pr.slice(0,50))); }catch(e){}
   if(!isSample && !demoUsed){
-    demoUsed=true; try{localStorage.setItem("buldee-demo-used","1");}catch(e){}
-    const g=document.createElement("div"); g.className="gate"; log.appendChild(g); wireGate(g);
-    g.insertAdjacentHTML("afterbegin",'<p><b>That was your free project.</b> Your Excel file above is yours to download.</p>');
+    useFree();
+    if(demoUsed){ const g=document.createElement("div"); g.className="gate"; log.appendChild(g); wireGate(g);
+    g.insertAdjacentHTML("afterbegin",'<p><b>That was your last free take off.</b> Your Excel file above is yours to download.</p>'); }
   }
   updateBadge();
   updateRunBar();
@@ -712,17 +773,29 @@ $("#picker").addEventListener("change",e=>{ addFiles(keepFiles([...e.target.file
 ["dragleave","drop"].forEach(t=>document.addEventListener(t,e=>{e.preventDefault();bb.classList.remove("over");}));
 document.addEventListener("drop",e=>{ if(!(e.dataTransfer&&e.dataTransfer.files.length)) return; if(view==="profile") pvStage([...e.dataTransfer.files]); else addFiles(keepFiles([...e.dataTransfer.files]).map(f=>[f.name,f.size])); });
 $("#home").onclick=()=>{$("#limitMsg").textContent="";$("#landMsg").textContent="";files=[];manual=false;$("#log").innerHTML="";render();};
-$("#sampleBid").onclick=()=>{files=[];manual=false;$("#jobName").value="12-03-2026 Bridgewater-Raritan Middle School Classroom Interior Renovations";addFiles(SAMPLES.bid,true);$("#log").innerHTML="";};
-$("#sampleField").onclick=()=>{files=[];manual=false;$("#jobName").value="Wallington Municipal";addFiles(SAMPLES.field,true);$("#log").innerHTML="";};
+$("#sampleBid").onclick=e=>{ const job="Bridgewater-Raritan Middle School Classroom Interior Renovations"; saveXlsx("Sample Take Off - "+job+".xlsx",()=>buildWorkbook({job,sample:true,ids:["daskal-takeoff"]}),e.currentTarget); };
 document.querySelectorAll(".sso button, .lt-btns button").forEach(b=>b.onclick=()=>signIn(b.dataset.p));
 $("#emailSign").addEventListener("submit",e=>{ e.preventDefault(); const em=$("#signEmail").value.trim(), p=getPend();
   if(p&&p.det&&p.det.email.toLowerCase()===em.toLowerCase()){ $("#signModal").hidden=true; showConfirmWait(em); return; }
   signIn("email ("+em+")"); });
-$("#toReg").onclick=()=>{ $("#signModal").hidden=true; $("#regErr").textContent=""; $("#regModal").hidden=false; $("#rg-first").focus(); };
+$("#forgotLink").onclick=()=>{ const b=$("#forgotBox"); b.hidden=!b.hidden; $("#forgotLink").setAttribute("aria-expanded",String(!b.hidden));
+  if(!b.hidden){ $("#forgotMsg").textContent=""; $("#forgotEmail").value=$("#signEmail").value.trim(); $("#forgotEmail").focus(); } };
+$("#forgotBox").addEventListener("submit",async e=>{ e.preventDefault(); const em=$("#forgotEmail").value.trim(), msg=$("#forgotMsg"), btn=$("#forgotBox button");
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){ msg.textContent="Enter a valid work email."; return; }
+  btn.disabled=true; let r=null,d=null; try{ r=await fetch("/api/register",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({email:em,reset:true})}); d=await r.json(); }catch(e){} btn.disabled=false;
+  if(d&&d.sent) msg.textContent="Check "+em+" for a link to log in. It works for 3 days. If you don't see it, check your spam folder.";
+  else if(d&&d.error==="rate_limited") msg.textContent="We already sent a link to that address. Check your inbox and spam folder.";
+  else if(!r||r.status===404||(d&&d.error==="not_configured")) msg.textContent="Email isn't set up on this site yet, so we can't send a link right now.";
+  else msg.textContent="We couldn't send the email. Check the address and try again."; });
+$("#ltLine").addEventListener("click",e=>{ if(e.target.closest("#ltReg")) $("#toReg").onclick(); });
+$("#toReg").onclick=$("#toReg2").onclick=()=>{ $("#signModal").hidden=true; $("#regErr").textContent=""; $("#regModal").hidden=false; $("#rg-first").focus(); };
 $("#regX").onclick=()=>{ pending=null; $("#regModal").hidden=true; };
 $("#signX").onclick=()=>{ pending=null; $("#signModal").hidden=true; };
 document.addEventListener("keydown",e=>{ if(e.key==="Escape"){ ["regModal","signModal"].forEach(id=>{ if(!$("#"+id).hidden){ pending=null; $("#"+id).hidden=true; } }); } });
-$("#regOpen2").onclick=()=>{ $("#regErr").textContent=""; $("#regModal").hidden=false; $("#rg-first").focus(); };
+function loginHead(){ $("#signH").innerHTML='<button class="loglink" id="signLogin" type="button">Log in</button> to Buldee'; $("#signLogin").onclick=()=>$("#signEmail").focus(); }
+$("#toLogin").onclick=()=>{ $("#regModal").hidden=true; pending=null; loginHead(); $("#signModal").hidden=false; $("#signEmail").focus(); };
+$("#signInBtn").onclick=()=>{ pending=null; loginHead(); $("#signModal").hidden=false; $("#signEmail").focus(); };
+$("#regBtn").onclick=()=>{ $("#regErr").textContent=""; $("#regModal").hidden=false; $("#rg-first").focus(); };
 $("#regCancel").onclick=()=>{ pending=null; $("#regModal").hidden=true; };
 $("#regForm").addEventListener("submit",e=>{ e.preventDefault();
   const v=id=>$("#"+id).value.trim(); const miss=[];
@@ -772,9 +845,9 @@ function toast(t){ const d=document.createElement("div"); d.textContent=t; d.set
 $("#ltOut").onclick=()=>{ user=null; try{localStorage.removeItem("buldee-user");}catch(e){} showUser(); };
 $("#signCancel").onclick=()=>{ pending=null; $("#signModal").hidden=true; };
 $("#signOut").onclick=()=>{ user=null; try{localStorage.removeItem("buldee-user");}catch(e){} showUser(); files=[]; $("#log").innerHTML=""; render(); };
-showUser();
+showUser(); updateBadge();
 $("#gateClose").onclick=()=>$("#gateModal").hidden=true;
-$("#resetDemo2").onclick=()=>{ demoUsed=false; try{localStorage.removeItem("buldee-demo-used");}catch(e){} $("#gateModal").hidden=true; updateBadge(); };
+$("#resetDemo2").onclick=()=>{ demoUsed=false; freeUsed=0; try{localStorage.removeItem("buldee-demo-used"); localStorage.removeItem("buldee-free-used");}catch(e){} $("#gateModal").hidden=true; updateBadge(); };
 $("#gateModal").addEventListener("click",e=>{ if(e.target.id==="gateModal") e.target.hidden=true; });
 $("#clear").onclick=()=>{$("#limitMsg").textContent="";$("#landMsg").textContent="";files=[];manual=false;$("#log").innerHTML="";render();};
 $("#run").onclick=run;
@@ -825,12 +898,13 @@ function cardHTML(){
   const u=user||{}, c=profile||{};
   const nm=[u.first,u.last].filter(Boolean).join(" ")||u.name||"Your name";
   const ini=nm.split(/\s+/).map(w=>w[0]||"").join("").slice(0,2).toUpperCase()||"B";
-  const rows=[["Email",u.email],["Phone",u.phone],["Signed in with",u.via==="email"?"Email and password":u.via],["Company address",c.addr],["Company phone",c.tel],["Company email",c.email],["Website",c.web]].filter(r=>r[1]);
+  const rows=[["Email",u.email],["Phone",u.phone],["Industry",u.industry],["Signed in with",u.via==="email"?"Email and password":u.via],["Company address",c.addr],["Company phone",c.tel],["Company email",c.email],["Website",c.web]].filter(r=>r[1]);
   return `<div class="av">${c.logo?`<img src="${c.logo}" alt="Company logo">`:esc(ini)}</div>
     <div><h3>${esc(nm)}</h3><p class="meta">${[u.role,u.company||c.name].filter(Boolean).map(esc).join(" · ")||"Add your role and company"}</p></div>
     <dl>${rows.map(r=>`<dt>${r[0]}</dt><dd>${esc(r[1])}</dd>`).join("")}</dl>
     <div class="acts"><button id="pvEdit">Edit profile</button></div>`;
 }
+function regDone(){ return !!(user&&user.first&&user.last&&user.company&&user.phone&&user.email); }
 function setEdit(on){ $("#pvForm").hidden=!on; $("#pvCard").hidden=on; if(on){ $("#pvDone").textContent=""; $("#pv-first").focus(); } }
 function fillProfile(){
   if(!user) return;
@@ -839,10 +913,12 @@ function fillProfile(){
   $("#pvVia").textContent = user.via==="email" ? `Registered with ${user.email||"email"}` : `Signed in with ${user.via}`;
   [["first","first"],["last","last"],["company","company"],["phone","phone"],["email","email"]].forEach(([k,id])=>$("#pv-"+id).value=user[k]||"");
   if(user.role) $("#pv-role").value=user.role;
+  $("#pv-industry").value=user.industry||"";
   $("#pvSaved").textContent="";
-  $("#pvCard").innerHTML=cardHTML(); $("#pvEdit").onclick=()=>setEdit(true); setEdit(!(user.first||user.company));
-  $("#pvPlanPill").className="pill "+(demoUsed?"next":"rec"); $("#pvPlanPill").textContent=demoUsed?"Free project used":"1 free project left";
-  $("#pvPlanTxt").textContent=demoUsed?"You have used your free project.":"1 free project left";
+  const rd=regDone(); $("#pvUpPanel").hidden=!rd; $("#pvRegNote").hidden=rd; document.querySelector(".pv-grid").classList.toggle("solo",!rd);
+  $("#pvCard").innerHTML=cardHTML(); $("#pvEdit").onclick=()=>setEdit(true); setEdit(!rd);
+  $("#pvPlanPill").className="pill "+(demoUsed?"next":"rec"); $("#pvPlanPill").textContent=demoUsed?"Free take offs used":leftTxt();
+  $("#pvPlanTxt").textContent=demoUsed?"You have used your 3 free take offs.":leftTxt();
   $("#pvSheet").innerHTML=sheetHTML(profile||{});
   $("#pvTplTxt").textContent = profile ? `Saved for ${profile.name||"your company"}.` : "Not set up yet. Add your logo and contact details so they go on your outputs.";
   $("#pvTplEdit").textContent = profile ? "Edit company template" : "Set up company template";
@@ -866,16 +942,16 @@ function closeProfile(){ view=null; try{ if(location.hash) history.replaceState(
 document.querySelectorAll("#toolRow button").forEach(b=>b.onclick=()=>{ preTool=b.dataset.tool; $("#picker").click(); });
 $("#ltProfile").onclick=openProfile; $("#whoProfile").onclick=openProfile;
 $("#pvHome").onclick=closeProfile;
-$("#pvUpload").onclick=()=>{ closeProfile(); if(!files.length) $("#picker").click(); };
+$("#pvUpload").onclick=()=>{ if(!regDone()){ setEdit(true); $("#pvRegNote").scrollIntoView({block:"center"}); return; } closeProfile(); if(!files.length) $("#picker").click(); };
 $("#pvOut").onclick=()=>{ user=null; try{localStorage.removeItem("buldee-user");}catch(e){} showUser(); files=[]; $("#log").innerHTML=""; closeProfile(); };
 $("#pvForm").addEventListener("submit",e=>{ e.preventDefault();
   const v=id=>$("#pv-"+id).value.trim();
   if(v("email") && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v("email"))){ $("#pvSaved").style.color="var(--warn)"; $("#pvSaved").textContent="Enter a valid email."; return; }
-  Object.assign(user,{first:v("first"),last:v("last"),company:v("company"),phone:v("phone"),email:v("email"),role:$("#pv-role").value});
+  Object.assign(user,{first:v("first"),last:v("last"),company:v("company"),phone:v("phone"),email:v("email"),role:$("#pv-role").value,industry:$("#pv-industry").value});
   user.name=[user.first,user.last].filter(Boolean).join(" ")||user.name;
   try{localStorage.setItem("buldee-user",JSON.stringify(user));}catch(e){}
-  showUser(); fillProfile(); setEdit(false); $("#pvDone").textContent="Profile saved."; window.scrollTo(0,0); });
-$("#pvCancel").onclick=()=>{ fillProfile(); if(user.first||user.company) setEdit(false); };
+  showUser(); fillProfile(); setEdit(false); $("#pvDone").textContent=regDone()?"Registration complete. You can upload your first project now.":"Profile saved."; window.scrollTo(0,0); });
+$("#pvCancel").onclick=()=>{ fillProfile(); if(regDone()) setEdit(false); };
 $("#pvTplEdit").onclick=()=>openLogo();
 $("#logoUse").addEventListener("click",()=>{ if(view==="profile") fillProfile(); });
 function hashRoute(){ if(location.hash==="#profile"){ if(user){ view="profile"; fillProfile(); } } else view=null; render(); }
@@ -918,6 +994,13 @@ $("#pvPicker").addEventListener("change",e=>{ pvStage([...e.target.files]); e.ta
 ["dragover","dragenter"].forEach(t=>pvd.addEventListener(t,e=>{ e.preventDefault(); pvd.classList.add("over"); }));
 pvd.addEventListener("dragleave",()=>pvd.classList.remove("over"));
 pvd.addEventListener("drop",e=>{ e.preventDefault(); e.stopPropagation(); pvd.classList.remove("over"); if(e.dataTransfer&&e.dataTransfer.files.length) pvStage([...e.dataTransfer.files]); });
+document.querySelectorAll("#pvToolGrid button").forEach(b=>b.onclick=()=>{
+  if(b.dataset.soon){ $("#pvToolMsg").textContent=b.dataset.soon+" is coming soon."; return; }
+  $("#pvToolMsg").textContent="";
+  const ready=pvFiles.length&&pvFiles.every(f=>(f[3]||0)>=100);
+  if(ready){ const t=document.querySelector('#pvTools button[data-tool="'+b.dataset.tool+'"]'); if(t){ t.click(); return; } }
+  preTool=b.dataset.tool; $("#picker").click();
+});
 document.querySelectorAll("#pvTools button").forEach(b=>b.onclick=()=>{
   const list=pvFiles.slice(); files=[]; manual=false; $("#log").innerHTML=""; $("#limitMsg").textContent="";
   addFiles(list,false); if(!files.length) return;
@@ -1107,7 +1190,6 @@ async function saveXlsx(filename,make,btn){
   catch(e){ const c=e&&e.code; dlSay(btn,c==="declined"?"Download cancelled.":c==="rate_limited"?"Another download is waiting. Try again in a moment.":"This view can't save files. Open the page in a browser."); }
 }
 function downloadProject(rec,btn,j){ if(rec&&rec.live) return liveDownload(rec,btn,j); if(rec) saveXlsx((rec.outs&&rec.outs[0])||"Buldee Estimate Template.xlsx",()=>buildWorkbook(rec),btn); }
-$("#pvTplBlank").onclick=e=>saveXlsx("Buldee Estimate Template.xlsx",buildBlankTemplate,e.target);
 
 /* ---------- Live runs (real site only): Take Off runs the skill on Anthropic ---------- */
 const FILEMAP=new Map();
@@ -1195,7 +1277,7 @@ async function runLive(job,tool,markup){
   const {runId}=await r.json();
   const rec={job:$("#jobName").value,date:new Date().toISOString().slice(0,10),sample:false,ids:[est?"estimate":"daskal-takeoff"],markup,tools:[s.name],outs:[xname],live:true,runId,status:"running"};
   saveProjects(pr=>pr.unshift(rec));
-  if(!demoUsed){ demoUsed=true; try{localStorage.setItem("buldee-demo-used","1");}catch(e){} }
+  if(!demoUsed) useFree();
   updateBadge();
   msg.innerHTML='Running. You can leave this page: the job is in <a href="#profile">Executed projects</a> and its Excel file appears there when it\'s done.';
   pollRun(runId,{onDone:x=>{
