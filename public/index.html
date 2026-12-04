@@ -78,6 +78,9 @@ select.kind{font:inherit;font-size:12px;border:1px solid var(--line);border-radi
 .pill.rec{background:var(--ok-soft);color:var(--ok)}
 .pill.next{background:var(--warn-soft);color:var(--warn)}
 .pill.off{background:var(--chip);color:var(--off)}
+.skill.soon{opacity:.55;border-left-color:var(--off)}
+.skill.soon input{cursor:not-allowed}
+.pill.soon{background:var(--chip);color:var(--amber);border:1px solid currentColor}
 .needs{grid-column:2 / -1;display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .needs span{font-size:12px;border-radius:4px;padding:1px 7px;border:1px solid var(--line)}
 .needs .have{color:var(--ok);border-color:var(--ok)}
@@ -565,6 +568,8 @@ const KINDS = {
   projinfo:"Project info", takeoff:"Takeoff (.xlsx)", estimate:"Estimate (.xlsx)", template:"Estimating template",
   schedule:"Schedule export", photos:"Site photo", notes:"Field notes / payroll", other:"Other"
 };
+// Tools that aren't live yet: shown greyed out with a "Soon" tag and can't be picked (Damjan, 2026-12-03).
+const SOON_SKILLS = new Set(["estimate","scheduling","purchase","dailylog"]);
 const SKILLS = [
   {id:"daskal-takeoff", name:"Quantity takeoff", what:"Quantities by CSI division on the Buldee Estimate Template, with Walls, Flooring and ACT tabs. No prices.",
    needs:[["drawings","Drawings"],["specs","Specs"],["addenda","Addenda",true],["bidform","Bid form",true]],
@@ -681,20 +686,22 @@ function render(){
   const r = route();
   if (!manual) picked = new Set(SKILLS.filter(s=>r[s.id][0]==="rec").map(s=>s.id));
   if (preTool && files.length){ manual=true; picked=new Set([preTool]); preTool=null; setTimeout(run,0); }
+  SOON_SKILLS.forEach(id=>picked.delete(id));
   const box = $("#skills"); box.innerHTML = "";
   SKILLS.forEach(s=>{
-    const [st,why] = r[s.id];
+    const soon = SOON_SKILLS.has(s.id);
+    const [st,why] = soon ? ["soon","Coming soon to Buldee."] : r[s.id];
     const d = document.createElement("div");
     d.className = "skill "+st;
-    const label = st==="rec"?"Recommended":st==="next"?"Next step":"Not now";
+    const label = soon?"Soon":st==="rec"?"Recommended":st==="next"?"Next step":"Not now";
     const needs = s.needs.map(([k,l,opt])=>`<span class="${have(k)?"have":"miss"}">${have(k)?"✓ ":""}${l}${opt?" (optional)":""}</span>`).join("");
-    d.innerHTML = `<input type="checkbox" id="pick-${s.id}" ${picked.has(s.id)?"checked":""} aria-label="Run ${s.name}">
+    d.innerHTML = `<input type="checkbox" id="pick-${s.id}" ${picked.has(s.id)?"checked":""} ${soon?"disabled":""} aria-label="Run ${s.name}${soon?" (coming soon)":""}">
       <div><h3>${s.name}<span class="slug">${s.id}</span></h3><p>${s.what}</p><p class="why">${why}</p></div>
       <span class="pill ${st}">${label}</span><div class="needs">${needs}</div>`;
     d.querySelector("input").addEventListener("change",e=>{ manual=true; e.target.checked?picked.add(s.id):picked.delete(s.id); updateRunBar(); });
     box.appendChild(d);
   });
-  const order = SKILLS.filter(s=>r[s.id][0]!=="off").map(s=>s.name);
+  const order = SKILLS.filter(s=>r[s.id][0]!=="off"&&!SOON_SKILLS.has(s.id)).map(s=>s.name);
   $("#chain").innerHTML = order.length>1 ? "Suggested order: <b>"+order.join(" → ")+"</b>" : "";
   updateRunBar();
 }
