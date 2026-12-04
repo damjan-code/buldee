@@ -191,6 +191,8 @@ table.proj td:nth-child(2){white-space:nowrap}
 .toolrow button:hover{background:var(--navy);color:var(--navy-ink);border-color:var(--navy)}
 .rg-lh{border-top:1px solid var(--line);padding-top:14px;margin-top:4px}
 .rg-lh h3{font-family:var(--display);font-size:15px;margin:0 0 2px}
+.rg-pay #rgCard{min-height:0}
+.rg-pay .cardok{color:var(--ok);font-weight:600}
 .rg-lh-grid{display:grid;grid-template-columns:minmax(0,1fr) 230px;gap:16px;align-items:start}
 .rg-sheet .lh{grid-template-columns:auto minmax(0,1fr)}
 .rg-sheet .slogan{min-width:0;justify-self:stretch}
@@ -498,6 +500,12 @@ table.proj td:nth-child(2){white-space:nowrap}
           <div class="sheet rg-sheet" id="rgSheet" aria-label="Letterhead preview"></div>
         </div>
       </div>
+      <div class="full rg-lh rg-pay" id="rgPay" hidden>
+        <h3>Payment</h3>
+        <p class="sub" id="rgPayTxt" style="margin:0 0 10px"></p>
+        <div id="rgCard"></div>
+        <p class="sub" id="rgCardMsg" style="margin:8px 0 0"></p>
+      </div>
       <label class="full chk"><input type="checkbox" id="rg-terms" required> I agree to the Terms and Privacy Policy</label>
       <p class="regerr full" id="regErr" role="alert"></p>
       <div class="row full"><button type="button" id="regCancel">Cancel</button><button class="primary" id="regSubmit">Create free account</button></div>
@@ -778,6 +786,54 @@ $("#regForm").addEventListener("submit",e=>{ e.preventDefault();
   profile=Object.assign({color:"#5b9bd5"},profile||{},rgDraft()); try{localStorage.setItem("conny-profile",JSON.stringify(profile));}catch(e){} showLogo();
   const name=v("rg-first")+" "+v("rg-last"), det={first:v("rg-first"),last:v("rg-last"),company:v("rg-company"),role:$("#rg-role").value,phone:v("rg-phone"),email:v("rg-email")};
   sendConfirmEmail(name,det); });
+/* Registration: payment form. Shown when billing is on. The card is saved with Stripe (nothing charged)
+   and used for runs after the free take offs. Stripe's own form is shown inside the page; if that can't
+   load, a button opens the same Stripe form in a new tab. */
+let rgPayMounted=false;
+function savedCard(){ try{ return JSON.parse(localStorage.getItem("buldee-card")||"null"); }catch(e){ return null; } }
+function cardLabel(c){ return c?`${String(c.brand||"Card").toUpperCase()}${c.last4?" ending "+c.last4:""}`:"Your card"; }
+function rgCardDone(card){
+  $("#rgCard").innerHTML=""; const m=$("#rgCardMsg"); m.innerHTML=""; const b=document.createElement("span"); b.className="cardok"; b.textContent="✓ "+cardLabel(card)+" saved. Nothing was charged."; m.appendChild(b);
+}
+async function setupRegPay(){
+  if(!BILLING) return;
+  $("#rgPay").hidden=false;
+  $("#rgPayTxt").textContent=`Add the card Buldee charges after your ${FREE_TAKEOFFS} free take offs: each run's AI cost plus ${BILLING.markupPercent}%, charged when the run finishes. Nothing is charged now. You can also add it later.`;
+  const have=savedCard(); let tok=""; try{ tok=localStorage.getItem("buldee-billing")||""; }catch(e){}
+  if(have&&tok){ rgCardDone(have); return; }
+  if(rgPayMounted) return; rgPayMounted=true;
+  const m=$("#rgCardMsg"); m.textContent="Loading the secure card form…";
+  const v=id=>($("#"+id)&&$("#"+id).value.trim())||"";
+  let d=null; try{ d=await fetch("/api/billing",{method:"POST",headers:Object.assign({"content-type":"application/json"},codeHeader()),body:JSON.stringify({embedded:true,email:v("rg-email"),name:[v("rg-first"),v("rg-last")].filter(Boolean).join(" ")})}).then(r=>r.ok?r.json():null); }catch(e){}
+  const finish=async cs=>{
+    let x=null; try{ x=await fetch("/api/billing?cs="+encodeURIComponent(cs),{cache:"no-store"}).then(r=>r.ok?r.json():null); }catch(e){}
+    if(!x||!x.token){ m.textContent="The card couldn't be saved. Try again."; rgPayMounted=false; return; }
+    try{ localStorage.setItem("buldee-billing",x.token); localStorage.setItem("buldee-card",JSON.stringify(x.card||null)); localStorage.setItem("buldee-card-at",String(Date.now())); }catch(e){}
+    rgCardDone(x.card);
+  };
+  try{
+    if(!d||!d.clientSecret||!d.publishableKey) throw new Error("no embedded form");
+    if(!window.Stripe) await new Promise((ok,bad)=>{ const sc=document.createElement("script"); sc.src="https://js.stripe.com/v3/"; sc.onload=ok; sc.onerror=bad; document.head.appendChild(sc); });
+    const stripe=window.Stripe(d.publishableKey), cs=d.clientSecret.split("_secret_")[0];
+    const opts={fetchClientSecret:()=>Promise.resolve(d.clientSecret),onComplete:()=>finish(cs)};
+    const ec=await (stripe.initEmbeddedCheckout?stripe.initEmbeddedCheckout(opts):stripe.createEmbeddedCheckoutPage(opts));
+    m.textContent=""; ec.mount("#rgCard");
+  }catch(e){
+    // Fallback: the Stripe card page in a new tab (needs no publishable key).
+    m.innerHTML=""; const b=document.createElement("button"); b.type="button"; b.textContent="Add a card"; m.appendChild(b);
+    const before=(()=>{ try{ return localStorage.getItem("buldee-card-at")||""; }catch(e){ return ""; } })();
+    b.onclick=async()=>{
+      const w=window.open("","_blank"); b.disabled=true;
+      let r=null; try{ r=await fetch("/api/billing",{method:"POST",headers:Object.assign({"content-type":"application/json"},codeHeader()),body:JSON.stringify({email:v("rg-email"),name:[v("rg-first"),v("rg-last")].filter(Boolean).join(" ")})}).then(x=>x.ok?x.json():null); }catch(e){}
+      if(!r||!r.url){ if(w) w.close(); b.disabled=false; return; }
+      if(w) w.location=r.url; else location.href=r.url;
+      const t=setInterval(()=>{ let at=""; try{ at=localStorage.getItem("buldee-card-at")||""; }catch(e){} if(at!==before){ clearInterval(t); rgCardDone(savedCard()); } },1500);
+    };
+  }
+}
+// Load the card form when the registration box opens.
+new MutationObserver(()=>{ if(!$("#regModal").hidden) liveReady().then(setupRegPay); }).observe($("#regModal"),{attributes:true,attributeFilter:["hidden"]});
+
 /* Registration confirmation: on the real site the login only works after the person clicks the link in the email.
    /api/register sends it (Resend); /api/verify checks the link. Where email isn't set up, registration signs in as before. */
 function getPend(){ try{ return JSON.parse(localStorage.getItem("buldee-pending")||"null"); }catch(e){ return null; } }

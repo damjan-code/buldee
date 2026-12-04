@@ -55,6 +55,7 @@ How it works:
 - `api/runs.ts` refuses a run without a saved card and records the Stripe customer on the run.
 - When the run is done, `api/run-status.ts` charges the card once (`lib/billing.ts`) and records the charge on the run. The Excel file downloads only after the charge goes through. If the card is declined, the page and My projects show "Payment needed" with a button to use another card.
 - Failed or stopped runs, and runs that hit the spending cap, are not charged. Runs under $0.50 are not charged (Stripe's minimum).
+- The registration form has a Payment section with Stripe's card form (optional: the card can also be added later, before the first paid run).
 - New users get 3 free take offs: no card needed and no charge. After that (and for every Estimate run) a card is needed. The free count is kept in the browser until accounts have a database, so someone who clears their browser can get 3 more.
 - With billing on, used-up free take offs no longer block more projects, since later runs are paid.
 - The charge happens when someone opens the page or My projects after the run ends. A run nobody comes back for is not charged (and its file isn't handed over).
@@ -64,6 +65,7 @@ In Vercel add:
 | Vercel env var | Value |
 | --- | --- |
 | `STRIPE_SECRET_KEY` | Secret key from the Stripe dashboard (Developers > API keys). Use the `sk_test_...` key to try it with Stripe's test cards, then the `sk_live_...` key. Billing is off until this is set. |
+| `STRIPE_PUBLISHABLE_KEY` | Publishable key (`pk_test_...`, then `pk_live_...`) from the same page. Shows Stripe's card form inside the registration form; without it, registration shows an "Add a card" button that opens Stripe in a new tab. |
 | `BULDEE_MARKUP_PERCENT` | optional, defaults to `30` |
 | `BULDEE_SITE_URL` | optional, defaults to `https://buldee.ai` (where Stripe sends people back) |
 

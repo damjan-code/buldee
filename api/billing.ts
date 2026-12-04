@@ -1,6 +1,8 @@
 // Saving a card for pay-per-run billing (see lib/billing.ts).
 //
 // POST /api/billing  { email?, name? }  -> { url }  opens Stripe Checkout (setup mode) to save a card.
+// POST /api/billing  { embedded: true, ... } -> { clientSecret, publishableKey }  the same form shown inside
+//   the page (the registration form); the page then calls GET ?cs= with the session id.
 //   If the page already has a billing token (x-buldee-billing), the new card goes on the same customer.
 // GET  /api/billing?cs=cs_...           -> { token, card }  after Checkout returns: makes that card the default.
 // GET  /api/billing                     -> { on, markupPercent, card }  card is null until one is saved.
@@ -14,7 +16,7 @@ export async function POST(req: Request): Promise<Response> {
   const denied = checkAccess(req);
   if (denied) return denied;
   if (!billingOn()) return json({ error: "billing_off" }, 503);
-  const body = (await req.json().catch(() => ({}))) as { email?: string; name?: string };
+  const body = (await req.json().catch(() => ({}))) as { email?: string; name?: string; embedded?: boolean };
   const email = clip(body.email, 200), name = clip(body.name, 200);
   const s = stripe();
 
@@ -23,15 +25,26 @@ export async function POST(req: Request): Promise<Response> {
   if (!cus) cus = (await s.customers.create({ ...(email ? { email } : {}), ...(name ? { name } : {}), metadata: { source: "buldee.ai" } })).id;
 
   const site = siteUrl();
+  const note = { submit: { message: `Buldee charges this card after each run finishes: the run's AI cost plus ${MARKUP_PERCENT}%. Nothing is charged now.` } };
+  const pk = process.env.STRIPE_PUBLISHABLE_KEY ?? "";
+  if (body.embedded && /^pk_(test|live)_/.test(pk)) {
+    const cs = await s.checkout.sessions.create({
+      mode: "setup",
+      currency: "usd",
+      customer: cus,
+      ui_mode: "embedded_page",
+      redirect_on_completion: "never",
+      custom_text: note,
+    });
+    return json({ clientSecret: cs.client_secret, publishableKey: pk });
+  }
   const cs = await s.checkout.sessions.create({
     mode: "setup",
     currency: "usd",
     customer: cus,
     success_url: `${site}/card-saved.html?cs={CHECKOUT_SESSION_ID}`,
     cancel_url: `${site}/card-saved.html?cancelled=1`,
-    custom_text: {
-      submit: { message: `Buldee charges this card after each run finishes: the run's AI cost plus ${MARKUP_PERCENT}%. Nothing is charged now.` },
-    },
+    custom_text: note,
   });
   return json({ url: cs.url });
 }
