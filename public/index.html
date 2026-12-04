@@ -242,6 +242,8 @@ table.proj td:nth-child(2){white-space:nowrap}
 .gate input{font:inherit;font-size:14px;flex:1 1 220px;min-width:0;border:1px solid var(--line);border-radius:6px;padding:6px 9px;background:var(--surface);color:var(--ink)}
 .orreg{font-weight:inherit;color:var(--muted)}
 #signModal .signh2{font-size:17px}
+#signModal .dialog{max-width:540px}
+#signModal .fine{margin-top:22px}
 .loglink{background:none;border:none;padding:0;font:inherit;color:var(--navy);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .orreg .reglink{font:inherit}
 .linkish{background:none;border:none;padding:0;color:var(--muted);text-decoration:underline;font-size:12px}
@@ -737,7 +739,7 @@ $("#toReg").onclick=$("#toReg2").onclick=()=>{ $("#signModal").hidden=true; $("#
 $("#regX").onclick=()=>{ pending=null; $("#regModal").hidden=true; };
 $("#signX").onclick=()=>{ pending=null; $("#signModal").hidden=true; };
 document.addEventListener("keydown",e=>{ if(e.key==="Escape"){ ["regModal","signModal"].forEach(id=>{ if(!$("#"+id).hidden){ pending=null; $("#"+id).hidden=true; } }); } });
-function loginHead(){ $("#signH").innerHTML='<button class="loglink" id="signLogin" type="button">Log in</button>'; $("#signLogin").onclick=()=>$("#signEmail").focus(); }
+function loginHead(){ $("#signH").innerHTML='<button class="loglink" id="signLogin" type="button">Log in</button> to Buldee'; $("#signLogin").onclick=()=>$("#signEmail").focus(); }
 $("#toLogin").onclick=()=>{ $("#regModal").hidden=true; pending=null; loginHead(); $("#signModal").hidden=false; $("#signEmail").focus(); };
 $("#signInBtn").onclick=()=>{ pending=null; loginHead(); $("#signModal").hidden=false; $("#signEmail").focus(); };
 $("#regBtn").onclick=()=>{ $("#regErr").textContent=""; $("#regModal").hidden=false; $("#rg-first").focus(); };
