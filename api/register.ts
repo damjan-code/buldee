@@ -28,8 +28,11 @@ export async function POST(req: Request): Promise<Response> {
 
   const first = esc(clip(body.first, 40)), company = esc(clip(body.company, 80));
   const site = process.env.BULDEE_SITE_URL ?? "https://buldee.ai";
-  const link = `${site}/?confirm=${encodeURIComponent(makeToken(email))}`;
-  if (body.reset === true) return send(key, from, email, "Your Buldee login link", resetHtml(link), resetText(link));
+  if (body.reset === true) {
+    const rlink = `${site}/?confirm=${encodeURIComponent(makeToken(email, 3, "", true))}`;
+    return send(key, from, email, "Your Buldee login link", resetHtml(rlink), resetText(rlink));
+  }
+  const link = `${site}/?confirm=${encodeURIComponent(makeToken(email, 3, clip(body.first, 40)))}`;
   const html = `<div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;color:#13203a;max-width:560px">
 <p style="font-size:28px;font-weight:800;margin:0 0 16px">Buld<span style="color:#c97a12">ee</span></p>
 <p>Hi${first ? " " + first : ""},</p>
