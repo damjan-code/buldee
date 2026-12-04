@@ -166,6 +166,12 @@ select.kind{font:inherit;font-size:12px;border:1px solid var(--line);border-radi
 .pv-saved{font-size:13px;color:var(--ok);margin-right:auto;align-self:center}
 .pv-tpl{display:grid;grid-template-columns:minmax(0,260px) minmax(0,1fr);gap:20px;align-items:start}
 @media (max-width:560px){.pv-tpl{grid-template-columns:1fr}}
+.pvtoolbox{margin-top:22px;padding-top:18px;border-top:1px solid var(--line)}
+.pvtoolbox h3{font-family:var(--display);font-size:15px;margin:0 0 2px}
+.pvtoolgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:10px}
+.pvtoolgrid button{text-align:left;padding:10px 12px;font-weight:600;display:flex;justify-content:space-between;align-items:center;gap:6px}
+.pvtoolgrid button[data-soon]{color:var(--muted);font-weight:500}
+.pvtoolgrid .soon{font-size:11px;font-weight:600;color:var(--amber);border:1px solid currentColor;border-radius:999px;padding:0 7px}
 .pv-sheet{font-size:6.5px}
 .pv-sheet .lh .lg{width:44px;height:36px;font-size:7px}
 .pv-sheet .slogan{font-size:7px;padding:2px 6px}
@@ -241,7 +247,9 @@ table.proj td:nth-child(2){white-space:nowrap}
 .gate form{display:flex;flex-wrap:wrap;gap:8px}
 .gate input{font:inherit;font-size:14px;flex:1 1 220px;min-width:0;border:1px solid var(--line);border-radius:6px;padding:6px 9px;background:var(--surface);color:var(--ink)}
 .orreg{font-weight:inherit;color:var(--muted)}
-#signModal .signh2{font-size:17px}
+#signModal .signh2{font-family:var(--body);font-weight:400;font-size:15px;letter-spacing:.01em;line-height:1.4}
+#signModal .signh2 .loglink,#signModal .signh2 .reglink{font-weight:500;text-decoration-thickness:1px;text-underline-offset:4px}
+#signModal .signh2 #signH{color:var(--ink)}
 #signModal .dialog{max-width:540px}
 #signModal .fine{margin-top:22px}
 .pwform{display:grid;grid-template-columns:auto 1fr auto;gap:10px 10px;align-items:center}
@@ -308,7 +316,7 @@ table.proj td:nth-child(2){white-space:nowrap}
     <div class="actions samples" id="samplesRow"><span>See a Sample:</span><button id="sampleBid">Take off</button></div>
     <p class="limit" id="landMsg" role="status"></p>
     <nav class="landtop" id="landTop" aria-label="Log in">
-      <p class="lt-line" id="ltLine">Register and try our services for free.</p>
+      <p class="lt-line" id="ltLine"><button class="reglink" id="ltReg" type="button">Register</button> and try our services for free.</p>
       <!-- Apple, LinkedIn and Salesforce icons: Font Awesome Free 6.5.2 (CC BY 4.0, fontawesome.com) -->
       <span class="lt-btns" id="ltBtns">
         <button data-p="Google" aria-label="Sign in with Google"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg></button>
@@ -413,7 +421,8 @@ table.proj td:nth-child(2){white-space:nowrap}
       <section class="panel pv-wide" aria-labelledby="pvTplH">
         <h2 id="pvTplH">Company template</h2>
         <p class="sub">Your logo, slogan and contact details go on every takeoff, estimate, schedule and daily log.</p>
-        <div class="pv-tpl"><div class="sheet pv-sheet" id="pvSheet"></div><div><p id="pvTplTxt" class="sub"></p><button id="pvTplEdit">Edit company template</button> <button id="pvTplBlank">Download blank Buldee Estimate Template</button></div></div>
+        <div class="pv-tpl"><div class="sheet pv-sheet" id="pvSheet"></div><div><p id="pvTplTxt" class="sub"></p><button id="pvTplEdit">Edit company template</button> <button id="pvTplBlank">Download blank Buldee Estimate Template</button>
+          <div class="pvtoolbox"><h3>Tools</h3><p class="sub">Pick a tool, then add your job files.</p><div class="pvtoolgrid" id="pvToolGrid"><button type="button" data-tool="daskal-takeoff">Job Take Off</button><button type="button" data-tool="scheduling">Schedule</button><button type="button" data-soon="RFI">RFI<span class="soon">Soon</span></button><button type="button" data-soon="PCO">PCO<span class="soon">Soon</span></button><button type="button" data-soon="SOV">SOV<span class="soon">Soon</span></button><button type="button" data-soon="Submittal Schedule">Submittal Schedule<span class="soon">Soon</span></button><button type="button" data-soon="Delay Notice">Delay Notice<span class="soon">Soon</span></button><button type="button" data-tool="estimate">Estimate</button><button type="button" data-soon="Closeout Package">Closeout Package<span class="soon">Soon</span></button><button type="button" data-soon="As Built Drawings">As Built Drawings<span class="soon">Soon</span></button></div><p class="sub" id="pvToolMsg" role="status"></p></div></div></div>
       </section>
       <section class="panel pv-wide" aria-labelledby="pvProjH">
         <h2 id="pvProjH">My projects</h2>
@@ -596,7 +605,7 @@ function gateHTML(){ return `<h4>Want to run more projects?</h4><p>Leave your em
 function wireGate(el){ el.innerHTML=gateHTML(); el.querySelector("form").addEventListener("submit",e=>{ e.preventDefault(); const v=e.target.querySelector("input").value; el.innerHTML=`<h4>Thanks.</h4><p>We'll email ${esc(v)} about more projects. (Prototype: nothing was sent.)</p>`; }); }
 let user=null, pending=null;
 try{ user=JSON.parse(localStorage.getItem("buldee-user")||"null"); }catch(e){}
-function showUser(){ const a=!!user; $("#landing").classList.toggle("authed",a); $("#authMark").hidden=!a; $("#bigMark").hidden=a; $("#toolRow").hidden=!a; $("#samplesRow").hidden=a; $("#ltLine").innerHTML=a?"Try three take offs for free: upload the whole bid set (drawings, specs, addenda, site photos).":"Register and try our services for free."; $("#ltBtns").hidden=!!user; $("#ltUser").hidden=!user; $("#authRow").hidden=a; $("#ltWho").textContent=user?(user.name?`Signed in as ${user.name}`:`Signed in with ${user.via}`):""; $("#whoTxt").textContent=user?`Signed in with ${user.via}`:""; $("#signOut").hidden=!user; $("#whoProfile").hidden=!user; }
+function showUser(){ const a=!!user; $("#landing").classList.toggle("authed",a); $("#authMark").hidden=!a; $("#bigMark").hidden=a; $("#toolRow").hidden=!a; $("#samplesRow").hidden=a; $("#ltLine").innerHTML=a?"Try three take offs for free: upload the whole bid set (drawings, specs, addenda, site photos).":'<button class="reglink" id="ltReg" type="button">Register</button> and try our services for free.'; $("#ltBtns").hidden=!!user; $("#ltUser").hidden=!user; $("#authRow").hidden=a; $("#ltWho").textContent=user?(user.name?`Signed in as ${user.name}`:`Signed in with ${user.via}`):""; $("#whoTxt").textContent=user?`Signed in with ${user.via}`:""; $("#signOut").hidden=!user; $("#whoProfile").hidden=!user; }
 function signIn(via,name,details){ user=Object.assign({via,name},details||{}); $("#regModal").hidden=true; try{localStorage.setItem("buldee-user",JSON.stringify(user));}catch(e){} $("#signModal").hidden=true; showUser(); if(pending){ const p=pending; pending=null; addFiles(p,false); } else openProfile(); }
 function updateBadge(){ $("#demoBadge").textContent = isSample ? "Sample project · free" : !demoUsed ? "Free · "+leftTxt() : BILLING ? "Pay per run" : "Free take offs used"; }
 function addFiles(list, sample){ if(view==="profile"){ view=null; try{ if(location.hash) history.replaceState(null,"",location.pathname+location.search); }catch(e){} } if(!files.length){ if(!sample && !user){ pending=list; $("#signH").textContent="Sign in to start your free take off"; $("#signModal").hidden=false; return; } if(!sample && demoUsed && !BILLING){ wireGate($("#gateBox2")); $("#gateModal").hidden=false; return; } isSample=!!sample; if(!sample&&list.length){ const n=String(list[0][0]||"").replace(/\.[a-z0-9]{2,5}$/i,"").split(/\s[-–]\s/)[0].replace(/[_]+/g," ").trim(); $("#jobName").value=n||"New job"; } }
@@ -748,6 +757,7 @@ document.querySelectorAll(".sso button, .lt-btns button").forEach(b=>b.onclick=(
 $("#emailSign").addEventListener("submit",e=>{ e.preventDefault(); const em=$("#signEmail").value.trim(), p=getPend();
   if(p&&p.det&&p.det.email.toLowerCase()===em.toLowerCase()){ $("#signModal").hidden=true; showConfirmWait(em); return; }
   signIn("email ("+em+")"); });
+$("#ltLine").addEventListener("click",e=>{ if(e.target.closest("#ltReg")) $("#toReg").onclick(); });
 $("#toReg").onclick=$("#toReg2").onclick=()=>{ $("#signModal").hidden=true; $("#regErr").textContent=""; $("#regModal").hidden=false; $("#rg-first").focus(); };
 $("#regX").onclick=()=>{ pending=null; $("#regModal").hidden=true; };
 $("#signX").onclick=()=>{ pending=null; $("#signModal").hidden=true; };
@@ -949,6 +959,13 @@ $("#pvPicker").addEventListener("change",e=>{ pvStage([...e.target.files]); e.ta
 ["dragover","dragenter"].forEach(t=>pvd.addEventListener(t,e=>{ e.preventDefault(); pvd.classList.add("over"); }));
 pvd.addEventListener("dragleave",()=>pvd.classList.remove("over"));
 pvd.addEventListener("drop",e=>{ e.preventDefault(); e.stopPropagation(); pvd.classList.remove("over"); if(e.dataTransfer&&e.dataTransfer.files.length) pvStage([...e.dataTransfer.files]); });
+document.querySelectorAll("#pvToolGrid button").forEach(b=>b.onclick=()=>{
+  if(b.dataset.soon){ $("#pvToolMsg").textContent=b.dataset.soon+" is coming soon."; return; }
+  $("#pvToolMsg").textContent="";
+  const ready=pvFiles.length&&pvFiles.every(f=>(f[3]||0)>=100);
+  if(ready){ const t=document.querySelector('#pvTools button[data-tool="'+b.dataset.tool+'"]'); if(t){ t.click(); return; } }
+  preTool=b.dataset.tool; $("#picker").click();
+});
 document.querySelectorAll("#pvTools button").forEach(b=>b.onclick=()=>{
   const list=pvFiles.slice(); files=[]; manual=false; $("#log").innerHTML=""; $("#limitMsg").textContent="";
   addFiles(list,false); if(!files.length) return;
