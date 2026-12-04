@@ -396,6 +396,7 @@ table.proj td:nth-child(2){white-space:nowrap}
           <label>Role<select id="pv-role"><option>Owner / principal</option><option>Estimator</option><option>Project manager</option><option>Superintendent</option><option>Other</option></select></label>
           <label>Phone<input required id="pv-phone" type="tel" autocomplete="tel"></label>
           <label class="full">Work email<input required id="pv-email" type="email" autocomplete="email"></label>
+          <label class="full">Industry<select id="pv-industry"><option value="">Select your industry</option><option>General contractor</option><option>Construction manager</option><option>Subcontractor / trade</option><option>Owner / developer</option><option>Architect / engineer</option><option>Supplier / vendor</option><option>Other</option></select></label>
           <div class="row full"><span class="pv-saved" id="pvSaved" role="status"></span><button type="button" id="pvCancel">Cancel</button><button class="primary">Save changes</button></div>
         </form>
       </section>
@@ -872,7 +873,7 @@ function cardHTML(){
   const u=user||{}, c=profile||{};
   const nm=[u.first,u.last].filter(Boolean).join(" ")||u.name||"Your name";
   const ini=nm.split(/\s+/).map(w=>w[0]||"").join("").slice(0,2).toUpperCase()||"B";
-  const rows=[["Email",u.email],["Phone",u.phone],["Signed in with",u.via==="email"?"Email and password":u.via],["Company address",c.addr],["Company phone",c.tel],["Company email",c.email],["Website",c.web]].filter(r=>r[1]);
+  const rows=[["Email",u.email],["Phone",u.phone],["Industry",u.industry],["Signed in with",u.via==="email"?"Email and password":u.via],["Company address",c.addr],["Company phone",c.tel],["Company email",c.email],["Website",c.web]].filter(r=>r[1]);
   return `<div class="av">${c.logo?`<img src="${c.logo}" alt="Company logo">`:esc(ini)}</div>
     <div><h3>${esc(nm)}</h3><p class="meta">${[u.role,u.company||c.name].filter(Boolean).map(esc).join(" · ")||"Add your role and company"}</p></div>
     <dl>${rows.map(r=>`<dt>${r[0]}</dt><dd>${esc(r[1])}</dd>`).join("")}</dl>
@@ -887,6 +888,7 @@ function fillProfile(){
   $("#pvVia").textContent = user.via==="email" ? `Registered with ${user.email||"email"}` : `Signed in with ${user.via}`;
   [["first","first"],["last","last"],["company","company"],["phone","phone"],["email","email"]].forEach(([k,id])=>$("#pv-"+id).value=user[k]||"");
   if(user.role) $("#pv-role").value=user.role;
+  $("#pv-industry").value=user.industry||"";
   $("#pvSaved").textContent="";
   const rd=regDone(); $("#pvUpPanel").hidden=!rd; $("#pvRegNote").hidden=rd; document.querySelector(".pv-grid").classList.toggle("solo",!rd);
   $("#pvCard").innerHTML=cardHTML(); $("#pvEdit").onclick=()=>setEdit(true); setEdit(!rd);
@@ -916,7 +918,7 @@ $("#pvOut").onclick=()=>{ user=null; try{localStorage.removeItem("buldee-user");
 $("#pvForm").addEventListener("submit",e=>{ e.preventDefault();
   const v=id=>$("#pv-"+id).value.trim();
   if(v("email") && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v("email"))){ $("#pvSaved").style.color="var(--warn)"; $("#pvSaved").textContent="Enter a valid email."; return; }
-  Object.assign(user,{first:v("first"),last:v("last"),company:v("company"),phone:v("phone"),email:v("email"),role:$("#pv-role").value});
+  Object.assign(user,{first:v("first"),last:v("last"),company:v("company"),phone:v("phone"),email:v("email"),role:$("#pv-role").value,industry:$("#pv-industry").value});
   user.name=[user.first,user.last].filter(Boolean).join(" ")||user.name;
   try{localStorage.setItem("buldee-user",JSON.stringify(user));}catch(e){}
   showUser(); fillProfile(); setEdit(false); $("#pvDone").textContent=regDone()?"Registration complete. You can upload your first project now.":"Profile saved."; window.scrollTo(0,0); });
