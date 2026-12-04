@@ -421,6 +421,13 @@ table.proj td:nth-child(2){white-space:nowrap}
         </div>
         <span class="pill" id="pvPlanPill" hidden></span>
       </section>
+      <section class="panel pv-wide rg-pay" id="rgPay" aria-labelledby="pvPayH" hidden>
+        <h2 id="pvPayH">Payment</h2>
+        <p class="payfree" id="rgPayFree" hidden>Payment Not Required for free trials</p>
+        <p class="sub" id="rgPayTxt" style="margin:0 0 10px"></p>
+        <div id="rgCard"></div>
+        <p class="sub" id="rgCardMsg" style="margin:8px 0 0"></p>
+      </section>
       <section class="panel pv-wide" aria-labelledby="pvTplH">
         <h2 id="pvTplH">Company template</h2>
         <p class="sub">Your logo, slogan and contact details go on every takeoff, estimate, schedule and daily log.</p>
@@ -466,7 +473,7 @@ table.proj td:nth-child(2){white-space:nowrap}
   <div class="dialog" style="max-width:640px">
     <button class="xbtn" id="regX" type="button" aria-label="Close">&times;</button>
     <h2><span id="regH">Register for Buldee</span> <span class="orreg">or <button class="loglink" id="toLogin" type="button">Log in</button></span></h2>
-    <p>Create your free account. New users get three take offs for free. Your company details become the letterhead on everything Buldee makes for you.</p>
+    <p>Create your free account. New users get three take offs for free. After you log in, set up your company letterhead and payment in My profile.</p>
     <div class="lt-btns ssologos">
       <button data-p="Google" aria-label="Sign in with Google"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg></button>
       <button data-p="Apple" aria-label="Sign in with Apple"><svg viewBox="0 0 384 512" aria-hidden="true"><path fill="currentColor" d="M318.7 268.7c-.2-36.7 16.4-64.4 50-84.8-18.8-26.9-47.2-41.7-84.7-44.6-35.5-2.8-74.3 20.7-88.5 20.7-15 0-49.4-19.7-76.4-19.7C63.3 141.2 4 184.8 4 273.5q0 39.3 14.4 81.2c12.8 36.7 59 126.7 107.2 125.2 25.2-.6 43-17.9 75.8-17.9 31.8 0 48.3 17.9 76.4 17.9 48.6-.7 90.4-82.5 102.6-119.3-65.2-30.7-61.7-90-61.7-91.9zm-56.6-164.2c27.3-32.4 24.8-61.9 24-72.5-24.1 1.4-52 16.4-67.9 34.9-17.5 19.8-27.8 44.3-25.6 71.9 26.1 2 49.9-11.4 69.5-34.3z"/></svg></button>
@@ -482,7 +489,7 @@ table.proj td:nth-child(2){white-space:nowrap}
       <label>Your phone<input id="rg-phone" type="tel" autocomplete="tel"></label>
       <label class="full">Work email<input id="rg-email" type="email" autocomplete="email" required></label>
       <label class="full">Password<input id="rg-pass" type="password" autocomplete="new-password" minlength="8" required placeholder="At least 8 characters"></label>
-      <div class="full rg-lh">
+      <div class="full rg-lh" hidden>
         <h3>Company letterhead</h3>
         <p class="sub" style="margin:0 0 10px">Buldee builds your letterhead from these and puts it on your takeoffs, estimates, schedules and logs.</p>
         <div class="rg-lh-grid">
@@ -500,13 +507,6 @@ table.proj td:nth-child(2){white-space:nowrap}
           </div>
           <div class="sheet rg-sheet" id="rgSheet" aria-label="Letterhead preview"></div>
         </div>
-      </div>
-      <div class="full rg-lh rg-pay" id="rgPay" hidden>
-        <h3>Payment</h3>
-        <p class="payfree" id="rgPayFree" hidden>Payment Not Required for free trials</p>
-        <p class="sub" id="rgPayTxt" style="margin:0 0 10px"></p>
-        <div id="rgCard"></div>
-        <p class="sub" id="rgCardMsg" style="margin:8px 0 0"></p>
       </div>
       <label class="full chk"><input type="checkbox" id="rg-terms" required> I agree to the Terms and Privacy Policy</label>
       <p class="regerr full" id="regErr" role="alert"></p>
@@ -782,13 +782,11 @@ $("#regForm").addEventListener("submit",e=>{ e.preventDefault();
   if(!v("rg-first")) miss.push("first name"); if(!v("rg-last")) miss.push("last name"); if(!v("rg-company")) miss.push("company");
   if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v("rg-email"))) miss.push("a valid work email");
   if($("#rg-pass").value.length<8) miss.push("a password of at least 8 characters");
-  if(!v("rg-addr")) miss.push("company address"); if(!v("rg-ctel")) miss.push("company phone");
   if(!$("#rg-terms").checked) miss.push("agreement to the Terms");
   if(miss.length){ $("#regErr").textContent="Please add "+miss.join(", ")+"."; return; }
-  profile=Object.assign({color:"#5b9bd5"},profile||{},rgDraft()); try{localStorage.setItem("conny-profile",JSON.stringify(profile));}catch(e){} showLogo();
   const name=v("rg-first")+" "+v("rg-last"), det={first:v("rg-first"),last:v("rg-last"),company:v("rg-company"),role:$("#rg-role").value,phone:v("rg-phone"),email:v("rg-email")};
   sendConfirmEmail(name,det); });
-/* Registration: payment form. Shown when billing is on. The card is saved with Stripe (nothing charged)
+/* My profile: payment form (shown after login). Shown when billing is on. The card is saved with Stripe (nothing charged)
    and used for runs after the free take offs. Stripe's own form is shown inside the page; if that can't
    load, a button opens the same Stripe form in a new tab. */
 let rgPayMounted=false;
@@ -801,12 +799,12 @@ async function setupRegPay(){
   if(!BILLING) return;
   $("#rgPay").hidden=false;
   $("#rgPayFree").hidden=!(freeLeft()>0);
-  $("#rgPayTxt").textContent=`Add the card Buldee charges after your ${FREE_TAKEOFFS} free take offs: each run's AI cost plus ${BILLING.markupPercent}%, charged when the run finishes. Nothing is charged now. You can also add it later.`;
+  $("#rgPayTxt").textContent=`Add the card Buldee charges after your ${FREE_TAKEOFFS} free take offs: each run's AI cost plus ${BILLING.markupPercent}%, charged when the run finishes. Nothing is charged now.`;
   const have=savedCard(); let tok=""; try{ tok=localStorage.getItem("buldee-billing")||""; }catch(e){}
   if(have&&tok){ rgCardDone(have); return; }
   if(rgPayMounted) return; rgPayMounted=true;
   const m=$("#rgCardMsg"); m.textContent="Loading the secure card form…";
-  const v=id=>($("#"+id)&&$("#"+id).value.trim())||"";
+  const v=id=>({"rg-email":(user&&user.email)||"","rg-first":(user&&user.first)||"","rg-last":(user&&user.last)||""})[id]||"";
   let d=null; try{ d=await fetch("/api/billing",{method:"POST",headers:Object.assign({"content-type":"application/json"},codeHeader()),body:JSON.stringify({embedded:true,email:v("rg-email"),name:[v("rg-first"),v("rg-last")].filter(Boolean).join(" ")})}).then(r=>r.ok?r.json():null); }catch(e){}
   const finish=async cs=>{
     let x=null; try{ x=await fetch("/api/billing?cs="+encodeURIComponent(cs),{cache:"no-store"}).then(r=>r.ok?r.json():null); }catch(e){}
@@ -834,8 +832,7 @@ async function setupRegPay(){
     };
   }
 }
-// Load the card form when the registration box opens.
-new MutationObserver(()=>{ if(!$("#regModal").hidden) liveReady().then(setupRegPay); }).observe($("#regModal"),{attributes:true,attributeFilter:["hidden"]});
+
 
 /* Registration confirmation: on the real site the login only works after the person clicks the link in the email.
    /api/register sends it (Resend); /api/verify checks the link. Where email isn't set up, registration signs in as before. */
@@ -947,6 +944,7 @@ function fillProfile(){
     $("#pvPlanPill").className="pill "+(n||BILLING?"rec":"next"); $("#pvPlanPill").textContent=n?`${n} free take off${n>1?"s":""} left`:BILLING?"Pay per run":"Free take offs used";
     $("#pvPlanTxt").textContent=n?`You have ${n} of ${FREE_TAKEOFFS} free take offs left. ${paid}`.trim():BILLING?`Each run is charged to your card when it finishes: its AI cost plus ${BILLING.markupPercent}%.`:"You have used your free take offs."; }
   $("#pvSheet").innerHTML=sheetHTML(profile||{});
+  liveReady().then(setupRegPay);
   $("#pvTplTxt").textContent = profile ? `Saved for ${profile.name||"your company"}.` : "Not set up yet. Add your logo and contact details so they go on your outputs.";
   $("#pvTplEdit").textContent = profile ? "Edit company template" : "Set up company template";
   let pr=[]; try{ pr=JSON.parse(localStorage.getItem("buldee-projects")||"[]"); }catch(e){}
