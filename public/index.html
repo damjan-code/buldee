@@ -146,6 +146,11 @@ select.kind{font:inherit;font-size:12px;border:1px solid var(--line);border-radi
 .lt-btns button::before{content:"";position:absolute;bottom:calc(100% + 4px);left:50%;transform:translate(-50%,4px);border:6px solid transparent;border-top-color:var(--ink);border-bottom:0;opacity:0;pointer-events:none;transition:opacity .15s,transform .15s}
 .lt-btns button:hover::after,.lt-btns button:focus-visible::after,.lt-btns button:hover::before,.lt-btns button:focus-visible::before{opacity:1;transform:translate(-50%,0)}
 .lt-btns button[data-p=Salesforce] svg{width:34px}
+/* Google / Apple / LinkedIn / Salesforce sign-in: inactive until their sign-in keys are set up (SSO_LIVE). */
+.lt-btns button[aria-disabled=true]{cursor:not-allowed;transform:none}
+.lt-btns button[aria-disabled=true] svg{filter:grayscale(1);opacity:.4}
+.lt-btns button[aria-disabled=true]:hover{border-color:var(--line)}
+.lt-btns button[data-tip]::after{content:attr(data-tip)}
 .lt-btns .mk,.sso .mk{width:22px;height:22px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;font-family:var(--display);font-weight:800;font-size:11px;background:var(--chip);color:var(--ink);flex:none}
 .lt-line{width:100%;margin:2px 0 4px;text-align:center;color:var(--muted);font-size:15px}
 .lt-user{display:flex;gap:10px;align-items:center;font-size:13px;color:var(--muted)}
@@ -777,7 +782,10 @@ $("#picker").addEventListener("change",e=>{ addFiles(keepFiles([...e.target.file
 document.addEventListener("drop",e=>{ if(!(e.dataTransfer&&e.dataTransfer.files.length)) return; if(view==="profile") pvStage([...e.dataTransfer.files]); else addFiles(keepFiles([...e.dataTransfer.files]).map(f=>[f.name,f.size])); });
 $("#home").onclick=()=>{$("#limitMsg").textContent="";$("#landMsg").textContent="";files=[];manual=false;$("#log").innerHTML="";render();};
 $("#sampleBid").onclick=e=>{ const job="Bridgewater-Raritan Middle School Classroom Interior Renovations"; saveXlsx("Sample Take Off - "+job+".xlsx",()=>buildWorkbook({job,sample:true,ids:["daskal-takeoff"]}),e.currentTarget); };
-document.querySelectorAll(".sso button, .lt-btns button").forEach(b=>b.onclick=()=>signIn(b.dataset.p));
+const SSO_LIVE=false; // turn on when Google / Apple / LinkedIn / Salesforce sign-in is set up
+document.querySelectorAll(".sso button, .lt-btns button").forEach(b=>{
+  if(SSO_LIVE){ b.onclick=()=>signIn(b.dataset.p); return; }
+  b.setAttribute("aria-disabled","true"); b.dataset.tip=b.dataset.p+" · coming soon"; b.setAttribute("aria-label",b.dataset.p+" sign-in, coming soon"); b.onclick=e=>e.preventDefault(); });
 $("#emailSign").addEventListener("submit",e=>{ e.preventDefault(); const em=$("#signEmail").value.trim(), p=getPend();
   if(p&&p.det&&p.det.email.toLowerCase()===em.toLowerCase()){ $("#signModal").hidden=true; showConfirmWait(em); return; }
   signIn("email ("+em+")"); });
