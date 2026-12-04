@@ -742,7 +742,7 @@ $("#picker").addEventListener("change",e=>{ addFiles(keepFiles([...e.target.file
 document.addEventListener("drop",e=>{ if(!(e.dataTransfer&&e.dataTransfer.files.length)) return; if(view==="profile") pvStage([...e.dataTransfer.files]); else addFiles(keepFiles([...e.dataTransfer.files]).map(f=>[f.name,f.size])); });
 $("#home").onclick=()=>{$("#limitMsg").textContent="";$("#landMsg").textContent="";files=[];manual=false;$("#log").innerHTML="";render();};
 $("#sampleBid").onclick=e=>{ const job="Bridgewater-Raritan Middle School Classroom Interior Renovations"; saveXlsx("Sample Take Off - "+job+".xlsx",()=>buildWorkbook({job,sample:true,ids:["daskal-takeoff"]}),e.currentTarget); };
-document.querySelectorAll(".sso button, .lt-btns button").forEach(b=>b.onclick=()=>signIn(b.dataset.p));
+document.querySelectorAll(".sso button, .lt-btns button").forEach(b=>b.onclick=()=>{ if(b.dataset.p==="Google"){ location.href="/api/auth/google"; return; } signIn(b.dataset.p); });
 $("#emailSign").addEventListener("submit",e=>{ e.preventDefault(); const em=$("#signEmail").value.trim(), p=getPend();
   if(p&&p.det&&p.det.email.toLowerCase()===em.toLowerCase()){ $("#signModal").hidden=true; showConfirmWait(em); return; }
   signIn("email ("+em+")"); });
@@ -907,6 +907,11 @@ $("#pvTplEdit").onclick=()=>openLogo();
 $("#logoUse").addEventListener("click",()=>{ if(view==="profile") fillProfile(); });
 function hashRoute(){ if(location.hash==="#profile"){ if(user){ view="profile"; fillProfile(); } } else view=null; render(); }
 window.addEventListener("hashchange",hashRoute);
+(function googleReturn(){ const h=location.hash; if(!/^#(signed-in|signin-error=)/.test(h)) return;
+  try{ history.replaceState(null,"",location.pathname+location.search); }catch(e){}
+  if(h==="#signed-in"){ if(user){ showUser(); openProfile(); } return; }
+  const why={google_not_configured:"Google sign-in isn't switched on yet. Use Register or Login for now.",google_cancelled:"Google sign-in was cancelled.",google_state:"Google sign-in expired. Please try again.",google_failed:"Google sign-in didn't work. Please try again."}[h.slice(14)]||"Sign-in didn't work. Please try again.";
+  $("#landMsg").textContent=why; })();
 let rgLogo=null;
 function rgDraft(){ const v=id=>$("#"+id).value.trim(); return {logo:rgLogo||(profile&&profile.logo)||null,name:v("rg-company"),addr:v("rg-addr"),tel:v("rg-ctel"),fax:v("rg-fax"),email:v("rg-cemail"),web:v("rg-web"),slogan:v("rg-slogan"),color:(profile&&profile.color)||"#5b9bd5"}; }
 function drawRgSheet(){ $("#rgSheet").innerHTML=sheetHTML(rgDraft()); }
