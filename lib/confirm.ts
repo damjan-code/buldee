@@ -8,20 +8,20 @@ const secret = () => {
 const b64 = (b: Buffer | string) => Buffer.from(b).toString("base64url");
 const sig = (data: string) => b64(createHmac("sha256", secret()).update(data).digest());
 
-export function makeToken(email: string, days = 3): string {
-  const data = b64(JSON.stringify({ e: email, x: Date.now() + days * 864e5 }));
+export function makeToken(email: string, days = 3, first = ""): string {
+  const data = b64(JSON.stringify({ e: email, x: Date.now() + days * 864e5, ...(first ? { f: first } : {}) }));
   return `${data}.${sig(data)}`;
 }
 
-export function readToken(token: string): { email: string } | { error: "invalid" | "expired" } {
+export function readToken(token: string): { email: string; first: string } | { error: "invalid" | "expired" } {
   const [data, s] = (token || "").split(".");
   if (!data || !s || !secret()) return { error: "invalid" };
   const want = Buffer.from(sig(data)), got = Buffer.from(s);
   if (want.length !== got.length || !timingSafeEqual(want, got)) return { error: "invalid" };
   try {
-    const { e, x } = JSON.parse(Buffer.from(data, "base64url").toString());
+    const { e, x, f } = JSON.parse(Buffer.from(data, "base64url").toString());
     if (typeof e !== "string" || typeof x !== "number") return { error: "invalid" };
     if (Date.now() > x) return { error: "expired" };
-    return { email: e };
+    return { email: e, first: typeof f === "string" ? f : "" };
   } catch { return { error: "invalid" }; }
 }
