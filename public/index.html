@@ -290,14 +290,13 @@ table.proj td:nth-child(2){white-space:nowrap}
 .sheet .body i{display:block;height:5px;background:#eceff3;border-radius:2px}
 .sheet .ft{text-align:center;font-size:9px;display:flex;flex-wrap:wrap;justify-content:center;gap:4px 14px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
-.bpstage{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;perspective:700px;perspective-origin:50% 0;-webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 30%);mask-image:linear-gradient(to bottom,transparent 0,#000 30%)}
-.blueprint{position:absolute;left:-35%;width:170%;bottom:0;height:150%;transform-origin:50% 100%;transform:rotateX(46deg);color:var(--bp);opacity:var(--bp-o)}
+.blueprint{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;color:var(--bp);opacity:var(--bp-o)}
 .blueprint .grid{opacity:.55}
 .blueprint .l{fill:none;stroke:currentColor;stroke-linecap:round}
 .blueprint .t{fill:currentColor;font-family:"Architects Daughter",cursive}
-@media print{.bpstage{display:none}}
+@media print{.blueprint{display:none}}
 </style>
-<div class="bpstage" aria-hidden="true"><svg class="blueprint" aria-hidden="true" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+<svg class="blueprint" aria-hidden="true" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
 <defs>
 <pattern id="bpMinor" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="currentColor" stroke-width=".4"/></pattern>
 <pattern id="bpMajor" width="100" height="100" patternUnits="userSpaceOnUse"><rect width="100" height="100" fill="url(#bpMinor)"/><path d="M100 0H0V100" fill="none" stroke="currentColor" stroke-width=".9"/></pattern>
@@ -406,7 +405,7 @@ table.proj td:nth-child(2){white-space:nowrap}
 <text class="t" x="400" y="940" font-size="16" transform="rotate(2.0 400 940)">3/16" = 1'-0"</text>
 <path class="l" stroke-width=".9" d="M720 175q10-18 26-6q12-16 28 0q16-12 26 6q16 8 4 24q8 16-12 22q-6 18-26 8q-16 14-28-2q-20 4-20-14q-14-12 2-38z"/>
 </g>
-</svg></div>
+</svg>
 
 <div class="wrap">
   <main class="landing" id="landing">
