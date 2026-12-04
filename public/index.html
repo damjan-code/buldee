@@ -166,6 +166,12 @@ select.kind{font:inherit;font-size:12px;border:1px solid var(--line);border-radi
 .pv-saved{font-size:13px;color:var(--ok);margin-right:auto;align-self:center}
 .pv-tpl{display:grid;grid-template-columns:minmax(0,260px) minmax(0,1fr);gap:20px;align-items:start}
 @media (max-width:560px){.pv-tpl{grid-template-columns:1fr}}
+.pvtoolbox{margin-top:22px;padding-top:18px;border-top:1px solid var(--line)}
+.pvtoolbox h3{font-family:var(--display);font-size:15px;margin:0 0 2px}
+.pvtoolgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:10px}
+.pvtoolgrid button{text-align:left;padding:10px 12px;font-weight:600;display:flex;justify-content:space-between;align-items:center;gap:6px}
+.pvtoolgrid button[data-soon]{color:var(--muted);font-weight:500}
+.pvtoolgrid .soon{font-size:11px;font-weight:600;color:var(--amber);border:1px solid currentColor;border-radius:999px;padding:0 7px}
 .pv-sheet{font-size:6.5px}
 .pv-sheet .lh .lg{width:44px;height:36px;font-size:7px}
 .pv-sheet .slogan{font-size:7px;padding:2px 6px}
@@ -415,7 +421,8 @@ table.proj td:nth-child(2){white-space:nowrap}
       <section class="panel pv-wide" aria-labelledby="pvTplH">
         <h2 id="pvTplH">Company template</h2>
         <p class="sub">Your logo, slogan and contact details go on every takeoff, estimate, schedule and daily log.</p>
-        <div class="pv-tpl"><div class="sheet pv-sheet" id="pvSheet"></div><div><p id="pvTplTxt" class="sub"></p><button id="pvTplEdit">Edit company template</button> <button id="pvTplBlank">Download blank Buldee Estimate Template</button></div></div>
+        <div class="pv-tpl"><div class="sheet pv-sheet" id="pvSheet"></div><div><p id="pvTplTxt" class="sub"></p><button id="pvTplEdit">Edit company template</button> <button id="pvTplBlank">Download blank Buldee Estimate Template</button>
+          <div class="pvtoolbox"><h3>Tools</h3><p class="sub">Pick a tool, then add your job files.</p><div class="pvtoolgrid" id="pvToolGrid"><button type="button" data-tool="daskal-takeoff">Job Take Off</button><button type="button" data-tool="scheduling">Schedule</button><button type="button" data-soon="RFI">RFI<span class="soon">Soon</span></button><button type="button" data-soon="PCO">PCO<span class="soon">Soon</span></button><button type="button" data-soon="SOV">SOV<span class="soon">Soon</span></button><button type="button" data-soon="Submittal Schedule">Submittal Schedule<span class="soon">Soon</span></button><button type="button" data-soon="Delay Notice">Delay Notice<span class="soon">Soon</span></button><button type="button" data-tool="estimate">Estimate</button><button type="button" data-soon="Closeout Package">Closeout Package<span class="soon">Soon</span></button><button type="button" data-soon="As Built Drawings">As Built Drawings<span class="soon">Soon</span></button></div><p class="sub" id="pvToolMsg" role="status"></p></div></div></div>
       </section>
       <section class="panel pv-wide" aria-labelledby="pvProjH">
         <h2 id="pvProjH">My projects</h2>
@@ -948,6 +955,13 @@ $("#pvPicker").addEventListener("change",e=>{ pvStage([...e.target.files]); e.ta
 ["dragover","dragenter"].forEach(t=>pvd.addEventListener(t,e=>{ e.preventDefault(); pvd.classList.add("over"); }));
 pvd.addEventListener("dragleave",()=>pvd.classList.remove("over"));
 pvd.addEventListener("drop",e=>{ e.preventDefault(); e.stopPropagation(); pvd.classList.remove("over"); if(e.dataTransfer&&e.dataTransfer.files.length) pvStage([...e.dataTransfer.files]); });
+document.querySelectorAll("#pvToolGrid button").forEach(b=>b.onclick=()=>{
+  if(b.dataset.soon){ $("#pvToolMsg").textContent=b.dataset.soon+" is coming soon."; return; }
+  $("#pvToolMsg").textContent="";
+  const ready=pvFiles.length&&pvFiles.every(f=>(f[3]||0)>=100);
+  if(ready){ const t=document.querySelector('#pvTools button[data-tool="'+b.dataset.tool+'"]'); if(t){ t.click(); return; } }
+  preTool=b.dataset.tool; $("#picker").click();
+});
 document.querySelectorAll("#pvTools button").forEach(b=>b.onclick=()=>{
   const list=pvFiles.slice(); files=[]; manual=false; $("#log").innerHTML=""; $("#limitMsg").textContent="";
   addFiles(list,false); if(!files.length) return;
