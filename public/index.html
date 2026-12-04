@@ -193,6 +193,7 @@ table.proj td:nth-child(2){white-space:nowrap}
 .rg-lh h3{font-family:var(--display);font-size:15px;margin:0 0 2px}
 .rg-pay #rgCard{min-height:0}
 .rg-pay .cardok{color:var(--ok);font-weight:600}
+.rg-pay .payfree{margin:2px 0 6px;color:var(--ok);font-weight:600}
 .rg-lh-grid{display:grid;grid-template-columns:minmax(0,1fr) 230px;gap:16px;align-items:start}
 .rg-sheet .lh{grid-template-columns:auto minmax(0,1fr)}
 .rg-sheet .slogan{min-width:0;justify-self:stretch}
@@ -502,6 +503,7 @@ table.proj td:nth-child(2){white-space:nowrap}
       </div>
       <div class="full rg-lh rg-pay" id="rgPay" hidden>
         <h3>Payment</h3>
+        <p class="payfree" id="rgPayFree" hidden>Payment Not Required for free trials</p>
         <p class="sub" id="rgPayTxt" style="margin:0 0 10px"></p>
         <div id="rgCard"></div>
         <p class="sub" id="rgCardMsg" style="margin:8px 0 0"></p>
@@ -798,6 +800,7 @@ function rgCardDone(card){
 async function setupRegPay(){
   if(!BILLING) return;
   $("#rgPay").hidden=false;
+  $("#rgPayFree").hidden=!(freeLeft()>0);
   $("#rgPayTxt").textContent=`Add the card Buldee charges after your ${FREE_TAKEOFFS} free take offs: each run's AI cost plus ${BILLING.markupPercent}%, charged when the run finishes. Nothing is charged now. You can also add it later.`;
   const have=savedCard(); let tok=""; try{ tok=localStorage.getItem("buldee-billing")||""; }catch(e){}
   if(have&&tok){ rgCardDone(have); return; }
