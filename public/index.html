@@ -78,6 +78,9 @@ select.kind{font:inherit;font-size:12px;border:1px solid var(--line);border-radi
 .pill.rec{background:var(--ok-soft);color:var(--ok)}
 .pill.next{background:var(--warn-soft);color:var(--warn)}
 .pill.off{background:var(--chip);color:var(--off)}
+.skill.soon{opacity:.55;border-left-color:var(--off)}
+.skill.soon input{cursor:not-allowed}
+.pill.soon{background:var(--chip);color:var(--amber);border:1px solid currentColor}
 .needs{grid-column:2 / -1;display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .needs span{font-size:12px;border-radius:4px;padding:1px 7px;border:1px solid var(--line)}
 .needs .have{color:var(--ok);border-color:var(--ok)}
@@ -125,6 +128,10 @@ select.kind{font:inherit;font-size:12px;border:1px solid var(--line);border-radi
 .emailrow input{font:inherit;font-size:14px;flex:1 1 200px;min-width:0;border:1px solid var(--line);border-radius:6px;padding:8px 10px;background:var(--surface);color:var(--ink)}
 .fine{font-size:12px;color:var(--muted);margin:12px 0 0}
 .landing{position:relative}
+.mebtn{width:40px;height:40px;padding:0;border-radius:50%;display:inline-grid;place-items:center;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer;flex:none}
+.mebtn:hover{border-color:var(--navy);color:var(--navy)}
+.mebtn[aria-current]{border-color:var(--navy);color:var(--navy)}
+.mebtn.melanding{position:absolute;top:0;right:0;z-index:2}
 .authrow{position:absolute;top:0;right:0;display:flex;gap:12px;z-index:2}
 .authrow button{min-width:110px;padding:9px 22px;font-size:15px;font-weight:700;border-radius:999px;background:var(--navy);color:var(--navy-ink);border-color:var(--navy)}
 .authrow button:hover{filter:brightness(1.08)}
@@ -316,6 +323,7 @@ table.proj td:nth-child(2){white-space:nowrap}
 
 <div class="wrap">
   <main class="landing" id="landing">
+    <button class="mebtn melanding" id="meLand" type="button" aria-label="My profile" title="My profile" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></button>
     <div class="authrow" id="authRow"><button id="signInBtn" type="button">Login</button><button id="regBtn" type="button">Register</button></div>
     <div class="authmark" id="authMark" hidden><span class="wordmark small">Buld<i>ee</i></span></div>
     <h1 class="wordmark" id="bigMark">Buld<i>ee</i></h1>
@@ -325,9 +333,6 @@ table.proj td:nth-child(2){white-space:nowrap}
     </div>
     <div class="toolrow" id="toolRow" hidden aria-label="Start with a tool">
       <button data-tool="daskal-takeoff">Take Off</button>
-      <button data-tool="scheduling">Schedule</button>
-      <button data-tool="estimate">Estimate</button>
-      <button data-tool="purchase">Purchase</button>
     </div>
     <div class="actions samples" id="samplesRow"><span>See a Sample:</span><button id="sampleBid">Take off</button></div>
     <p class="limit" id="landMsg" role="status"></p>
@@ -346,7 +351,7 @@ table.proj td:nth-child(2){white-space:nowrap}
   <div id="work" hidden>
   <header class="top">
     <div class="brand"><div><button class="mini" id="home" aria-label="Back to start">Buld<i>ee</i></button><p>Daskal LLC</p></div><img class="logo" id="logoImg" alt="Company logo" hidden><button class="addlogo" id="addLogo">Set up company template</button></div>
-    <span class="who"><span id="whoTxt"></span><button class="linkish" id="whoProfile" hidden>My profile</button><button class="linkish" id="signOut" hidden>Sign out</button><span class="proto" id="demoBadge">Free · 3 free take offs left</span></span>
+    <span class="who"><span id="whoTxt"></span><button class="linkish" id="whoProfile" hidden>My profile</button><button class="linkish" id="signOut" hidden>Sign out</button><span class="proto" id="demoBadge">Free · 3 free take offs left</span><button class="mebtn" id="meWork" type="button" aria-label="My profile" title="My profile" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></button></span>
   </header>
 
   <div class="job">
@@ -391,7 +396,7 @@ table.proj td:nth-child(2){white-space:nowrap}
   <div id="profileView" hidden>
     <header class="top">
       <div class="brand"><div><button class="mini" id="pvHome" aria-label="Back to start">Buld<i>ee</i></button><p>Your profile</p></div></div>
-      <span class="who"><button class="primary" id="pvUpload">Upload a job</button><button id="pvOut">Sign out</button></span>
+      <span class="who"><button class="primary" id="pvUpload">Upload a job</button><button id="pvOut">Sign out</button><button class="mebtn" id="meProf" type="button" aria-label="My profile (you are here)" aria-current="page" title="My profile" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></button></span>
     </header>
     <div class="pv-hello"><h2 id="pvHello">Welcome</h2><p class="sub" id="pvVia"></p></div>
     <div class="pv-grid">
@@ -573,6 +578,8 @@ const KINDS = {
   projinfo:"Project info", takeoff:"Takeoff (.xlsx)", estimate:"Estimate (.xlsx)", template:"Estimating template",
   schedule:"Schedule export", photos:"Site photo", notes:"Field notes / payroll", other:"Other"
 };
+// Tools that aren't live yet: shown greyed out with a "Soon" tag and can't be picked (Damjan, 2026-12-03).
+const SOON_SKILLS = new Set(["estimate","scheduling","purchase","dailylog"]);
 const SKILLS = [
   {id:"daskal-takeoff", name:"Quantity takeoff", what:"Quantities by CSI division on the Buldee Estimate Template, with Walls, Flooring and ACT tabs. No prices.",
    needs:[["drawings","Drawings"],["specs","Specs"],["addenda","Addenda",true],["bidform","Bid form",true]],
@@ -636,8 +643,14 @@ function gateHTML(){ return `<h4>Want to run more projects?</h4><p>Leave your em
 function wireGate(el){ el.innerHTML=gateHTML(); el.querySelector("form").addEventListener("submit",e=>{ e.preventDefault(); const v=e.target.querySelector("input").value; el.innerHTML=`<h4>Thanks.</h4><p>We'll email ${esc(v)} about more projects. (Prototype: nothing was sent.)</p>`; }); }
 let user=null, pending=null;
 try{ user=JSON.parse(localStorage.getItem("buldee-user")||"null"); }catch(e){}
-function showUser(){ const a=!!user; $("#landing").classList.toggle("authed",a); $("#authMark").hidden=!a; $("#bigMark").hidden=a; $("#toolRow").hidden=!a; $("#samplesRow").hidden=a; $("#ltLine").innerHTML=a?"Try three take offs for free: upload the whole bid set (drawings, specs, addenda, site photos).":'<button class="reglink" id="ltReg" type="button">Register</button> and try our services for free.'; $("#ltBtns").hidden=!!user; $("#ltUser").hidden=!user; $("#authRow").hidden=a; $("#ltWho").textContent=user?(user.name?`Signed in as ${user.name}`:`Signed in with ${user.via}`):""; $("#whoTxt").textContent=user?`Signed in with ${user.via}`:""; $("#signOut").hidden=!user; $("#whoProfile").hidden=!user; }
-function signIn(via,name,details){ user=Object.assign({via,name},details||{}); $("#regModal").hidden=true; try{localStorage.setItem("buldee-user",JSON.stringify(user));}catch(e){} $("#signModal").hidden=true; showUser(); if(pending){ const p=pending; pending=null; addFiles(p,false); } else openProfile(); }
+if(user&&!user.email){ const m=/^email \((.+)\)$/.exec(user.via||""); if(m){ user.email=m[1]; user.via="email"; } }
+function showUser(){ const a=!!user; $("#landing").classList.toggle("authed",a); $("#authMark").hidden=!a; $("#bigMark").hidden=a; $("#toolRow").hidden=!a; $("#samplesRow").hidden=a; $("#ltLine").innerHTML=a?"Try three take offs for free: upload the whole bid set (drawings, specs, addenda, site photos).":'<button class="reglink" id="ltReg" type="button">Register</button> and try our services for free.'; $("#ltBtns").hidden=!!user; $("#ltUser").hidden=!user; $("#authRow").hidden=a; $("#ltWho").textContent=user?(user.name?`Signed in as ${user.name}`:`Signed in with ${user.via}`):""; $("#whoTxt").textContent=user?`Signed in with ${user.via}`:""; $("#signOut").hidden=!user; $("#whoProfile").hidden=true; ["meLand","meWork","meProf"].forEach(id=>$("#"+id).hidden=!user); }
+/* Registered people (this browser, until there's an account database): what they entered is kept by email,
+   so signing out and back in shows their profile instead of asking again. */
+function getAccts(){ try{ return JSON.parse(localStorage.getItem("buldee-accounts")||"{}")||{}; }catch(e){ return {}; } }
+function saveAcct(u){ if(!u||!u.email) return; const a=getAccts(), k=String(u.email).toLowerCase(); a[k]=Object.assign({},a[k]||{},u); try{ localStorage.setItem("buldee-accounts",JSON.stringify(a)); }catch(e){} }
+function findAcct(email){ return email ? getAccts()[String(email).toLowerCase()]||null : null; }
+function signIn(via,name,details){ const d=details||{}, known=findAcct(d.email); user=Object.assign({}, known||{}, {via}, name?{name}:{}, d, known&&known.email?{email:known.email}:{}); saveAcct(user); $("#regModal").hidden=true; try{localStorage.setItem("buldee-user",JSON.stringify(user));}catch(e){} $("#signModal").hidden=true; showUser(); if(pending){ const p=pending; pending=null; addFiles(p,false); } else openProfile(); }
 function updateBadge(){ $("#demoBadge").textContent = isSample ? "Sample project · free" : !demoUsed ? "Free · "+leftTxt() : BILLING ? "Pay per run" : "Free take offs used"; }
 function addFiles(list, sample){ if(view==="profile"){ view=null; try{ if(location.hash) history.replaceState(null,"",location.pathname+location.search); }catch(e){} } if(!files.length){ if(!sample && !user){ pending=list; $("#signH").textContent="Sign in to start your free take off"; $("#signModal").hidden=false; return; } if(!sample && demoUsed && !BILLING){ wireGate($("#gateBox2")); $("#gateModal").hidden=false; return; } isSample=!!sample; if(!sample&&list.length){ const n=String(list[0][0]||"").replace(/\.[a-z0-9]{2,5}$/i,"").split(/\s[-–]\s/)[0].replace(/[_]+/g," ").trim(); $("#jobName").value=n||"New job"; } }
   const first=!files.length; const notes=[];
@@ -691,20 +704,22 @@ function render(){
   const r = route();
   if (!manual) picked = new Set(SKILLS.filter(s=>r[s.id][0]==="rec").map(s=>s.id));
   if (preTool && files.length){ manual=true; picked=new Set([preTool]); preTool=null; setTimeout(run,0); }
+  SOON_SKILLS.forEach(id=>picked.delete(id));
   const box = $("#skills"); box.innerHTML = "";
   SKILLS.forEach(s=>{
-    const [st,why] = r[s.id];
+    const soon = SOON_SKILLS.has(s.id);
+    const [st,why] = soon ? ["soon","Coming soon to Buldee."] : r[s.id];
     const d = document.createElement("div");
     d.className = "skill "+st;
-    const label = st==="rec"?"Recommended":st==="next"?"Next step":"Not now";
+    const label = soon?"Soon":st==="rec"?"Recommended":st==="next"?"Next step":"Not now";
     const needs = s.needs.map(([k,l,opt])=>`<span class="${have(k)?"have":"miss"}">${have(k)?"✓ ":""}${l}${opt?" (optional)":""}</span>`).join("");
-    d.innerHTML = `<input type="checkbox" id="pick-${s.id}" ${picked.has(s.id)?"checked":""} aria-label="Run ${s.name}">
+    d.innerHTML = `<input type="checkbox" id="pick-${s.id}" ${picked.has(s.id)?"checked":""} ${soon?"disabled":""} aria-label="Run ${s.name}${soon?" (coming soon)":""}">
       <div><h3>${s.name}<span class="slug">${s.id}</span></h3><p>${s.what}</p><p class="why">${why}</p></div>
       <span class="pill ${st}">${label}</span><div class="needs">${needs}</div>`;
     d.querySelector("input").addEventListener("change",e=>{ manual=true; e.target.checked?picked.add(s.id):picked.delete(s.id); updateRunBar(); });
     box.appendChild(d);
   });
-  const order = SKILLS.filter(s=>r[s.id][0]!=="off").map(s=>s.name);
+  const order = SKILLS.filter(s=>r[s.id][0]!=="off"&&!SOON_SKILLS.has(s.id)).map(s=>s.name);
   $("#chain").innerHTML = order.length>1 ? "Suggested order: <b>"+order.join(" → ")+"</b>" : "";
   updateRunBar();
 }
@@ -787,7 +802,7 @@ $("#sampleBid").onclick=e=>{ const job="Bridgewater-Raritan Middle School Classr
 document.querySelectorAll(".sso button, .lt-btns button").forEach(b=>b.onclick=()=>signIn(b.dataset.p));
 $("#emailSign").addEventListener("submit",e=>{ e.preventDefault(); const em=$("#signEmail").value.trim(), p=getPend();
   if(p&&p.det&&p.det.email.toLowerCase()===em.toLowerCase()){ $("#signModal").hidden=true; showConfirmWait(em); return; }
-  signIn("email ("+em+")"); });
+  const k=findAcct(em); signIn("email",k&&k.name||em,{email:em}); });
 $("#forgotLink").onclick=()=>{ const b=$("#forgotBox"); b.hidden=!b.hidden; $("#forgotLink").setAttribute("aria-expanded",String(!b.hidden));
   if(!b.hidden){ $("#forgotMsg").textContent=""; $("#forgotEmail").value=$("#signEmail").value.trim(); $("#forgotEmail").focus(); } };
 $("#forgotBox").addEventListener("submit",async e=>{ e.preventDefault(); const em=$("#forgotEmail").value.trim(), msg=$("#forgotMsg"), btn=$("#forgotBox button");
@@ -892,7 +907,7 @@ async function checkConfirmLink(){
   if(!d||!d.ok){ toast(d&&d.error==="expired"?"That confirmation link has expired. Please register again to get a new one.":"That confirmation link isn't valid. Please register again."); return; }
   const p=getPend(); try{ localStorage.removeItem("buldee-pending"); }catch(e){}
   if(p&&p.det&&p.det.email.toLowerCase()===d.email.toLowerCase()) signIn("email",p.name,Object.assign({},p.det,{verified:true}));
-  else signIn("email ("+d.email+")",d.email,{email:d.email,verified:true});
+  else { const k=findAcct(d.email); signIn("email",k&&k.name||d.email,{email:d.email,verified:true}); }
   toast("Email confirmed. You're signed in.");
 }
 function toast(t){ const d=document.createElement("div"); d.textContent=t; d.setAttribute("role","status");
@@ -901,7 +916,7 @@ function toast(t){ const d=document.createElement("div"); d.textContent=t; d.set
 $("#ltOut").onclick=()=>{ user=null; try{localStorage.removeItem("buldee-user");}catch(e){} showUser(); };
 $("#signCancel").onclick=()=>{ pending=null; $("#signModal").hidden=true; };
 $("#signOut").onclick=()=>{ user=null; try{localStorage.removeItem("buldee-user");}catch(e){} showUser(); files=[]; $("#log").innerHTML=""; render(); };
-showUser(); updateBadge();
+saveAcct(user); showUser(); updateBadge();
 $("#gateClose").onclick=()=>$("#gateModal").hidden=true;
 $("#resetDemo2").onclick=()=>{ demoUsed=false; freeUsed=0; try{localStorage.removeItem("buldee-demo-used"); localStorage.removeItem("buldee-free-used");}catch(e){} $("#gateModal").hidden=true; updateBadge(); };
 $("#gateModal").addEventListener("click",e=>{ if(e.target.id==="gateModal") e.target.hidden=true; });
@@ -995,7 +1010,7 @@ function fillProfile(){
 function openProfile(){ $("#pvDone").textContent=""; if(!user){ $("#regModal").hidden=false; return; } view="profile"; fillProfile(); render(); try{ if(location.hash!=="#profile") history.replaceState(null,"","#profile"); }catch(e){} window.scrollTo(0,0); }
 function closeProfile(){ view=null; try{ if(location.hash) history.replaceState(null,"",location.pathname+location.search); }catch(e){} render(); }
 document.querySelectorAll("#toolRow button").forEach(b=>b.onclick=()=>{ preTool=b.dataset.tool; $("#picker").click(); });
-$("#ltProfile").onclick=openProfile; $("#whoProfile").onclick=openProfile;
+$("#ltProfile").onclick=openProfile; $("#meLand").onclick=$("#meWork").onclick=openProfile; $("#meProf").onclick=()=>window.scrollTo(0,0); $("#whoProfile").onclick=openProfile;
 $("#pvHome").onclick=closeProfile;
 $("#pvUpload").onclick=()=>{ if(!regDone()){ setEdit(true); $("#pvRegNote").scrollIntoView({block:"center"}); return; } closeProfile(); if(!files.length) $("#picker").click(); };
 $("#pvOut").onclick=()=>{ user=null; try{localStorage.removeItem("buldee-user");}catch(e){} showUser(); files=[]; $("#log").innerHTML=""; closeProfile(); };
@@ -1004,7 +1019,7 @@ $("#pvForm").addEventListener("submit",e=>{ e.preventDefault();
   if(v("email") && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v("email"))){ $("#pvSaved").style.color="var(--warn)"; $("#pvSaved").textContent="Enter a valid email."; return; }
   Object.assign(user,{first:v("first"),last:v("last"),company:v("company"),phone:v("phone"),email:v("email"),role:$("#pv-role").value,industry:$("#pv-industry").value});
   user.name=[user.first,user.last].filter(Boolean).join(" ")||user.name;
-  try{localStorage.setItem("buldee-user",JSON.stringify(user));}catch(e){}
+  try{localStorage.setItem("buldee-user",JSON.stringify(user));}catch(e){} saveAcct(user);
   showUser(); fillProfile(); setEdit(false); $("#pvDone").textContent=regDone()?"Registration complete. You can upload your first project now.":"Profile saved."; window.scrollTo(0,0); });
 $("#pvCancel").onclick=()=>{ fillProfile(); if(regDone()) setEdit(false); };
 $("#pvTplEdit").onclick=()=>openLogo();
