@@ -172,6 +172,10 @@ select.kind{font:inherit;font-size:12px;border:1px solid var(--line);border-radi
 .pvtoolgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:10px}
 .pvtoolgrid button{text-align:left;padding:10px 12px;font-weight:600;display:flex;justify-content:space-between;align-items:center;gap:6px}
 .pvtoolgrid button[data-soon]{color:var(--muted);font-weight:500}
+.pvtoolgrid button[data-tip]{position:relative}
+.pvtoolgrid button[data-tip]::after{content:attr(data-tip);position:absolute;left:50%;bottom:calc(100% + 8px);transform:translateX(-50%);white-space:nowrap;background:var(--ink);color:var(--bg);font-size:13px;font-weight:500;padding:6px 10px;border-radius:8px;box-shadow:0 4px 14px rgba(0,0,0,.25);opacity:0;pointer-events:none;transition:opacity .15s;z-index:5}
+.pvtoolgrid button[data-tip]::before{content:"";position:absolute;left:50%;bottom:calc(100% + 2px);transform:translateX(-50%);border:6px solid transparent;border-top-color:var(--ink);border-bottom:0;opacity:0;pointer-events:none;transition:opacity .15s;z-index:5}
+.pvtoolgrid button[data-tip]:hover::after,.pvtoolgrid button[data-tip]:hover::before,.pvtoolgrid button[data-tip]:focus-visible::after,.pvtoolgrid button[data-tip]:focus-visible::before{opacity:1}
 .pvtoolgrid .soon{font-size:11px;font-weight:600;color:var(--amber);border:1px solid currentColor;border-radius:999px;padding:0 7px}
 .pv-sheet{font-size:6.5px}
 .pv-sheet .lh .lg{width:44px;height:36px;font-size:7px}
@@ -423,8 +427,8 @@ table.proj td:nth-child(2){white-space:nowrap}
       <section class="panel pv-wide" aria-labelledby="pvTplH">
         <h2 id="pvTplH">Company template</h2>
         <p class="sub">Your logo, slogan and contact details go on every takeoff, estimate, schedule and daily log.</p>
-        <div class="pv-tpl"><div class="sheet pv-sheet" id="pvSheet"></div><div><p id="pvTplTxt" class="sub"></p><button id="pvTplEdit">Edit company template</button> <button id="pvTplBlank">Download blank Buldee Estimate Template</button>
-          <div class="pvtoolbox"><h3>Tools</h3><p class="sub">Pick a tool, then add your job files.</p><div class="pvtoolgrid" id="pvToolGrid"><button type="button" data-tool="daskal-takeoff">Job Take Off</button><button type="button" data-soon="Schedule">Schedule<span class="soon">Soon</span></button><button type="button" data-soon="RFI">RFI<span class="soon">Soon</span></button><button type="button" data-soon="PCO">PCO<span class="soon">Soon</span></button><button type="button" data-soon="SOV">SOV<span class="soon">Soon</span></button><button type="button" data-soon="Submittal Schedule">Submittal Schedule<span class="soon">Soon</span></button><button type="button" data-soon="Delay Notice">Delay Notice<span class="soon">Soon</span></button><button type="button" data-soon="Estimate">Estimate<span class="soon">Soon</span></button><button type="button" data-soon="Closeout Package">Closeout Package<span class="soon">Soon</span></button><button type="button" data-soon="As Built Drawings">As Built Drawings<span class="soon">Soon</span></button></div><p class="sub" id="pvToolMsg" role="status"></p></div></div></div>
+        <div class="pv-tpl"><div class="sheet pv-sheet" id="pvSheet"></div><div><p id="pvTplTxt" class="sub"></p><button id="pvTplEdit">Edit company template</button>
+          <div class="pvtoolbox"><h3>Tools</h3><p class="sub">Pick a tool, then add your job files.</p><div class="pvtoolgrid" id="pvToolGrid"><button type="button" data-tool="daskal-takeoff">Job Take Off</button><button type="button" data-soon="Schedule">Schedule<span class="soon">Soon</span></button><button type="button" data-soon="RFI" data-tip="Request for Information" aria-label="RFI, Request for Information">RFI<span class="soon">Soon</span></button><button type="button" data-soon="PCO">PCO<span class="soon">Soon</span></button><button type="button" data-soon="SOV">SOV<span class="soon">Soon</span></button><button type="button" data-soon="Submittal Schedule">Submittal Schedule<span class="soon">Soon</span></button><button type="button" data-soon="Delay Notice">Delay Notice<span class="soon">Soon</span></button><button type="button" data-soon="Estimate">Estimate<span class="soon">Soon</span></button><button type="button" data-soon="Closeout Package">Closeout Package<span class="soon">Soon</span></button><button type="button" data-soon="As Built Drawings">As Built Drawings<span class="soon">Soon</span></button></div><p class="sub" id="pvToolMsg" role="status"></p></div></div></div>
       </section>
       <section class="panel pv-wide" aria-labelledby="pvProjH">
         <h2 id="pvProjH">My projects</h2>
@@ -1155,7 +1159,6 @@ async function saveXlsx(filename,make,btn){
   catch(e){ const c=e&&e.code; dlSay(btn,c==="declined"?"Download cancelled.":c==="rate_limited"?"Another download is waiting. Try again in a moment.":"This view can't save files. Open the page in a browser."); }
 }
 function downloadProject(rec,btn){ if(rec&&rec.live) return liveDownload(rec,btn); if(rec) saveXlsx((rec.outs&&rec.outs[0])||"Buldee Estimate Template.xlsx",()=>buildWorkbook(rec),btn); }
-$("#pvTplBlank").onclick=e=>saveXlsx("Buldee Estimate Template.xlsx",buildBlankTemplate,e.target);
 
 /* ---------- Live runs (real site only): Take Off runs the skill on Anthropic ---------- */
 const FILEMAP=new Map();
