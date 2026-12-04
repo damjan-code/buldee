@@ -737,7 +737,7 @@ $("#toReg").onclick=$("#toReg2").onclick=()=>{ $("#signModal").hidden=true; $("#
 $("#regX").onclick=()=>{ pending=null; $("#regModal").hidden=true; };
 $("#signX").onclick=()=>{ pending=null; $("#signModal").hidden=true; };
 document.addEventListener("keydown",e=>{ if(e.key==="Escape"){ ["regModal","signModal"].forEach(id=>{ if(!$("#"+id).hidden){ pending=null; $("#"+id).hidden=true; } }); } });
-function loginHead(){ $("#signH").innerHTML='<button class="loglink" id="signLogin" type="button">Log in</button> to Buldee'; $("#signLogin").onclick=()=>$("#signEmail").focus(); }
+function loginHead(){ $("#signH").innerHTML='<button class="loglink" id="signLogin" type="button">Log in</button>'; $("#signLogin").onclick=()=>$("#signEmail").focus(); }
 $("#toLogin").onclick=()=>{ $("#regModal").hidden=true; pending=null; loginHead(); $("#signModal").hidden=false; $("#signEmail").focus(); };
 $("#signInBtn").onclick=()=>{ pending=null; loginHead(); $("#signModal").hidden=false; $("#signEmail").focus(); };
 $("#regBtn").onclick=()=>{ $("#regErr").textContent=""; $("#regModal").hidden=false; $("#rg-first").focus(); };
