@@ -895,13 +895,54 @@ h2{font-size:17px;margin:22px 0 8px}
 .tw{overflow-x:auto}table{border-collapse:collapse;width:100%;min-width:560px}th,td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
 thead th{background:var(--navy);color:#fff;font-weight:bold}tr.div td{background:var(--band);font-weight:bold}.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .infos{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}table.info{min-width:0}@media (max-width:800px){.infos{grid-template-columns:1fr}}table.info th{width:190px;background:var(--band);color:var(--ink)}
-tr.tot td{font-weight:bold}a.tab-link{font-size:12px;color:var(--accent)}.notes{color:var(--muted);font-size:13px;margin-top:18px}.foot{margin-top:28px;padding-top:10px;border-top:1px solid var(--line);text-align:center;color:var(--accent);font-size:12.5px}
+tr.tot td{font-weight:bold}
+.dwg{margin:18px 0 28px;border:1px solid var(--line);border-radius:6px;overflow:hidden;background:var(--paper)}.dwg figcaption{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:10px 14px;background:var(--navy);color:#fff}.dwg figcaption span{opacity:.85;font-size:13px}
+.plan{display:block;width:100%;height:auto;background:#fff}.dwgk{display:grid;grid-template-columns:1fr minmax(260px,380px);gap:16px;padding:12px 14px;border-top:1px solid var(--line)}@media (max-width:760px){.dwgk{grid-template-columns:1fr}}
+.lg{display:flex;flex-direction:column;gap:6px;font-size:13px}.lg i{display:inline-block;width:22px;height:12px;margin-right:8px;vertical-align:middle;border-radius:2px}table.calc{min-width:0}
+@media print{.dwg{break-inside:avoid}}a.tab-link{font-size:12px;color:var(--accent)}.notes{color:var(--muted);font-size:13px;margin-top:18px}.foot{margin-top:28px;padding-top:10px;border-top:1px solid var(--line);text-align:center;color:var(--accent);font-size:12.5px}
 @media (max-width:640px){.sheet{margin:0;border:0;border-radius:0;padding:18px 16px}.head{grid-template-columns:1fr}.co{text-align:left}}
 @media print{.bar{display:none}body{background:#fff}.sheet{border:0;margin:0;max-width:none}.pane{display:block!important}}
 `; }
 function viewHead(p){ const e=esc;
   const logo=p.logo&&/^data:image\/(png|jpe?g|gif|webp|svg\+xml);base64,/.test(p.logo)?`<img class="logo" src="${p.logo}" alt="${e(p.name||"Company")} logo">`:`<div class="logo none"><b>Buld<i>ee</i></b></div>`;
   return `<header class="head">${logo}<div class="co">${p.slogan?`<div class="slogan">${e(p.slogan)}</div>`:""}${p.name?`<div class="nm">${e(p.name)}</div>`:""}${p.addr?`<div class="ad">${e(p.addr)}</div>`:""}${!p.name&&!p.logo?`<div class="ad">Add your logo in My profile &gt; Company template to see it here.</div>`:""}</div></header>`; }
+/* Sample drawings: one plan of Rooms 101-108, highlighted three ways to show how the Walls, Flooring and ACT quantities were measured. */
+function sampleDrawingsHTML(){
+  const S=10, M=50, X=v=>M+v*S, Y=v=>M+v*S, W=76*S+2*M, H=44*S+2*M+30;
+  const rooms=[]; for(let i=0;i<4;i++){ rooms.push({n:101+i,x:i*19,y:0}); rooms.push({n:105+i,x:i*19,y:26}); }
+  const base=(extra)=>`<rect x="${X(0)}" y="${Y(0)}" width="${76*S}" height="${44*S}" fill="none" stroke="#5b6676" stroke-width="5"/>
+${[19,38,57].map(x=>`<line x1="${X(x)}" y1="${Y(0)}" x2="${X(x)}" y2="${Y(18)}" stroke="#8a94a6" stroke-width="2"/><line x1="${X(x)}" y1="${Y(26)}" x2="${X(x)}" y2="${Y(44)}" stroke="#8a94a6" stroke-width="2"/>`).join("")}
+<line x1="${X(0)}" y1="${Y(18)}" x2="${X(76)}" y2="${Y(18)}" stroke="#8a94a6" stroke-width="2"/><line x1="${X(0)}" y1="${Y(26)}" x2="${X(76)}" y2="${Y(26)}" stroke="#8a94a6" stroke-width="2"/>
+<rect x="${X(57)}" y="${Y(0)}" width="${3.5*S}" height="${4*S}" fill="none" stroke="#8a94a6" stroke-width="1.5"/>
+${extra}
+${rooms.map(r=>`<text x="${X(r.x+9.5)}" y="${Y(r.y+9)}" text-anchor="middle" font-size="15" font-weight="bold" fill="#14202e" paint-order="stroke" stroke="#fff" stroke-width="4">${r.n}</text><text x="${X(r.x+9.5)}" y="${Y(r.y+9)+17}" text-anchor="middle" font-size="11" fill="#14202e" paint-order="stroke" stroke="#fff" stroke-width="3">CLASSROOM</text>`).join("")}
+<text x="${X(59.75)}" y="${Y(2.4)}" text-anchor="middle" font-size="9" fill="#14202e">104A</text>
+<text x="${X(38)}" y="${Y(22.6)}" text-anchor="middle" font-size="12" fill="#5b6676" letter-spacing="2">CORRIDOR</text>
+<g font-size="11" fill="#5b6676"><line x1="${X(0)}" y1="${Y(44)+18}" x2="${X(76)}" y2="${Y(44)+18}" stroke="#5b6676"/>${[0,19,38,57,76].map(x=>`<line x1="${X(x)}" y1="${Y(44)+12}" x2="${X(x)}" y2="${Y(44)+24}" stroke="#5b6676"/>`).join("")}${[0,19,38,57].map(x=>`<text x="${X(x+9.5)}" y="${Y(44)+34}" text-anchor="middle">19'-0"</text>`).join("")}
+<line x1="${X(0)-18}" y1="${Y(0)}" x2="${X(0)-18}" y2="${Y(44)}" stroke="#5b6676"/>${[0,18,26,44].map(y=>`<line x1="${X(0)-24}" y1="${Y(y)}" x2="${X(0)-12}" y2="${Y(y)}" stroke="#5b6676"/>`).join("")}
+<text x="${X(0)-24}" y="${Y(9)}" text-anchor="middle" transform="rotate(-90 ${X(0)-24} ${Y(9)})">18'-0"</text><text x="${X(0)-24}" y="${Y(22)}" text-anchor="middle" transform="rotate(-90 ${X(0)-24} ${Y(22)})">8'</text><text x="${X(0)-24}" y="${Y(35)}" text-anchor="middle" transform="rotate(-90 ${X(0)-24} ${Y(35)})">18'-0"</text></g>`;
+  const svg=(id,title,extra,defs="")=>`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${title}" class="plan"><defs>${defs}</defs><rect width="${W}" height="${H}" fill="#fff"/>${base(extra)}</svg>`;
+  /* Walls: new W1 partitions in red */
+  const wl=(x1,y1,x2,y2)=>`<line x1="${X(x1)}" y1="${Y(y1)}" x2="${X(x2)}" y2="${Y(y2)}" stroke="#d1342f" stroke-width="7" stroke-linecap="square" opacity=".9"/>`;
+  const walls=[19,38,57].map(x=>wl(x,0,x,18)+wl(x,26,x,44)).join("")+wl(0,18,76,18)+wl(0,26,61,26)
+    +`<text x="${X(61)+6}" y="${Y(26)+16}" font-size="10" fill="#d1342f">end of new wall</text>`;
+  /* Flooring: LVT-1 hatch in all rooms + closet, rubber base along the room perimeters */
+  const fdefs=`<pattern id="lvt" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="10" height="10" fill="#dbe7fb"/><line x1="0" y1="0" x2="0" y2="10" stroke="#3a6fd8" stroke-width="2"/></pattern>`;
+  const floor=rooms.map(r=>`<rect x="${X(r.x)+3}" y="${Y(r.y)+3}" width="${19*S-6}" height="${18*S-6}" fill="url(#lvt)" stroke="#c77d14" stroke-width="3"/>`).join("");
+  /* ACT: 2x2 grid in rooms, closet and one corridor bay */
+  const adefs=`<pattern id="act" width="20" height="20" patternUnits="userSpaceOnUse" x="${M}" y="${M}"><rect width="20" height="20" fill="#e8f5ec"/><path d="M20 0H0V20" fill="none" stroke="#1d6f42" stroke-width="1.2"/></pattern>`;
+  const act=rooms.map(r=>`<rect x="${X(r.x)+2}" y="${Y(r.y)+2}" width="${19*S-4}" height="${18*S-4}" fill="url(#act)"/>`).join("")
+    +`<rect x="${X(57)}" y="${Y(18)+2}" width="${18.75*S}" height="${8*S-4}" fill="url(#act)" stroke="#1d6f42" stroke-width="2" stroke-dasharray="6 4"/><text x="${X(66.4)}" y="${Y(22.6)}" text-anchor="middle" font-size="10" fill="#1d6f42" font-weight="bold">CORRIDOR BAY 150 SF</text>`;
+  const card=(id,title,sheet,legend,calc,svgHtml)=>`<figure class="dwg" id="dwg-${id}"><figcaption><b>${title}</b><span>${sheet}</span></figcaption>${svgHtml}<div class="dwgk"><div class="lg">${legend}</div><table class="calc"><tbody>${calc.map(([a,b])=>`<tr${/^Total/.test(a)?' class="tot"':""}><td>${a}</td><td class="num">${b}</td></tr>`).join("")}</tbody></table></div></figure>`;
+  const key=(c,t,style="")=>`<span><i style="background:${c};${style}"></i>${t}</span>`;
+  return `<p class="sub">Sample drawings: one floor plan of Classrooms 101-108, highlighted three ways to show how each trade tab was measured. Illustrative only, not real project drawings.</p>
+${card("walls","Walls: W1 partitions","A-101 Floor plan · wall types per A-500",key("#d1342f","New W1 wall (measured)")+key("#5b6676","Existing exterior wall")+key("#8a94a6","Existing to remain"),
+  [["Demising walls: 6 x 18'-0\"","108 LF"],["North corridor wall: 76'-0\"","76 LF"],["South corridor wall: 61'-0\"","61 LF"],["Total W1 length","245 LF"],["x 10'-0\" height = wall area","2,450 SF"],["GWB both sides: 2,450 x 2","4,900 SF"]],svg("walls","Walls plan",walls))}
+${card("flooring","Flooring: LVT-1 and rubber base","A-101 Floor plan · finish schedule A-601",key("url(#lvt)","LVT-1 area","background:repeating-linear-gradient(45deg,#3a6fd8 0 2px,#dbe7fb 2px 7px)")+key("#c77d14","RB-1 rubber base along walls"),
+  [["8 classrooms x 19'-0\" x 18'-0\"","2,736 SF"],["Closet 104A: 3'-6\" x 4'-0\"","14 SF"],["Total LVT-1 (net)","2,750 SF"],["Rubber base: 8 rooms x 74 LF + 104A","620 LF"]],svg("flooring","Flooring plan",floor,fdefs))}
+${card("act","Ceilings: ACT-1 2x2","A-201 Reflected ceiling plan",key("#e8f5ec","ACT-1 2x2 grid","border:1px solid #1d6f42")+key("#fff","Corridor bay in scope","border:2px dashed #1d6f42"),
+  [["Classrooms + closet 104A","2,750 SF"],["Corridor bay: 18'-9\" x 8'-0\"","150 SF"],["Total ACT-1 (net)","2,900 SF"],["Tiles: 2,900 SF / 4 SF each","725 EA"],["Wall angle at room perimeters","640 LF"]],svg("act","Reflected ceiling plan",act,adefs))}`;
+}
 function sampleViewHTML(p,job,est){
   p=p||{}; const e=esc, n=v=>Number(v).toLocaleString("en-US",{maximumFractionDigits:0});
   const contact=[p.tel&&"Tel "+p.tel,p.fax&&"Fax "+p.fax,p.email,p.web].filter(Boolean).map(e).join(" &nbsp;·&nbsp; ");
@@ -916,9 +957,9 @@ function sampleViewHTML(p,job,est){
         `<tr class="tot"><td colspan="7">Total Division ${e(no)} - ${e(name)}</td><td class="num"></td></tr>`;
       return; }
     sum+=`<tr class="div"><td colspan="5">Division ${e(no)} - ${e(name)}</td></tr>`+rows.map(([it,tag,q,w,u,,link])=>`<tr><td>${e(it)}</td><td>${e(tag)}${link?` <a href="#${e(link)}" class="tab-link" data-tab="${e(link)}">${e(link)} tab</a>`:""}</td><td class="num">${n(q)}</td><td class="num">${n(q*(1+(w||0)))}</td><td>${e(u)}</td></tr>`).join(""); });
-  const trade=Object.entries(BT_TRADE_DATA).map(([name,blocks])=>`<section class="pane" id="p-${e(name)}" hidden><h2>${e(name)}</h2><div class="tw"><table><thead><tr><th>Component</th><th>Spec / size</th><th>Basis</th><th class="num">Net qty</th><th class="num">Waste</th><th class="num">Qty incl. waste</th><th>Unit</th></tr></thead><tbody>`+
+  const trade=Object.entries(BT_TRADE_DATA).map(([name,blocks])=>`<section class="pane" id="p-${e(name)}" hidden><h2>${e(name)}</h2><p class="sub">See how it was measured: <a href="#Drawings" class="tab-link" data-tab="Drawings">Drawings tab</a></p><div class="tw"><table><thead><tr><th>Component</th><th>Spec / size</th><th>Basis</th><th class="num">Net qty</th><th class="num">Waste</th><th class="num">Qty incl. waste</th><th>Unit</th></tr></thead><tbody>`+
     blocks.map(([head,lines])=>`<tr class="div"><td colspan="7">${e(head)}</td></tr>`+lines.map(([c,sp,b,q,w,u])=>`<tr><td>${e(c)}</td><td>${e(sp)}</td><td>${e(b)}</td><td class="num">${n(q)}</td><td class="num">${Math.round((w||0)*100)}%</td><td class="num">${n(q*(1+(w||0)))}</td><td>${e(u)}</td></tr>`).join("")).join("")+`</tbody></table></div></section>`).join("");
-  const tabs=["Summary",...Object.keys(BT_TRADE_DATA)];
+  const tabs=["Summary",...Object.keys(BT_TRADE_DATA),"Drawings"];
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${est?"Sample Estimate":"Sample Take Off"} - ${e(job)}</title>
 <style>${viewCSS(p)}</style></head><body>
 <div class="bar"><div class="tabs" role="tablist">${tabs.map((t,i)=>`<button role="tab" data-tab="${e(t)}" aria-selected="${i===0}">${e(t)}</button>`).join("")}</div>
@@ -933,6 +974,7 @@ ${est?`<h2>Estimate by CSI division</h2><div class="tw"><table><thead><tr><th>It
 :`<h2>Quantities by CSI division</h2><div class="tw"><table><thead><tr><th>Item</th><th>Spec / tag</th><th class="num">Net qty</th><th class="num">Qty incl. waste</th><th>Unit</th></tr></thead><tbody>${sum}</tbody></table></div>
 <p class="notes">This is a sample: quantities are examples, not read from real drawings. Waste: ACT, LVT and base 10%; paint 5%; counted items 0%.</p></section>`}
 ${trade}
+<section class="pane" id="p-Drawings" hidden><h2>Drawings</h2>${sampleDrawingsHTML()}</section>
 ${contact?`<div class="foot">${contact}</div>`:""}
 </main>
 <script>
