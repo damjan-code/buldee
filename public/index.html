@@ -1877,6 +1877,10 @@ async function cleanXlsxOut(buf){
     for(const path of Object.keys(zip.files).filter(n=>/^xl\/drawings\/[^/]+\.xml$/.test(n))){
       const xml=await zip.file(path).async("string"), fixed=xml.replace(/<xdr:oneCellAnchor\s+editAs="[^"]*"/g,"<xdr:oneCellAnchor");
       if(fixed!==xml){ zip.file(path,fixed); changed=true; } }
+    /* ExcelJS also writes page breaks with max="16838" (a typo for 16383, the last column), which Excel flags as bad content. */
+    for(const path of Object.keys(zip.files).filter(n=>/^xl\/worksheets\/[^/]+\.xml$/.test(n))){
+      const xml=await zip.file(path).async("string"), fixed=xml.replace(/(<brk\b[^>]*\bmax=")16838"/g,(m,pre)=>pre+'16383"');
+      if(fixed!==xml){ zip.file(path,fixed); changed=true; } }
     return changed?await zip.generateAsync({type:"arraybuffer",compression:"DEFLATE"}):buf;
   }catch(e){ console.warn("Buldee: couldn't tidy the file",e); return buf; } }
 /* Reshape to the web layout; if anything fails, hand over the agent's file as it is. */
