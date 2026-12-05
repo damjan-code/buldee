@@ -951,9 +951,10 @@ function sampleViewHTML(p,job,est){
         `<tr class="tot"><td colspan="7">Total Division ${e(no)} - ${e(name)}</td><td class="num"></td></tr>`;
       return; }
     sum+=`<tr class="div"><td colspan="5">Division ${e(no)} - ${e(name)}</td></tr>`+rows.map(([it,tag,q,w,u,,link])=>`<tr><td>${e(it)}</td><td>${e(tag)}${link?` <a href="#${e(link)}" class="tab-link" data-tab="${e(link)}">${e(link)} tab</a>`:""}</td><td class="num">${n(q)}</td><td class="num">${n(q*(1+(w||0)))}</td><td>${e(u)}</td></tr>`).join(""); });
-  const trade=Object.entries(BT_TRADE_DATA).map(([name,blocks])=>`<section class="pane" id="p-${e(name)}" hidden><h2>${e(name)}</h2><p class="sub">See how it was measured: <a href="#Drawings" class="tab-link" data-tab="Drawings">Drawings tab</a></p><div class="tw"><table><thead><tr><th>Component</th><th>Spec / size</th><th>Basis</th><th class="num">Net qty</th><th class="num">Waste</th><th class="num">Qty incl. waste</th><th>Unit</th></tr></thead><tbody>`+
-    blocks.map(([head,lines])=>`<tr class="div"><td colspan="7">${e(head)}</td></tr>`+lines.map(([c,sp,b,q,w,u])=>`<tr><td>${e(c)}</td><td>${e(sp)}</td><td>${e(b)}</td><td class="num">${n(q)}</td><td class="num">${Math.round((w||0)*100)}%</td><td class="num">${n(q*(1+(w||0)))}</td><td>${e(u)}</td></tr>`).join("")).join("")+`</tbody></table></div></section>`).join("");
-  const tabs=["Summary",...Object.keys(BT_TRADE_DATA),"Drawings"];
+  const dwgs={}; sampleDrawingsHTML().split(/(?=<figure class="dwg")/).forEach(x=>{ const m=x.match(/^<figure class="dwg" id="dwg-(\w+)"/); if(m) dwgs[m[1]]=x; });
+  const trade=Object.entries(BT_TRADE_DATA).map(([name,blocks])=>`<section class="pane" id="p-${e(name)}" hidden><h2>${e(name)}</h2><p class="sub">How it was measured: see the highlighted drawing below the take off.</p><div class="tw"><table><thead><tr><th>Component</th><th>Spec / size</th><th>Basis</th><th class="num">Net qty</th><th class="num">Waste</th><th class="num">Qty incl. waste</th><th>Unit</th></tr></thead><tbody>`+
+    blocks.map(([head,lines])=>`<tr class="div"><td colspan="7">${e(head)}</td></tr>`+lines.map(([c,sp,b,q,w,u])=>`<tr><td>${e(c)}</td><td>${e(sp)}</td><td>${e(b)}</td><td class="num">${n(q)}</td><td class="num">${Math.round((w||0)*100)}%</td><td class="num">${n(q*(1+(w||0)))}</td><td>${e(u)}</td></tr>`).join("")).join("")+`</tbody></table></div>${dwgs[name.toLowerCase()]?`<h2>Drawing</h2><p class="sub">Sample drawing, illustrative only.</p>${dwgs[name.toLowerCase()]}`:""}</section>`).join("");
+  const tabs=["Summary",...Object.keys(BT_TRADE_DATA)];
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sample Take Off - ${e(job)}</title>
 <style>${viewCSS(p)}</style></head><body>
 <div class="bar"><div class="tabs" role="tablist">${tabs.map((t,i)=>`<button role="tab" data-tab="${e(t)}" aria-selected="${i===0}">${e(t)}</button>`).join("")}</div>
@@ -968,7 +969,6 @@ ${est?`<h2>Take off by CSI division</h2><div class="tw"><table><thead><tr><th>It
 :`<h2>Quantities by CSI division</h2><div class="tw"><table><thead><tr><th>Item</th><th>Spec / tag</th><th class="num">Net qty</th><th class="num">Qty incl. waste</th><th>Unit</th></tr></thead><tbody>${sum}</tbody></table></div>
 <p class="notes">This is a sample: quantities are examples, not read from real drawings. Waste: ACT, LVT and base 10%; paint 5%; counted items 0%.</p></section>`}
 ${trade}
-<section class="pane" id="p-Drawings" hidden><h2>Drawings</h2>${sampleDrawingsHTML()}</section>
 ${contact?`<div class="foot">${contact}</div>`:""}
 </main>
 <script>
@@ -1075,6 +1075,7 @@ function sheetWebHTML(ws,sheetNames,qOnly){
     });
     out+="</tbody></table></div>";
   });
+  out+=sheetImagesHTML(ws);
   return out||'<p class="notes">This sheet is empty.</p>';
 }
 function bytesB64(bytes){ const u=new Uint8Array(bytes); let s=""; for(let i=0;i<u.length;i+=32768) s+=String.fromCharCode.apply(null,u.subarray(i,i+32768)); return btoa(s); }
@@ -1535,7 +1536,7 @@ function btLogo(wb,ws,p,col){
 function btTitle(wb,ws,p,title,job){
   ws.getRow(1).height=62;
   const hasLogo=!!(p&&p.logo&&/^data:image\/(png|jpe?g|gif);base64,/.test(p.logo));
-  const a=ws.getCell("A1"); a.value=job||title; a.font={name:"Arial",size:16,bold:true}; a.alignment=hasLogo?{vertical:"middle",indent:5}:{vertical:"middle"};
+  const a=ws.getCell("A1"); a.value=job||title; a.font={name:"Arial",size:16,bold:true}; a.alignment=hasLogo?{horizontal:"left",vertical:"middle",indent:9}:{vertical:"middle"};
   btLogo(wb,ws,p,0);
   const c=ws.getCell("C1"); c.value=String((p&&p.slogan)||(p&&p.name)||"").toUpperCase(); c.font={name:"Arial",size:14,bold:true,color:{argb:"FF1F4E9E"}}; c.alignment={vertical:"middle"};
   const line=[p&&p.name,p&&p.addr,p&&p.tel&&"Tel "+p.tel,p&&p.email,p&&p.web].filter(Boolean).join("  ·  ");
@@ -1759,7 +1760,39 @@ function writeWebSummary(wb,p,data,keepEmpty){
   return ws;
 }
 /* Reshapes a workbook's Summary to the web layout; returns false when the file has no template Summary. */
-function reshapeBook(wb,keepEmpty){ const d=parseSummary(wb.getWorksheet("Summary")); if(!d) return false; writeWebSummary(wb,profile,d,keepEmpty||!d.divs.some(x=>x.items.length)); return true; }
+/* Drawings always go below the take off (Damjan 2026-12-05). The take off skill puts its marked-up drawing crops beside
+   the rows (column I and on); moveImagesBelow restacks them, full size, under the sheet's last row. The logo (row 1) stays. */
+function imgBox(ws,m){
+  const r=m.range||{}, tl=r.tl||{}, colPx=c=>{ const w=(ws.getColumn(c+1).width||8.43); return Math.round(w*7+5); }, rowPx=n=>Math.round(((ws.getRow(n+1).height)||15)*4/3);
+  const c0=tl.nativeCol!=null?tl.nativeCol:Math.floor(tl.col||0), r0=tl.nativeRow!=null?tl.nativeRow:Math.floor(tl.row||0);
+  if(r.ext&&r.ext.width) return {r0,c0,w:r.ext.width,h:r.ext.height};
+  const br=r.br||{}; if(br.nativeCol==null&&br.col==null) return {r0,c0,w:300,h:200};
+  const c1=br.nativeCol!=null?br.nativeCol:Math.floor(br.col), r1=br.nativeRow!=null?br.nativeRow:Math.floor(br.row);
+  let w=0,h=0; for(let c=c0;c<c1;c++) w+=colPx(c); for(let n=r0;n<r1;n++) h+=rowPx(n);
+  w+=((br.nativeColOff||0)-(tl.nativeColOff||0))/9525; h+=((br.nativeRowOff||0)-(tl.nativeRowOff||0))/9525;
+  return {r0,c0,w:Math.max(40,Math.round(w)),h:Math.max(30,Math.round(h))};
+}
+function moveImagesBelow(ws){
+  const media=ws._media||[], imgs=media.filter(m=>m.type==="image"&&imgBox(ws,m).r0>=2);
+  if(!imgs.length) return;
+  const boxes=imgs.map(m=>({m,b:imgBox(ws,m)})).sort((a,b)=>a.b.r0-b.b.r0||a.b.c0-b.b.c0);
+  ws._media=media.filter(m=>!imgs.includes(m));
+  let r=ws.rowCount+2; ws.getRow(r-1).addPageBreak();
+  const hd=ws.getCell("A"+r); hd.value="Drawings: how the take off was done"; hd.font={name:"Arial",size:12,bold:true}; r+=2;
+  let tw=0; for(let c=1;c<=8;c++) tw+=Math.round((ws.getColumn(c).width||8.43)*7+5);
+  const maxW=Math.max(600,Math.min(1000,tw));
+  boxes.forEach(({m,b})=>{ let {w,h}=b; if(w>maxW){ h=Math.round(h*maxW/w); w=maxW; }
+    ws.addImage(m.imageId,{tl:{col:0,row:r-1},ext:{width:w,height:h}}); r+=Math.ceil(h/20)+2; });
+}
+/* The same drawings for the web view, below the sheet's tables. */
+function sheetImagesHTML(ws){
+  const wb=ws._workbook; if(!wb) return "";
+  const imgs=(ws._media||[]).filter(m=>m.type==="image"&&imgBox(ws,m).r0>=2).sort((a,b)=>imgBox(ws,a).r0-imgBox(ws,b).r0);
+  if(!imgs.length) return "";
+  return `<h2>Drawings: how the take off was done</h2>`+imgs.map(m=>{ const im=wb.getImage(m.imageId); if(!im) return ""; const ext=(im.extension||"png").replace("jpg","jpeg");
+    const b64=im.base64?String(im.base64).replace(/^data:[^,]*,/,""):im.buffer?bytesB64(im.buffer):""; return b64?`<figure class="dwg"><img src="data:image/${ext};base64,${b64}" alt="Marked-up drawing" style="display:block;max-width:100%;height:auto;margin:0 auto"></figure>`:""; }).join("");
+}
+function reshapeBook(wb,keepEmpty){ const d=parseSummary(wb.getWorksheet("Summary")); if(!d) return false; writeWebSummary(wb,profile,d,keepEmpty||!d.divs.some(x=>x.items.length)); wb.eachSheet(ws=>{ if(ws.name==="Summary") return; moveImagesBelow(ws); ws.pageSetup=Object.assign({},ws.pageSetup,{orientation:"landscape",fitToPage:true,fitToWidth:1,fitToHeight:0}); }); return true; }
 async function reshapeBytes(bytes){ await excelReady(); const wb=new ExcelJS.Workbook(); await wb.xlsx.load(bytes); return reshapeBook(wb)?await wb.xlsx.writeBuffer():bytes; }
 /* The same Summary as web HTML (used by the take off web view). */
 function summaryWebHTML(d){
@@ -1781,22 +1814,24 @@ function svgToPng(svg,w,h){ return new Promise((ok,no)=>{
   const s=svg.replace("<svg ",`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" font-family="Arial,Helvetica,sans-serif" `);
   const img=new Image(); img.onload=()=>{ const c=document.createElement("canvas"); c.width=w*2; c.height=h*2; const x=c.getContext("2d"); x.scale(2,2); x.fillStyle="#fff"; x.fillRect(0,0,w,h); x.drawImage(img,0,0,w,h); ok(c.toDataURL("image/png").split(",")[1]); };
   img.onerror=no; img.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(s); }); }
+/* Drawings always go below the take off (Damjan 2026-12-05): each highlighted plan goes under its trade tab's table. */
 async function addDrawingSheets(wb,p){
   const box=document.createElement("div"); box.innerHTML=sampleDrawingsHTML();
   for(const f of box.querySelectorAll("figure.dwg")){
+    const ws=wb.getWorksheet({walls:"Walls",flooring:"Flooring",act:"ACT"}[f.id.replace("dwg-","")]); if(!ws) continue;
     const svg=f.querySelector("svg"), vb=svg.getAttribute("viewBox").split(" ").map(Number), w=vb[2], h=vb[3];
     const title=f.querySelector("figcaption b").textContent, ref=f.querySelector("figcaption span").textContent;
-    const ws=wb.addWorksheet(("Drawing - "+title.split(":")[0]).slice(0,31)); ws.columns=[{width:46},{width:16},{width:30},{width:30},{width:30}];
-    webTitle(wb,ws,p,"Drawing: "+title,ref+"  ·  "+SAMPLE_JOB+"  ·  Sample drawing, illustrative only",5);
-    let png; try{ png=await svgToPng(svg.outerHTML,w,h); }catch(e){ png=null; }
-    const dispW=900, dispH=Math.round(h*dispW/w);
-    if(png){ const id=wb.addImage({base64:png,extension:"png"}); ws.addImage(id,{tl:{col:0,row:6.3},ext:{width:dispW,height:dispH}}); }
-    let r=8+Math.ceil(dispH/20)+1; for(let i=7;i<r;i++) ws.getRow(i).height=15;
+    let r=ws.rowCount+2; ws.getRow(r-1).addPageBreak(); const hd=ws.getCell("A"+r); hd.value="Drawing: "+title; hd.font={name:"Arial",size:12,bold:true}; ws.getRow(r).height=20; r++;
+    const sb=ws.getCell("A"+r); sb.value=ref+"  ·  Sample drawing, illustrative only"; sb.font={name:"Arial",size:9,color:{argb:"FF555555"}}; r++;
+    const top=r; let png; try{ png=await svgToPng(svg.outerHTML,w,h); }catch(e){ png=null; }
+    const dispW=600, dispH=Math.round(h*dispW/w);
+    if(png){ const id=wb.addImage({base64:png,extension:"png"}); ws.addImage(id,{tl:{col:0,row:top-1+0.2},ext:{width:dispW,height:dispH}}); }
+    r=top+Math.ceil(dispH/20)+1; for(let i=top;i<r;i++) ws.getRow(i).height=15;
     const lab=ws.getCell("A"+r); lab.value="Legend"; lab.font={name:"Arial",size:11,bold:true}; r++;
     f.querySelectorAll(".lg span").forEach(sp=>{ const st=sp.querySelector("i").getAttribute("style")||"", hx=st.match(/#([0-9a-f]{6})/i), bg=/url\(#lvt\)/.test(st)?["#3a6fd8"]:hx&&hx[1].toLowerCase()==="ffffff"?["#1d6f42"]:hx; const k=ws.getCell("B"+r); if(bg) k.fill=btFill("FF"+bg[0].slice(1).toUpperCase()); k.border=btThin; const t=ws.getCell("A"+r); t.value=sp.textContent; t.font={name:"Arial",size:10}; r++; });
     r++; btHeadRow(ws,r,["How it was calculated","Quantity"]); r++;
     f.querySelectorAll("table.calc tr").forEach(tr=>{ const td=tr.querySelectorAll("td"), row=ws.getRow(r); row.getCell(1).value=td[0].textContent; row.getCell(2).value=td[1].textContent; btStyleRow(row,1,2,tr.classList.contains("tot")?{font:{bold:true},fill:BT_BAND}:{}); row.getCell(2).alignment={horizontal:"right"}; r++; });
-    ws.pageSetup={orientation:"landscape",fitToPage:true,fitToWidth:1,fitToHeight:1};
+    ws.pageSetup={orientation:"landscape",fitToPage:true,fitToWidth:1,fitToHeight:0};
   }
 }
 async function buildWorkbook(rec){ const wb=makeWorkbook(rec); reshapeBook(wb); if(rec.sample) await addDrawingSheets(wb,profile); return await wb.xlsx.writeBuffer(); }
