@@ -6,9 +6,10 @@ import {
   AGENT_ID, ESTIMATE_AGENT_ID, ENVIRONMENT_ID, RUN_BUDGET_CENTS,
   checkAccess, client, configured, fileSigOk, json,
 } from "../lib/anthropic.js";
+import { MARKUP_PERCENT, billingOn, customerFromReq } from "../lib/billing.js";
 
 type Company = { name?: string; slogan?: string; addr?: string; tel?: string; fax?: string; email?: string; web?: string; logo?: string | null };
-type Body = { job?: string; files?: { fileId: string; name: string; sig: string }[]; company?: Company | null; tool?: string; markup?: number };
+type Body = { job?: string; files?: { fileId: string; name: string; sig: string }[]; company?: Company | null; tool?: string; markup?: number; free?: boolean };
 
 const safeName = (s: string) => s.replace(/[\\/:*?"<>|\u0000-\u001f]+/g, "_").slice(0, 120) || "file";
 
@@ -17,6 +18,11 @@ export async function POST(req: Request): Promise<Response> {
   const tool = body.tool === "estimate" ? "estimate" : "takeoff";
   const denied = checkAccess(req) ?? configured(tool);
   if (denied) return denied;
+  // Pay per run: a saved card is needed before the run starts; it's charged after the run finishes.
+  // New users' first 3 take offs are free (counted on the page until accounts have a database).
+  const free = tool === "takeoff" && body.free === true;
+  const customer = billingOn() && !free ? customerFromReq(req) : null;
+  if (billingOn() && !free && !customer) return json({ error: "card_required" }, 402);
   const markup = Math.min(100, Math.max(0, Number(body.markup ?? 15) || 0));
   const job = safeName((body.job ?? "").trim() || "Job");
   const files = body.files ?? [];
@@ -51,6 +57,7 @@ export async function POST(req: Request): Promise<Response> {
     environment_id: ENVIRONMENT_ID,
     title: `${tool === "estimate" ? "Estimate" : "Take Off"} - ${job}`,
     resources,
+    metadata: { job, tool, ...(free ? { free: "1" } : {}), ...(customer ? { stripe_customer: customer } : {}) },
     ...(RUN_BUDGET_CENTS ? { budget: { type: "limit" as const, max_list_cost: { amount: RUN_BUDGET_CENTS, currency: "USD" } } } : {}),
     initial_events: [
       {
@@ -79,6 +86,7 @@ export async function GET(req: Request): Promise<Response> {
     ready: configured("takeoff") === null,
     estimate: configured("estimate") === null,
     needsCode: !!process.env.BULDEE_ACCESS_CODE,
+    billing: billingOn() ? { markupPercent: MARKUP_PERCENT } : null,
     codeOk: checkAccess(req) === null,
   });
 }
