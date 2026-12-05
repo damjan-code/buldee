@@ -220,6 +220,7 @@ table.proj td:nth-child(2){white-space:nowrap}
 .prepay{border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin:0 0 14px}
 .prepay p{margin:0 0 4px}
 .prepay-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+table.costs td.num,table.costs th.num{text-align:right;white-space:nowrap}table.costs tfoot td{font-weight:600;border-bottom:0;border-top:2px solid var(--line)}
 .rg-pay .cardh{font-family:var(--display);font-size:14px;margin:0 0 6px}
 .rg-pay .payfree{margin:2px 0 6px;color:var(--ok);font-weight:600}
 .rg-lh-grid{display:grid;grid-template-columns:minmax(0,1fr) 230px;gap:16px;align-items:start}
@@ -488,7 +489,7 @@ table.proj td:nth-child(2){white-space:nowrap}
         <div id="pvProjects"></div>
       </section>
       <section class="panel pv-wide rg-pay" id="rgPay" aria-labelledby="pvPayH" hidden>
-        <h2 id="pvPayH">Payment</h2>
+        <h2 id="pvPayH">Payment and run costs</h2>
         <p class="payfree" id="rgPayFree" hidden>Payment Not Required for free trials</p>
         <p class="sub" id="rgPayTxt" style="margin:0 0 10px"></p>
         <div class="prepay" id="pvPrepay">
@@ -498,7 +499,10 @@ table.proj td:nth-child(2){white-space:nowrap}
         </div>
         <h3 class="cardh">Card</h3>
         <div id="rgCard"></div>
-        <p class="sub" id="rgCardMsg" style="margin:8px 0 0"></p>
+        <p class="sub" id="rgCardMsg" style="margin:8px 0 14px"></p>
+        <h3 class="cardh">Cost per run</h3>
+        <p class="sub" style="margin:0 0 8px" id="pvCostTxt"></p>
+        <div id="pvCosts"></div>
       </section>
     </div>
   </div>
@@ -1405,7 +1409,8 @@ function fillProfile(){
   $("#pvTplTxt").textContent = profile ? `Saved for ${profile.name||"your company"}.` : "Not set up yet. Add your logo and contact details so they go on your outputs.";
   $("#pvTplEdit").textContent = profile ? "Edit company template" : "Set up company template";
   let pr=[]; try{ pr=JSON.parse(localStorage.getItem("buldee-projects")||"[]"); }catch(e){}
-  $("#pvProjects").innerHTML = pr.length ? `<div class="tw"><table class="proj"><thead><tr><th>Job name</th><th>Excel file</th></tr></thead><tbody>${pr.map((x,i)=>`<tr><td>${esc(x.job)}${x.sample?' <span class="pill off">Sample</span>':""}<div class="sub" style="margin:2px 0 0">${esc(x.date)} · ${(x.tools||[]).map(esc).join(", ")}${x.bill&&x.bill.state==="paid"?` · Charged ${money(x.bill.chargeCents)}`:""}</div></td><td><div class="xrow"><span class="mono">${esc((x.outs||[])[0]||"")}</span>${x.live&&x.status==="payment_failed"?`<span class="pill off">Payment needed</span><button class="primary ppay" data-i="${i}" type="button">Pay</button>`:x.live&&x.status!=="done"?`<span class="pill ${x.status==="failed"?"off":"next"}">${x.status==="failed"?"Failed":"Running"}</span>`:`<button class="vwp" data-i="${i}" type="button">View</button><button class="primary dlp" data-i="${i}" type="button">Download</button>`}<button class="xdel pdel" data-i="${i}" type="button" aria-label="Delete ${esc(x.job)}" title="Delete project">&times;</button></div></td></tr>`).join("")}</tbody></table></div>`
+  fillRunCosts(pr);
+  $("#pvProjects").innerHTML = pr.length ? `<div class="tw"><table class="proj"><thead><tr><th>Job name</th><th>Excel file</th></tr></thead><tbody>${pr.map((x,i)=>`<tr><td>${esc(x.job)}${x.sample?' <span class="pill off">Sample</span>':""}<div class="sub" style="margin:2px 0 0">${esc(x.date)} · ${(x.tools||[]).map(esc).join(", ")}</div></td><td><div class="xrow"><span class="mono">${esc((x.outs||[])[0]||"")}</span>${x.live&&x.status==="payment_failed"?`<span class="pill off">Payment needed</span><button class="primary ppay" data-i="${i}" type="button">Pay</button>`:x.live&&x.status!=="done"?`<span class="pill ${x.status==="failed"?"off":"next"}">${x.status==="failed"?"Failed":"Running"}</span>`:`<button class="vwp" data-i="${i}" type="button">View</button><button class="primary dlp" data-i="${i}" type="button">Download</button>`}<button class="xdel pdel" data-i="${i}" type="button" aria-label="Delete ${esc(x.job)}" title="Delete project">&times;</button></div></td></tr>`).join("")}</tbody></table></div>`
     : '<p class="empty">No projects yet. Upload a job and it will show up here with its Excel file.</p>';
   $("#pvProjects").querySelectorAll(".dlp").forEach(b=>b.onclick=e=>downloadProject(pr[+b.dataset.i],e.target));
   $("#pvProjects").querySelectorAll(".vwp").forEach(b=>b.onclick=e=>openProjectView(pr[+b.dataset.i],e.target));
@@ -1977,7 +1982,7 @@ async function runLive(job,tool,markup){
   let r; try{ r=await liveFetch("/api/runs",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({job,files:blobs,company,tool,markup,free})}); }catch(e){ return fail("Couldn't reach Buldee. Check your connection."); }
   if(!r.ok){ const d=await r.json().catch(()=>({})); return fail(d.error==="access_code"?"That access code didn't work.":d.error==="card_required"?"Add a card first, then press Run selected tools again.":"The run couldn't start ("+(d.error||r.status)+")."); }
   const {runId}=await r.json();
-  const rec={job:$("#jobName").value,date:new Date().toISOString().slice(0,10),sample:false,ids:[est?"estimate":"daskal-takeoff"],markup,tools:[s.name],outs:[xname],live:true,runId,status:"running"};
+  const rec={job:$("#jobName").value,date:new Date().toISOString().slice(0,10),sample:false,ids:[est?"estimate":"daskal-takeoff"],markup,tools:[s.name],outs:[xname],live:true,runId,status:"running",free:!!free};
   saveProjects(pr=>pr.unshift(rec));
   if(free) useFree();
   updateBadge();
@@ -1992,6 +1997,25 @@ async function runLive(job,tool,markup){
     $("#run").disabled=false;
   },onFail:reason=>fail(reason==="budget_reached"?"The run hit its spending cap before finishing. You were not charged.":"The run stopped before finishing ("+reason+"). You were not charged."),
     onPayFail:b=>{ payFail(runId,b,{pill,msg}); $("#run").disabled=false; }});
+}
+/* Payment and run costs (Damjan 2026-12-05): each run's AI cost, Buldee's service fee and how it was paid, in one table. */
+function fillRunCosts(pr){
+  const box=$("#pvCosts"); if(!box) return;
+  const pct=BILLING?BILLING.markupPercent:30;
+  $("#pvCostTxt").textContent=`What each run cost: the AI cost of the run plus Buldee's ${pct}% service fee. It's paid from your prepaid balance first (money you add through Stripe with Add funds), then charged to your card through Stripe when the run finishes.`;
+  const runs=pr.filter(x=>x.live&&!x.sample);
+  if(!runs.length){ box.innerHTML='<p class="empty">No runs yet. Each take off or estimate you run shows up here with its cost.</p>'; return; }
+  let tAi=0,tFee=0,tTot=0;
+  const rows=runs.map(x=>{ const b=x.bill||{}, u=x.usage||{}; let ai="",fee="",tot="",how="";
+    if(b.state==="paid"){ const c=b.costCents||0, ch=b.chargeCents||0, fb=b.fromBalanceCents||0; ai=money(c); fee=money(ch-c); tot=money(ch); tAi+=c; tFee+=ch-c; tTot+=ch;
+      how=fb>=ch?"Prepaid balance":fb>0?`${money(fb)} balance + ${money(ch-fb)} card`:"Card (Stripe)"; }
+    else if(b.state==="waived"){ ai=money(u.costCents||b.costCents||0); fee="$0.00"; tot="$0.00"; how="No charge (under $0.50)"; }
+    else if(x.free){ ai="$0.00"; fee="$0.00"; tot="$0.00"; how="Free take off"; }
+    else if(x.status==="payment_failed"){ ai=money(b.costCents||u.costCents||0); tot=money(b.chargeCents||0); how="Payment needed"; }
+    else if(x.status==="failed"){ how="Stopped, not charged"; }
+    else { ai=u.costCents?money(u.costCents)+" so far":""; how="Running"; }
+    return `<tr><td>${esc(x.job)}<div class="sub" style="margin:2px 0 0">${esc(x.date)} · ${(x.tools||[]).map(esc).join(", ")}</div></td><td class="num">${ai}</td><td class="num">${fee}</td><td class="num">${tot}</td><td>${how}</td></tr>`; }).join("");
+  box.innerHTML=`<div class="tw"><table class="proj costs"><thead><tr><th>Run</th><th class="num">AI cost</th><th class="num">Service fee (${pct}%)</th><th class="num">Total paid</th><th>Paid from</th></tr></thead><tbody>${rows}</tbody><tfoot><tr><td>Total spent</td><td class="num">${money(tAi)}</td><td class="num">${money(tFee)}</td><td class="num">${money(tTot)}</td><td></td></tr></tfoot></table></div>`;
 }
 function billText(b){
   if(!b||b.state==="none") return "";
