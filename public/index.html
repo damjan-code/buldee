@@ -363,7 +363,7 @@ table.proj td:nth-child(2){white-space:nowrap}
     <div class="toolrow" id="toolRow" hidden aria-label="Start with a tool">
       <button data-tool="daskal-takeoff">Take Off</button>
     </div>
-    <div class="actions samples" id="samplesRow"><span>See a Sample:</span><button id="sampleBid">Take off</button><button id="sampleEst">Estimate</button></div>
+    <div class="actions samples" id="samplesRow"><span>See a Sample:</span><button id="sampleEst">Take off</button></div>
     <p class="limit" id="landMsg" role="status"></p>
     <nav class="landtop" id="landTop" aria-label="Log in">
       <p class="lt-line" id="ltLine"><button class="reglink" id="ltReg" type="button">Register</button> and try our services for free.</p>
@@ -868,8 +868,7 @@ $("#picker").addEventListener("change",e=>{ addFiles(keepFiles([...e.target.file
 document.addEventListener("drop",e=>{ if(!(e.dataTransfer&&e.dataTransfer.files.length)) return; if(view==="profile") pvStage([...e.dataTransfer.files]); else addFiles(keepFiles([...e.dataTransfer.files]).map(f=>[f.name,f.size])); });
 $("#home").onclick=()=>{$("#limitMsg").textContent="";$("#landMsg").textContent="";files=[];manual=false;$("#log").innerHTML="";render();};
 const SAMPLE_JOB="Bridgewater-Raritan Middle School Classroom Interior Renovations";
-window.buldeeSampleXlsx=(est,btn)=>saveXlsx((est?"Sample Estimate - ":"Sample Take Off - ")+SAMPLE_JOB+".xlsx",()=>buildWorkbook({job:SAMPLE_JOB,sample:true,ids:est?["daskal-takeoff","estimate"]:["daskal-takeoff"],markup:SAMPLE_MARKUP,noPrices:true}),btn);
-$("#sampleBid").onclick=()=>openSampleView(false);
+window.buldeeSampleXlsx=(est,btn)=>saveXlsx("Sample Take Off - "+SAMPLE_JOB+".xlsx",()=>buildWorkbook({job:SAMPLE_JOB,sample:true,ids:est?["daskal-takeoff","estimate"]:["daskal-takeoff"],markup:SAMPLE_MARKUP,noPrices:true}),btn);
 $("#sampleEst").onclick=()=>openSampleView(true);
 /* Web view of the sample take off, opened in a new tab, on the visitor's company letterhead (logo from My profile > Company template). */
 const SAMPLE_MARKUP=15;
@@ -960,15 +959,15 @@ function sampleViewHTML(p,job,est){
   const trade=Object.entries(BT_TRADE_DATA).map(([name,blocks])=>`<section class="pane" id="p-${e(name)}" hidden><h2>${e(name)}</h2><p class="sub">See how it was measured: <a href="#Drawings" class="tab-link" data-tab="Drawings">Drawings tab</a></p><div class="tw"><table><thead><tr><th>Component</th><th>Spec / size</th><th>Basis</th><th class="num">Net qty</th><th class="num">Waste</th><th class="num">Qty incl. waste</th><th>Unit</th></tr></thead><tbody>`+
     blocks.map(([head,lines])=>`<tr class="div"><td colspan="7">${e(head)}</td></tr>`+lines.map(([c,sp,b,q,w,u])=>`<tr><td>${e(c)}</td><td>${e(sp)}</td><td>${e(b)}</td><td class="num">${n(q)}</td><td class="num">${Math.round((w||0)*100)}%</td><td class="num">${n(q*(1+(w||0)))}</td><td>${e(u)}</td></tr>`).join("")).join("")+`</tbody></table></div></section>`).join("");
   const tabs=["Summary",...Object.keys(BT_TRADE_DATA),"Drawings"];
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${est?"Sample Estimate":"Sample Take Off"} - ${e(job)}</title>
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sample Take Off - ${e(job)}</title>
 <style>${viewCSS(p)}</style></head><body>
 <div class="bar"><div class="tabs" role="tablist">${tabs.map((t,i)=>`<button role="tab" data-tab="${e(t)}" aria-selected="${i===0}">${e(t)}</button>`).join("")}</div>
 <div class="acts"><button type="button" id="print">Print</button><button type="button" class="primary" id="xlsx">Download Excel</button></div></div>
 <main class="sheet">
 ${viewHead(p)}
-<div class="ttl"><h1>${e(job)} <span class="tag">Sample</span></h1><button type="button" class="dlx" id="xlsx2">Download Excel file</button></div><p class="dlmsg" id="dlmsg" role="status"></p><p class="sub">${est?`Estimate template on the Buldee Estimate Template. Enter a unit cost per line; unit price = unit cost plus ${SAMPLE_MARKUP}% mark up (none on Divisions 01 and 22) and Total = qty x unit price.`:"Quantity takeoff on the Buldee Estimate Template. Quantities only, no pricing."}</p>
+<div class="ttl"><h1>${e(job)} <span class="tag">Sample</span></h1><button type="button" class="dlx" id="xlsx2">Download Excel file</button></div><p class="dlmsg" id="dlmsg" role="status"></p><p class="sub">${est?`Take off on the Buldee Estimate Template, with price columns ready to fill. Enter a unit cost per line; unit price = unit cost plus ${SAMPLE_MARKUP}% mark up (none on Divisions 01 and 22) and Total = qty x unit price.`:"Quantity takeoff on the Buldee Estimate Template. Quantities only, no pricing."}</p>
 <section class="pane" id="p-Summary"><h2>Project information</h2>${info}
-${est?`<h2>Estimate by CSI division</h2><div class="tw"><table><thead><tr><th>Item</th><th>Spec / tag</th><th class="num">Qty incl. waste</th><th>Unit</th><th class="num">Unit cost</th><th class="num">Mark up</th><th class="num">Unit price</th><th class="num">Total</th></tr></thead><tbody>${sum}
+${est?`<h2>Take off by CSI division</h2><div class="tw"><table><thead><tr><th>Item</th><th>Spec / tag</th><th class="num">Qty incl. waste</th><th>Unit</th><th class="num">Unit cost</th><th class="num">Mark up</th><th class="num">Unit price</th><th class="num">Total</th></tr></thead><tbody>${sum}
 <tr class="tot"><td colspan="7">Bond (1.85% of total)</td><td class="num"></td></tr><tr class="div"><td colspan="7">GRAND TOTAL - ALL DIVISIONS</td><td class="num"></td></tr></tbody></table></div>
 <p class="notes">This is a sample: quantities are examples, not read from real drawings. Prices are left blank for your own unit costs.</p></section>`
 :`<h2>Quantities by CSI division</h2><div class="tw"><table><thead><tr><th>Item</th><th>Spec / tag</th><th class="num">Net qty</th><th class="num">Qty incl. waste</th><th>Unit</th></tr></thead><tbody>${sum}</tbody></table></div>
