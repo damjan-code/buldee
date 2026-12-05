@@ -564,6 +564,7 @@ table.proj td:nth-child(2){white-space:nowrap}
       <label for="signEmail">Login:</label><input type="email" id="signEmail" required placeholder="you@company.com" autocomplete="username"><span></span>
       <label for="signPass">Password:</label><input type="password" id="signPass" required placeholder="Password" autocomplete="current-password"><button class="primary">Login</button>
     </form>
+    <p class="regerr" id="signErr" role="alert"></p>
     <p class="forgot"><button class="reglink" id="forgotLink" type="button" aria-expanded="false" aria-controls="forgotBox">Forgot user name or password?</button></p>
     <form class="forgotbox" id="forgotBox" hidden>
       <p>Your user name is your work email. Enter it and we'll email you a link to log in.</p>
@@ -663,6 +664,37 @@ function showUser(){ const a=!!user; $("#landing").classList.toggle("authed",a);
 function getAccts(){ try{ return JSON.parse(localStorage.getItem("buldee-accounts")||"{}")||{}; }catch(e){ return {}; } }
 function saveAcct(u){ if(!u||!u.email) return; const a=getAccts(), k=String(u.email).toLowerCase(); a[k]=Object.assign({},a[k]||{},u); try{ localStorage.setItem("buldee-accounts",JSON.stringify(a)); }catch(e){} }
 function findAcct(email){ return email ? getAccts()[String(email).toLowerCase()]||null : null; }
+/* Accounts database: with DATABASE_URL set on Vercel, /api/account keeps each person's login, profile,
+   company template and projects on the server, so they come back on any browser or device.
+   Without it (503 not_configured) the page keeps using this browser's copy as before. */
+let sess=""; try{ sess=localStorage.getItem("buldee-session")||""; }catch(e){}
+async function acctApi(method,body){ const h={"content-type":"application/json"}; if(sess) h.authorization="Bearer "+sess;
+  let r=null,d=null; try{ r=await fetch("/api/account",{method,headers:h,body:body?JSON.stringify(body):undefined,cache:"no-store"}); d=await r.json().catch(()=>null); }catch(e){}
+  return {status:r?r.status:0,d:d||{}}; }
+function dbOff(x){ return x.status===0||x.status===404||x.status===405||(x.status===503&&x.d.error==="not_configured"); }
+function setSess(t){ sess=t||""; try{ if(sess) localStorage.setItem("buldee-session",sess); else localStorage.removeItem("buldee-session"); }catch(e){} }
+function applyAccount(a){ if(!a) return null;
+  if(a.company){ profile=a.company; try{localStorage.setItem("conny-profile",JSON.stringify(profile));}catch(e){} showLogo(); }
+  if(Array.isArray(a.projects)) try{ projSent=JSON.stringify(a.projects); localStorage.setItem("buldee-projects",projSent); }catch(e){}
+  const p=Object.assign({},a.profile||{},{email:a.email}); delete p.via;
+  if(p.billing&&p.billing.token) try{ localStorage.setItem("buldee-billing",p.billing.token); localStorage.setItem("buldee-card",JSON.stringify(p.billing.card||null)); }catch(e){}
+  return p; }
+/* The saved Stripe card (billing token) goes with the account, so it comes back on another device. */
+function keepBilling(){ if(!sess||!user) return; let t="",c=null; try{ t=localStorage.getItem("buldee-billing")||""; c=JSON.parse(localStorage.getItem("buldee-card")||"null"); }catch(e){}
+  if(!t||(user.billing&&user.billing.token===t)) return; user.billing={token:t,card:c}; try{localStorage.setItem("buldee-user",JSON.stringify(user));}catch(e){} syncProfile(); }
+function useAccount(token,a){ if(token) setSess(token); const p=applyAccount(a); if(!p) return;
+  signIn("email",[p.first,p.last].filter(Boolean).join(" ")||p.name||p.email,p); }
+function profileForServer(){ const p=Object.assign({},user||{}); delete p.via; delete p.verified; return p; }
+function syncProfile(){ if(sess&&user) acctApi("PUT",{profile:profileForServer()}); }
+function syncCompany(){ if(sess) acctApi("PUT",{company:profile||null}); }
+let projSent="", projTimer=0;
+function syncProjects(){ if(!sess) return; clearTimeout(projTimer); projTimer=setTimeout(()=>{ let j="[]"; try{ j=localStorage.getItem("buldee-projects")||"[]"; }catch(e){}
+  if(j===projSent) return; projSent=j; let pr=[]; try{ pr=JSON.parse(j); }catch(e){} acctApi("PUT",{projects:pr}); },800); }
+function endSession(){ if(!sess) return; setSess(""); profile=null; try{ ["conny-profile","buldee-projects","buldee-billing","buldee-card","buldee-card-at"].forEach(k=>localStorage.removeItem(k)); }catch(e){} showLogo(); }
+async function loadAccount(){ if(!sess) return; const x=await acctApi("GET");
+  if(x.d.ok&&x.d.account){ const p=applyAccount(x.d.account); user=Object.assign({},user||{},p,{via:"email"}); user.name=[user.first,user.last].filter(Boolean).join(" ")||user.name||user.email;
+    try{localStorage.setItem("buldee-user",JSON.stringify(user));}catch(e){} saveAcct(user); showUser(); if(view==="profile") fillProfile(); }
+  else if(x.status===401){ setSess(""); user=null; try{localStorage.removeItem("buldee-user");}catch(e){} showUser(); if(view==="profile") closeProfile(); } }
 function signIn(via,name,details){ const d=details||{}, known=findAcct(d.email); user=Object.assign({}, known||{}, {via}, name?{name}:{}, d, known&&known.email?{email:known.email}:{}); saveAcct(user); $("#regModal").hidden=true; try{localStorage.setItem("buldee-user",JSON.stringify(user));}catch(e){} $("#signModal").hidden=true; showUser(); if(pending){ const p=pending; pending=null; addFiles(p,false); } else openProfile(); }
 function updateBadge(){ $("#demoBadge").textContent = isSample ? "Sample project · free" : !demoUsed ? "Free · "+leftTxt() : BILLING ? "Pay per run" : "Free take offs used"; }
 function addFiles(list, sample){ if(view==="profile"){ view=null; try{ if(location.hash) history.replaceState(null,"",location.pathname+location.search); }catch(e){} } if(!files.length){ if(!sample && !user){ pending=list; $("#signH").textContent="Sign in to start your free take off"; $("#signModal").hidden=false; return; } if(!sample && demoUsed && !BILLING){ wireGate($("#gateBox2")); $("#gateModal").hidden=false; return; } isSample=!!sample; if(!sample&&list.length){ const n=String(list[0][0]||"").replace(/\.[a-z0-9]{2,5}$/i,"").split(/\s[-–]\s/)[0].replace(/[_]+/g," ").trim(); $("#jobName").value=n||"New job"; } }
@@ -792,7 +824,7 @@ async function run(){
   const rec={job:$("#jobName").value, date:new Date().toISOString().slice(0,10), sample:isSample, ids:ran.map(s=>s.id), tools:ran.map(s=>s.name), outs:[xname], info, markup};
   xf.querySelector(".dlx").onclick=e=>downloadProject(rec,e.target);
   const saved=document.createElement("p"); saved.className="savednote"; saved.innerHTML='&#10003; Added to My projects with a Download button. <a href="#profile">Go to My projects</a>'; log.appendChild(saved);
-  try{ const pr=JSON.parse(localStorage.getItem("buldee-projects")||"[]"); pr.unshift(rec); localStorage.setItem("buldee-projects",JSON.stringify(pr.slice(0,50))); }catch(e){}
+  try{ const pr=JSON.parse(localStorage.getItem("buldee-projects")||"[]"); pr.unshift(rec); localStorage.setItem("buldee-projects",JSON.stringify(pr.slice(0,50))); }catch(e){} syncProjects();
   if(!isSample && !demoUsed){
     useFree();
     if(demoUsed){ const g=document.createElement("div"); g.className="gate"; log.appendChild(g); wireGate(g);
@@ -813,7 +845,12 @@ document.addEventListener("drop",e=>{ if(!(e.dataTransfer&&e.dataTransfer.files.
 $("#home").onclick=()=>{$("#limitMsg").textContent="";$("#landMsg").textContent="";files=[];manual=false;$("#log").innerHTML="";render();};
 $("#sampleBid").onclick=e=>{ const job="Bridgewater-Raritan Middle School Classroom Interior Renovations"; saveXlsx("Sample Take Off - "+job+".xlsx",()=>buildWorkbook({job,sample:true,ids:["daskal-takeoff"]}),e.currentTarget); };
 document.querySelectorAll(".sso button, .lt-btns button").forEach(b=>b.onclick=()=>signIn(b.dataset.p));
-$("#emailSign").addEventListener("submit",e=>{ e.preventDefault(); const em=$("#signEmail").value.trim(), p=getPend();
+$("#emailSign").addEventListener("submit",async e=>{ e.preventDefault(); const em=$("#signEmail").value.trim(), p=getPend(), err=$("#signErr"); err.textContent="";
+  const btn=$("#emailSign button.primary"); btn.disabled=true; const x=await acctApi("POST",{action:"login",email:em,password:$("#signPass").value}); btn.disabled=false;
+  if(!dbOff(x)){
+    if(x.d.ok){ $("#signPass").value=""; useAccount(x.d.token,x.d.account); return; }
+    if(x.d.error==="unverified"){ $("#signModal").hidden=true; showConfirmWait(em); return; }
+    err.textContent=x.d.error==="bad_login"?"That email and password don't match. Try again or use \"Forgot user name or password?\" below.":"We couldn't log you in right now. Please try again."; return; }
   if(p&&p.det&&p.det.email.toLowerCase()===em.toLowerCase()){ $("#signModal").hidden=true; showConfirmWait(em); return; }
   const k=findAcct(em); signIn("email",k&&k.name||em,{email:em}); });
 $("#forgotLink").onclick=()=>{ const b=$("#forgotBox"); b.hidden=!b.hidden; $("#forgotLink").setAttribute("aria-expanded",String(!b.hidden));
@@ -843,14 +880,25 @@ $("#regForm").addEventListener("submit",e=>{ e.preventDefault();
   if(!$("#rg-terms").checked) miss.push("agreement to the Terms");
   if(miss.length){ $("#regErr").textContent="Please add "+miss.join(", ")+"."; return; }
   const name=v("rg-first")+" "+v("rg-last"), det={first:v("rg-first"),last:v("rg-last"),company:v("rg-company"),role:$("#rg-role").value,phone:v("rg-phone"),email:v("rg-email")};
-  sendConfirmEmail(name,det); });
+  registerAccount(name,det); });
+async function registerAccount(name,det){
+  const btn=$("#regForm button[type=submit]")||$("#regForm button.primary"); if(btn) btn.disabled=true;
+  const x=await acctApi("POST",{action:"register",email:det.email,password:$("#rg-pass").value,profile:Object.assign({name},det),company:profile});
+  if(btn) btn.disabled=false;
+  if(dbOff(x)){ sendConfirmEmail(name,det); return; }
+  if(x.d.error==="exists"){ $("#regErr").textContent="An account with this email already exists. Log in instead, or use \"Forgot user name or password?\" on the login screen."; return; }
+  if(!x.d.ok){ $("#regErr").textContent=x.d.error==="too_large"?"Your logo is too large. Please use a smaller image.":"We couldn't create your account right now. Please try again."; return; }
+  $("#rg-pass").value="";
+  if(x.d.token){ useAccount(x.d.token,x.d.account); return; }
+  sendConfirmEmail(name,det);
+}
 /* My profile: payment form (shown after login). Shown when billing is on. The card is saved with Stripe (nothing charged)
    and used for runs after the free take offs. Stripe's own form is shown inside the page; if that can't
    load, a button opens the same Stripe form in a new tab. */
 let rgPayMounted=false;
 function savedCard(){ try{ return JSON.parse(localStorage.getItem("buldee-card")||"null"); }catch(e){ return null; } }
 function cardLabel(c){ return c?`${String(c.brand||"Card").toUpperCase()}${c.last4?" ending "+c.last4:""}`:"Your card"; }
-function rgCardDone(card,quiet){
+function rgCardDone(card,quiet){ keepBilling();
   $("#rgCard").innerHTML=""; const m=$("#rgCardMsg"); m.innerHTML=""; const b=document.createElement("span"); b.className="cardok"; b.textContent="✓ "+cardLabel(card)+(quiet?" is saved for runs your balance doesn't cover.":" saved. Nothing was charged."); m.appendChild(b);
 }
 async function showBalance(){
@@ -937,6 +985,7 @@ async function checkConfirmLink(){
   let d=null; try{ const r=await fetch("/api/verify?t="+encodeURIComponent(t),{cache:"no-store"}); d=await r.json(); }catch(e){}
   if(!d||!d.ok){ toast(d&&d.error==="expired"?"That confirmation link has expired. Please register again to get a new one.":"That confirmation link isn't valid. Please register again."); return; }
   const p=getPend(); try{ localStorage.removeItem("buldee-pending"); }catch(e){}
+  if(d.token){ setSess(d.token); const x=await acctApi("GET"); if(x.d.ok&&x.d.account){ useAccount(null,x.d.account); toast("Email confirmed. You're signed in."); return; } }
   if(p&&p.det&&p.det.email.toLowerCase()===d.email.toLowerCase()) signIn("email",p.name,Object.assign({},p.det,{verified:true}));
   else { const k=findAcct(d.email); signIn("email",k&&k.name||d.email,{email:d.email,verified:true}); }
   toast("Email confirmed. You're signed in.");
@@ -944,9 +993,9 @@ async function checkConfirmLink(){
 function toast(t){ const d=document.createElement("div"); d.textContent=t; d.setAttribute("role","status");
   d.style.cssText="position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#13203a;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;z-index:9999;max-width:calc(100% - 32px);box-shadow:0 6px 20px rgba(0,0,0,.2)";
   document.body.appendChild(d); setTimeout(()=>d.remove(),6000); }
-$("#ltOut").onclick=()=>{ user=null; try{localStorage.removeItem("buldee-user");}catch(e){} showUser(); };
+$("#ltOut").onclick=()=>{ endSession(); user=null; try{localStorage.removeItem("buldee-user");}catch(e){} showUser(); };
 $("#signCancel").onclick=()=>{ pending=null; $("#signModal").hidden=true; };
-$("#signOut").onclick=()=>{ user=null; try{localStorage.removeItem("buldee-user");}catch(e){} showUser(); files=[]; $("#log").innerHTML=""; render(); };
+$("#signOut").onclick=()=>{ endSession(); user=null; try{localStorage.removeItem("buldee-user");}catch(e){} showUser(); files=[]; $("#log").innerHTML=""; render(); };
 saveAcct(user); showUser(); updateBadge();
 $("#gateClose").onclick=()=>$("#gateModal").hidden=true;
 $("#resetDemo2").onclick=()=>{ demoUsed=false; freeUsed=0; try{localStorage.removeItem("buldee-demo-used"); localStorage.removeItem("buldee-free-used");}catch(e){} $("#gateModal").hidden=true; updateBadge(); };
@@ -988,7 +1037,7 @@ $("#logoPicker").addEventListener("change",e=>{ const f=e.target.files[0]; e.tar
   if(!/^image\//.test(f.type)){ $("#logoErr").textContent="That file is not an image. Choose a PNG, JPG or SVG."; return; }
   $("#logoErr").textContent="";
   const r=new FileReader(); r.onload=()=>{ draft.logo=r.result; $("#pfLogoThumb").src=draft.logo; $("#pfLogoThumb").hidden=false; drawSheet(); }; r.readAsDataURL(f); });
-$("#logoUse").onclick=()=>{ profile=Object.assign({},draft); try{localStorage.setItem("conny-profile",JSON.stringify(profile));}catch(e){} showLogo(); closeLogo(); };
+$("#logoUse").onclick=()=>{ profile=Object.assign({},draft); try{localStorage.setItem("conny-profile",JSON.stringify(profile));}catch(e){} showLogo(); closeLogo(); syncCompany(); };
 $("#logoSkip").onclick=closeLogo;
 $("#addLogo").onclick=openLogo;
 lm.addEventListener("click",e=>{ if(e.target===lm) closeLogo(); });
@@ -1015,7 +1064,7 @@ function fillProfile(){
   $("#pvVia").textContent = user.via==="email" ? `Registered with ${user.email||"email"}` : `Signed in with ${user.via}`;
   [["first","first"],["last","last"],["company","company"],["phone","phone"],["email","email"]].forEach(([k,id])=>$("#pv-"+id).value=user[k]||"");
   if(user.role) $("#pv-role").value=user.role;
-  $("#pv-industry").value=user.industry||"";
+  $("#pv-industry").value=user.industry||""; $("#pv-email").readOnly=!!sess; $("#pv-email").title=sess?"This is your login email.":"";
   $("#pvSaved").textContent="";
   const rd=regDone(); $("#pvUpPanel").hidden=!rd; $("#pvRegNote").hidden=rd; document.querySelector(".pv-grid").classList.toggle("solo",!rd);
   $("#pvCard").innerHTML=cardHTML(); $("#pvEdit").onclick=()=>setEdit(true); setEdit(!rd);
@@ -1035,7 +1084,7 @@ function fillProfile(){
   $("#pvProjects").querySelectorAll(".pdel").forEach(b=>b.onclick=()=>{ const box=b.parentElement; const i=+b.dataset.i;
     box.innerHTML='<div class="delask"><span>Delete this project and its Excel file?</span><button type="button" class="danger">Delete</button><button type="button">Cancel</button></div>';
     const [yes,no]=box.querySelectorAll("button");
-    yes.onclick=()=>{ pr.splice(i,1); try{localStorage.setItem("buldee-projects",JSON.stringify(pr));}catch(e){} fillProfile(); };
+    yes.onclick=()=>{ pr.splice(i,1); try{localStorage.setItem("buldee-projects",JSON.stringify(pr));}catch(e){} syncProjects(); fillProfile(); };
     no.onclick=()=>fillProfile(); no.focus(); });
 }
 function openProfile(){ $("#pvDone").textContent=""; if(!user){ $("#regModal").hidden=false; return; } view="profile"; fillProfile(); render(); try{ if(location.hash!=="#profile") history.replaceState(null,"","#profile"); }catch(e){} window.scrollTo(0,0); }
@@ -1044,13 +1093,13 @@ document.querySelectorAll("#toolRow button").forEach(b=>b.onclick=()=>{ preTool=
 $("#ltProfile").onclick=openProfile; $("#meLand").onclick=$("#meWork").onclick=openProfile; $("#meProf").onclick=()=>window.scrollTo(0,0); $("#whoProfile").onclick=openProfile;
 $("#pvHome").onclick=closeProfile;
 $("#pvUpload").onclick=()=>{ if(!regDone()){ setEdit(true); $("#pvRegNote").scrollIntoView({block:"center"}); return; } closeProfile(); if(!files.length) $("#picker").click(); };
-$("#pvOut").onclick=()=>{ user=null; try{localStorage.removeItem("buldee-user");}catch(e){} showUser(); files=[]; $("#log").innerHTML=""; closeProfile(); };
+$("#pvOut").onclick=()=>{ endSession(); user=null; try{localStorage.removeItem("buldee-user");}catch(e){} showUser(); files=[]; $("#log").innerHTML=""; closeProfile(); };
 $("#pvForm").addEventListener("submit",e=>{ e.preventDefault();
   const v=id=>$("#pv-"+id).value.trim();
   if(v("email") && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v("email"))){ $("#pvSaved").style.color="var(--warn)"; $("#pvSaved").textContent="Enter a valid email."; return; }
   Object.assign(user,{first:v("first"),last:v("last"),company:v("company"),phone:v("phone"),email:v("email"),role:$("#pv-role").value,industry:$("#pv-industry").value});
   user.name=[user.first,user.last].filter(Boolean).join(" ")||user.name;
-  try{localStorage.setItem("buldee-user",JSON.stringify(user));}catch(e){} saveAcct(user);
+  try{localStorage.setItem("buldee-user",JSON.stringify(user));}catch(e){} saveAcct(user); syncProfile();
   showUser(); fillProfile(); setEdit(false); $("#pvDone").textContent=regDone()?"Registration complete. You can upload your first project now.":"Profile saved."; window.scrollTo(0,0); });
 $("#pvCancel").onclick=()=>{ fillProfile(); if(regDone()) setEdit(false); };
 $("#pvTplEdit").onclick=()=>openLogo();
@@ -1363,7 +1412,7 @@ async function liveFetch(url,opts){
   }
   return fetch(url,Object.assign({},opts,{headers:Object.assign({},(opts&&opts.headers)||{},codeHeader())}));
 }
-function saveProjects(fn){ let pr=[]; try{ pr=JSON.parse(localStorage.getItem("buldee-projects")||"[]"); }catch(e){} fn(pr); try{ localStorage.setItem("buldee-projects",JSON.stringify(pr.slice(0,50))); }catch(e){} return pr; }
+function saveProjects(fn){ let pr=[]; try{ pr=JSON.parse(localStorage.getItem("buldee-projects")||"[]"); }catch(e){} fn(pr); try{ localStorage.setItem("buldee-projects",JSON.stringify(pr.slice(0,50))); }catch(e){} syncProjects(); return pr; }
 function updateRun(runId,patch){ saveProjects(pr=>{ const x=pr.find(p=>p.runId===runId); if(x) Object.assign(x,patch); }); if(view==="profile") fillProfile(); }
 
 async function runLive(job,tool,markup){
@@ -1493,7 +1542,7 @@ async function liveDownload(rec,btn){
 }
 
 drawRgSheet();
-checkConfirmLink();
+checkConfirmLink(); loadAccount();
 hashRoute();
 </script>
 

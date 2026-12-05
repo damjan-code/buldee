@@ -3,6 +3,7 @@
 import { json } from "../lib/anthropic.js";
 import { readToken } from "../lib/confirm.js";
 import { sendWelcome } from "../lib/welcome.js";
+import { dbUrl, makeSession, markVerified, normEmail } from "../lib/accounts.js";
 
 // One welcome per confirmation link per instance (no database), so reloading the link doesn't resend it.
 const welcomed = new Set<string>();
@@ -16,5 +17,10 @@ export async function GET(req: Request): Promise<Response> {
     welcomed.add(t);
     welcome = await sendWelcome(r.email, r.first).catch(() => false);
   }
-  return json({ ok: true, email: r.email, welcome });
+  // With the accounts database on, the link confirms the account and signs the person in.
+  let token: string | undefined;
+  if (dbUrl()) {
+    try { const e = normEmail(r.email); await markVerified(e); token = makeSession(e); } catch { /* page falls back to the browser copy */ }
+  }
+  return json({ ok: true, email: r.email, welcome, ...(token ? { token } : {}) });
 }

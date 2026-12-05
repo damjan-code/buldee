@@ -29,6 +29,7 @@ Commit the `claude-lock.json` it writes. Then copy the agent and environment IDs
 | `BULDEE_ENVIRONMENT_ID` | `env_...` from `claude-lock.json` |
 | `BULDEE_ACCESS_CODE` | any code; the page asks for it before a paid run (until real sign-in exists) |
 | `BULDEE_RUN_BUDGET_CENTS` | optional, per-run spend cap in cents (e.g. `5000` = $50). Not set = no cap. |
+| `DATABASE_URL` | added automatically when you connect a Neon Postgres database (Vercel > Storage > Create Database > Neon). Turns on accounts: login, profile, company template, projects and saved card are kept per person on the server. Without it the site keeps them in the browser only. Optional `BULDEE_SESSION_SECRET` signs the 30-day login. |
 | `BLOB_READ_WRITE_TOKEN` | added automatically when you connect a Vercel Blob store |
 
 To change the skill or the agent, edit the files and run `ant apply` again.
