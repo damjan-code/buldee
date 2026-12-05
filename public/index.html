@@ -128,7 +128,7 @@ select.kind{font:inherit;font-size:12px;border:1px solid var(--line);border-radi
 .emailrow input{font:inherit;font-size:14px;flex:1 1 200px;min-width:0;border:1px solid var(--line);border-radius:6px;padding:8px 10px;background:var(--surface);color:var(--ink)}
 .fine{font-size:12px;color:var(--muted);margin:12px 0 0}
 .landing{position:relative}
-.mebtn{width:40px;height:40px;padding:0;border-radius:50%;display:inline-grid;place-items:center;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer;flex:none}
+.mebtn{width:48px;height:48px;padding:0;border-radius:50%;display:inline-grid;place-items:center;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer;flex:none}
 .mebtn:hover{border-color:var(--navy);color:var(--navy)}
 .mebtn[aria-current]{border-color:var(--navy);color:var(--navy)}
 .mebtn.melanding{position:absolute;top:0;right:0;z-index:2}
@@ -203,6 +203,16 @@ table.proj td:nth-child(2){white-space:nowrap}
 .toolrow button:hover{background:var(--navy);color:var(--navy-ink);border-color:var(--navy)}
 .rg-lh{border-top:1px solid var(--line);padding-top:14px;margin-top:4px}
 .rg-lh h3{font-family:var(--display);font-size:15px;margin:0 0 2px}
+.rg-pay #rgCard{min-height:0}
+.rg-pay .cardok{color:var(--ok);font-weight:600}
+.hellorow{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.balchip{font-size:13px;color:var(--muted);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:3px 10px;white-space:nowrap}
+.balchip b{color:var(--ink)}
+.prepay{border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin:0 0 14px}
+.prepay p{margin:0 0 4px}
+.prepay-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.rg-pay .cardh{font-family:var(--display);font-size:14px;margin:0 0 6px}
+.rg-pay .payfree{margin:2px 0 6px;color:var(--ok);font-weight:600}
 .rg-lh-grid{display:grid;grid-template-columns:minmax(0,1fr) 230px;gap:16px;align-items:start}
 .rg-sheet .lh{grid-template-columns:auto minmax(0,1fr)}
 .rg-sheet .slogan{min-width:0;justify-self:stretch}
@@ -320,7 +330,7 @@ table.proj td:nth-child(2){white-space:nowrap}
 
 <div class="wrap">
   <main class="landing" id="landing">
-    <button class="mebtn melanding" id="meLand" type="button" aria-label="My profile" title="My profile" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></button>
+    <button class="mebtn melanding" id="meLand" type="button" aria-label="My profile" title="My profile" hidden><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></button>
     <div class="authrow" id="authRow"><button id="signInBtn" type="button">Login</button><button id="regBtn" type="button">Register</button></div>
     <div class="authmark" id="authMark" hidden><span class="wordmark small">Buld<i>ee</i></span></div>
     <h1 class="wordmark" id="bigMark">Buld<i>ee</i></h1>
@@ -348,7 +358,7 @@ table.proj td:nth-child(2){white-space:nowrap}
   <div id="work" hidden>
   <header class="top">
     <div class="brand"><div><button class="mini" id="home" aria-label="Back to start">Buld<i>ee</i></button><p>Daskal LLC</p></div><img class="logo" id="logoImg" alt="Company logo" hidden><button class="addlogo" id="addLogo">Set up company template</button></div>
-    <span class="who"><span id="whoTxt"></span><button class="linkish" id="whoProfile" hidden>My profile</button><button class="linkish" id="signOut" hidden>Sign out</button><span class="proto" id="demoBadge">Free · 3 free take offs left</span><button class="mebtn" id="meWork" type="button" aria-label="My profile" title="My profile" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></button></span>
+    <span class="who"><span id="whoTxt"></span><button class="linkish" id="whoProfile" hidden>My profile</button><button class="linkish" id="signOut" hidden>Sign out</button><span class="proto" id="demoBadge">Free · 3 free take offs left</span><button class="mebtn" id="meWork" type="button" aria-label="My profile" title="My profile" hidden><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></button></span>
   </header>
 
   <div class="job">
@@ -393,9 +403,9 @@ table.proj td:nth-child(2){white-space:nowrap}
   <div id="profileView" hidden>
     <header class="top">
       <div class="brand"><div><button class="mini" id="pvHome" aria-label="Back to start">Buld<i>ee</i></button><p>Your profile</p></div></div>
-      <span class="who"><button class="primary" id="pvUpload">Upload a job</button><button id="pvOut">Sign out</button><button class="mebtn" id="meProf" type="button" aria-label="My profile (you are here)" aria-current="page" title="My profile" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></button></span>
+      <span class="who"><button class="primary" id="pvUpload">Upload a job</button><button id="pvOut">Sign out</button><button class="mebtn" id="meProf" type="button" aria-label="My profile (you are here)" aria-current="page" title="My profile" hidden><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></button></span>
     </header>
-    <div class="pv-hello"><h2 id="pvHello">Welcome</h2><p class="sub" id="pvVia"></p></div>
+    <div class="pv-hello"><div class="hellorow"><h2 id="pvHello">Welcome</h2><a class="balchip" id="pvBalTop" href="#rgPay" hidden>Balance <b>$0.00</b></a></div><p class="sub" id="pvVia"></p></div>
     <div class="pv-grid">
       <section class="panel" aria-labelledby="pvAccH">
         <h2 id="pvAccH">Profile</h2>
@@ -449,6 +459,19 @@ table.proj td:nth-child(2){white-space:nowrap}
         <p class="sub">Each job and its Excel file, built on the Buldee Estimate Template.</p>
         <div id="pvProjects"></div>
       </section>
+      <section class="panel pv-wide rg-pay" id="rgPay" aria-labelledby="pvPayH" hidden>
+        <h2 id="pvPayH">Payment</h2>
+        <p class="payfree" id="rgPayFree" hidden>Payment Not Required for free trials</p>
+        <p class="sub" id="rgPayTxt" style="margin:0 0 10px"></p>
+        <div class="prepay" id="pvPrepay">
+          <p><b>Prepaid balance:</b> <span id="pvBal">$0.00</span></p>
+          <p class="sub" style="margin:0 0 8px">Add funds ahead of time if you prefer. Runs are paid from your balance first, then from your card.</p>
+          <div class="prepay-row"><select id="pvTopAmt" aria-label="Amount to add"><option value="2500">$25</option><option value="5000" selected>$50</option><option value="10000">$100</option><option value="25000">$250</option><option value="50000">$500</option><option value="100000">$1,000</option></select><button type="button" class="primary" id="pvTopBtn">Add funds</button><span class="sub" id="pvTopMsg" role="status"></span></div>
+        </div>
+        <h3 class="cardh">Card</h3>
+        <div id="rgCard"></div>
+        <p class="sub" id="rgCardMsg" style="margin:8px 0 0"></p>
+      </section>
     </div>
   </div>
 </div>
@@ -483,7 +506,7 @@ table.proj td:nth-child(2){white-space:nowrap}
   <div class="dialog" style="max-width:640px">
     <button class="xbtn" id="regX" type="button" aria-label="Close">&times;</button>
     <h2><span id="regH">Register for Buldee</span> <span class="orreg">or <button class="loglink" id="toLogin" type="button">Log in</button></span></h2>
-    <p>Create your free account. New users get three take offs for free. Your company details become the letterhead on everything Buldee makes for you.</p>
+    <p>Create your free account. New users get three take offs for free. After you log in, set up your company letterhead and payment in My profile.</p>
     <div class="lt-btns ssologos">
       <button data-p="Google" aria-label="Sign in with Google"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg></button>
       <button data-p="Apple" aria-label="Sign in with Apple"><svg viewBox="0 0 384 512" aria-hidden="true"><path fill="currentColor" d="M318.7 268.7c-.2-36.7 16.4-64.4 50-84.8-18.8-26.9-47.2-41.7-84.7-44.6-35.5-2.8-74.3 20.7-88.5 20.7-15 0-49.4-19.7-76.4-19.7C63.3 141.2 4 184.8 4 273.5q0 39.3 14.4 81.2c12.8 36.7 59 126.7 107.2 125.2 25.2-.6 43-17.9 75.8-17.9 31.8 0 48.3 17.9 76.4 17.9 48.6-.7 90.4-82.5 102.6-119.3-65.2-30.7-61.7-90-61.7-91.9zm-56.6-164.2c27.3-32.4 24.8-61.9 24-72.5-24.1 1.4-52 16.4-67.9 34.9-17.5 19.8-27.8 44.3-25.6 71.9 26.1 2 49.9-11.4 69.5-34.3z"/></svg></button>
@@ -499,7 +522,7 @@ table.proj td:nth-child(2){white-space:nowrap}
       <label>Your phone<input id="rg-phone" type="tel" autocomplete="tel"></label>
       <label class="full">Work email<input id="rg-email" type="email" autocomplete="email" required></label>
       <label class="full">Password<input id="rg-pass" type="password" autocomplete="new-password" minlength="8" required placeholder="At least 8 characters"></label>
-      <div class="full rg-lh">
+      <div class="full rg-lh" hidden>
         <h3>Company letterhead</h3>
         <p class="sub" style="margin:0 0 10px">Buldee builds your letterhead from these and puts it on your takeoffs, estimates, schedules and logs.</p>
         <div class="rg-lh-grid">
@@ -622,6 +645,8 @@ let files = []; let view = null;
 const $ = s => document.querySelector(s);
 const fmt = b => b>=1e6 ? (b/1e6).toFixed(1)+" MB" : Math.max(1,Math.round(b/1e3))+" KB";
 
+/* Pay per run: set when the site charges cards ({markupPercent}); null when billing is off. */
+let BILLING=null;
 const FREE_TAKEOFFS=3; let freeUsed=0, demoUsed=false, isSample=false;
 try{ freeUsed=parseInt(localStorage.getItem("buldee-free-used")||"",10)||(localStorage.getItem("buldee-demo-used")==="1"?1:0); }catch(e){}
 demoUsed=freeUsed>=FREE_TAKEOFFS;
@@ -651,7 +676,12 @@ function setSess(t){ sess=t||""; try{ if(sess) localStorage.setItem("buldee-sess
 function applyAccount(a){ if(!a) return null;
   if(a.company){ profile=a.company; try{localStorage.setItem("conny-profile",JSON.stringify(profile));}catch(e){} showLogo(); }
   if(Array.isArray(a.projects)) try{ projSent=JSON.stringify(a.projects); localStorage.setItem("buldee-projects",projSent); }catch(e){}
-  const p=Object.assign({},a.profile||{},{email:a.email}); delete p.via; return p; }
+  const p=Object.assign({},a.profile||{},{email:a.email}); delete p.via;
+  if(p.billing&&p.billing.token) try{ localStorage.setItem("buldee-billing",p.billing.token); localStorage.setItem("buldee-card",JSON.stringify(p.billing.card||null)); }catch(e){}
+  return p; }
+/* The saved Stripe card (billing token) goes with the account, so it comes back on another device. */
+function keepBilling(){ if(!sess||!user) return; let t="",c=null; try{ t=localStorage.getItem("buldee-billing")||""; c=JSON.parse(localStorage.getItem("buldee-card")||"null"); }catch(e){}
+  if(!t||(user.billing&&user.billing.token===t)) return; user.billing={token:t,card:c}; try{localStorage.setItem("buldee-user",JSON.stringify(user));}catch(e){} syncProfile(); }
 function useAccount(token,a){ if(token) setSess(token); const p=applyAccount(a); if(!p) return;
   signIn("email",[p.first,p.last].filter(Boolean).join(" ")||p.name||p.email,p); }
 function profileForServer(){ const p=Object.assign({},user||{}); delete p.via; delete p.verified; return p; }
@@ -660,14 +690,14 @@ function syncCompany(){ if(sess) acctApi("PUT",{company:profile||null}); }
 let projSent="", projTimer=0;
 function syncProjects(){ if(!sess) return; clearTimeout(projTimer); projTimer=setTimeout(()=>{ let j="[]"; try{ j=localStorage.getItem("buldee-projects")||"[]"; }catch(e){}
   if(j===projSent) return; projSent=j; let pr=[]; try{ pr=JSON.parse(j); }catch(e){} acctApi("PUT",{projects:pr}); },800); }
-function endSession(){ if(!sess) return; setSess(""); profile=null; try{ ["conny-profile","buldee-projects"].forEach(k=>localStorage.removeItem(k)); }catch(e){} showLogo(); }
+function endSession(){ if(!sess) return; setSess(""); profile=null; try{ ["conny-profile","buldee-projects","buldee-billing","buldee-card","buldee-card-at"].forEach(k=>localStorage.removeItem(k)); }catch(e){} showLogo(); }
 async function loadAccount(){ if(!sess) return; const x=await acctApi("GET");
   if(x.d.ok&&x.d.account){ const p=applyAccount(x.d.account); user=Object.assign({},user||{},p,{via:"email"}); user.name=[user.first,user.last].filter(Boolean).join(" ")||user.name||user.email;
     try{localStorage.setItem("buldee-user",JSON.stringify(user));}catch(e){} saveAcct(user); showUser(); if(view==="profile") fillProfile(); }
   else if(x.status===401){ setSess(""); user=null; try{localStorage.removeItem("buldee-user");}catch(e){} showUser(); if(view==="profile") closeProfile(); } }
 function signIn(via,name,details){ const d=details||{}, known=findAcct(d.email); user=Object.assign({}, known||{}, {via}, name?{name}:{}, d, known&&known.email?{email:known.email}:{}); saveAcct(user); $("#regModal").hidden=true; try{localStorage.setItem("buldee-user",JSON.stringify(user));}catch(e){} $("#signModal").hidden=true; showUser(); if(pending){ const p=pending; pending=null; addFiles(p,false); } else openProfile(); }
-function updateBadge(){ $("#demoBadge").textContent = isSample ? "Sample project · free" : demoUsed ? "Free take offs used" : "Free · "+leftTxt(); }
-function addFiles(list, sample){ if(view==="profile"){ view=null; try{ if(location.hash) history.replaceState(null,"",location.pathname+location.search); }catch(e){} } if(!files.length){ if(!sample && !user){ pending=list; $("#signH").textContent="Sign in to start your free take off"; $("#signModal").hidden=false; return; } if(!sample && demoUsed){ wireGate($("#gateBox2")); $("#gateModal").hidden=false; return; } isSample=!!sample; if(!sample&&list.length){ const n=String(list[0][0]||"").replace(/\.[a-z0-9]{2,5}$/i,"").split(/\s[-–]\s/)[0].replace(/[_]+/g," ").trim(); $("#jobName").value=n||"New job"; } }
+function updateBadge(){ $("#demoBadge").textContent = isSample ? "Sample project · free" : !demoUsed ? "Free · "+leftTxt() : BILLING ? "Pay per run" : "Free take offs used"; }
+function addFiles(list, sample){ if(view==="profile"){ view=null; try{ if(location.hash) history.replaceState(null,"",location.pathname+location.search); }catch(e){} } if(!files.length){ if(!sample && !user){ pending=list; $("#signH").textContent="Sign in to start your free take off"; $("#signModal").hidden=false; return; } if(!sample && demoUsed && !BILLING){ wireGate($("#gateBox2")); $("#gateModal").hidden=false; return; } isSample=!!sample; if(!sample&&list.length){ const n=String(list[0][0]||"").replace(/\.[a-z0-9]{2,5}$/i,"").split(/\s[-–]\s/)[0].replace(/[_]+/g," ").trim(); $("#jobName").value=n||"New job"; } }
   const first=!files.length; const notes=[];
   const big=list.filter(([n,sz])=>sz>MAX_BYTES); if(big.length) notes.push(`${big.map(b=>b[0]).join(", ")} ${big.length>1?"are":"is"} over 500 MB and ${big.length>1?"were":"was"} not added.`);
   let ok=list.filter(([n,sz])=>sz<=MAX_BYTES); const room=MAX_FILES-files.length;
@@ -847,10 +877,8 @@ $("#regForm").addEventListener("submit",e=>{ e.preventDefault();
   if(!v("rg-first")) miss.push("first name"); if(!v("rg-last")) miss.push("last name"); if(!v("rg-company")) miss.push("company");
   if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v("rg-email"))) miss.push("a valid work email");
   if($("#rg-pass").value.length<8) miss.push("a password of at least 8 characters");
-  if(!v("rg-addr")) miss.push("company address"); if(!v("rg-ctel")) miss.push("company phone");
   if(!$("#rg-terms").checked) miss.push("agreement to the Terms");
   if(miss.length){ $("#regErr").textContent="Please add "+miss.join(", ")+"."; return; }
-  profile=Object.assign({color:"#5b9bd5"},profile||{},rgDraft()); try{localStorage.setItem("conny-profile",JSON.stringify(profile));}catch(e){} showLogo();
   const name=v("rg-first")+" "+v("rg-last"), det={first:v("rg-first"),last:v("rg-last"),company:v("rg-company"),role:$("#rg-role").value,phone:v("rg-phone"),email:v("rg-email")};
   registerAccount(name,det); });
 async function registerAccount(name,det){
@@ -864,6 +892,72 @@ async function registerAccount(name,det){
   if(x.d.token){ useAccount(x.d.token,x.d.account); return; }
   sendConfirmEmail(name,det);
 }
+/* My profile: payment form (shown after login). Shown when billing is on. The card is saved with Stripe (nothing charged)
+   and used for runs after the free take offs. Stripe's own form is shown inside the page; if that can't
+   load, a button opens the same Stripe form in a new tab. */
+let rgPayMounted=false;
+function savedCard(){ try{ return JSON.parse(localStorage.getItem("buldee-card")||"null"); }catch(e){ return null; } }
+function cardLabel(c){ return c?`${String(c.brand||"Card").toUpperCase()}${c.last4?" ending "+c.last4:""}`:"Your card"; }
+function rgCardDone(card,quiet){ keepBilling();
+  $("#rgCard").innerHTML=""; const m=$("#rgCardMsg"); m.innerHTML=""; const b=document.createElement("span"); b.className="cardok"; b.textContent="✓ "+cardLabel(card)+(quiet?" is saved for runs your balance doesn't cover.":" saved. Nothing was charged."); m.appendChild(b);
+}
+async function showBalance(){
+  let d=null; try{ d=await fetch("/api/billing",{cache:"no-store",headers:codeHeader()}).then(r=>r.ok?r.json():null); }catch(e){}
+  if(d&&d.on){ $("#pvBal").textContent=money(d.balanceCents||0); $("#pvBalTop").hidden=false; $("#pvBalTop b").textContent=money(d.balanceCents||0); }
+  return d;
+}
+async function addFunds(){
+  const btn=$("#pvTopBtn"), m=$("#pvTopMsg"), cents=+$("#pvTopAmt").value;
+  const before=(()=>{ try{ return localStorage.getItem("buldee-card-at")||""; }catch(e){ return ""; } })();
+  const w=window.open("","_blank"); btn.disabled=true; m.textContent="Opening Stripe…";
+  let r=null; try{ r=await fetch("/api/billing",{method:"POST",headers:Object.assign({"content-type":"application/json"},codeHeader()),body:JSON.stringify({topup:cents,email:(user&&user.email)||"",name:(user&&user.name)||""})}).then(x=>x.ok?x.json():null); }catch(e){}
+  btn.disabled=false;
+  if(!r||!r.url){ if(w) w.close(); m.textContent="Couldn't open the payment page. Try again."; return; }
+  if(w) w.location=r.url; else location.href=r.url;
+  m.textContent="Finish the payment in the Stripe tab. Your balance updates here when it's done.";
+  const t=setInterval(async()=>{ let at=""; try{ at=localStorage.getItem("buldee-card-at")||""; }catch(e){} if(at!==before){ clearInterval(t); const d=await showBalance(); m.textContent=`Added. Your balance is ${money(d&&d.balanceCents)}.`; if(d&&d.card) rgCardDone(d.card,true); } },1500);
+}
+async function setupRegPay(){
+  if(!BILLING) return;
+  $("#pvTopBtn").onclick=addFunds;
+  $("#pvBalTop").onclick=e=>{ e.preventDefault(); $("#rgPay").scrollIntoView({behavior:"smooth",block:"start"}); }; showBalance();
+  $("#rgPay").hidden=false;
+  $("#rgPayFree").hidden=!(freeLeft()>0);
+  $("#rgPayTxt").textContent=`Add the card Buldee charges after your ${FREE_TAKEOFFS} free take offs: each run's AI cost plus ${BILLING.markupPercent}%, charged when the run finishes. Nothing is charged now.`;
+  const have=savedCard(); let tok=""; try{ tok=localStorage.getItem("buldee-billing")||""; }catch(e){}
+  if(have&&tok){ rgCardDone(have); return; }
+  if(rgPayMounted) return; rgPayMounted=true;
+  const m=$("#rgCardMsg"); m.textContent="Loading the secure card form…";
+  const v=id=>({"rg-email":(user&&user.email)||"","rg-first":(user&&user.first)||"","rg-last":(user&&user.last)||""})[id]||"";
+  let d=null; try{ d=await fetch("/api/billing",{method:"POST",headers:Object.assign({"content-type":"application/json"},codeHeader()),body:JSON.stringify({embedded:true,email:v("rg-email"),name:[v("rg-first"),v("rg-last")].filter(Boolean).join(" ")})}).then(r=>r.ok?r.json():null); }catch(e){}
+  const finish=async cs=>{
+    let x=null; try{ x=await fetch("/api/billing?cs="+encodeURIComponent(cs),{cache:"no-store"}).then(r=>r.ok?r.json():null); }catch(e){}
+    if(!x||!x.token){ m.textContent="The card couldn't be saved. Try again."; rgPayMounted=false; return; }
+    try{ localStorage.setItem("buldee-billing",x.token); localStorage.setItem("buldee-card",JSON.stringify(x.card||null)); localStorage.setItem("buldee-card-at",String(Date.now())); }catch(e){}
+    rgCardDone(x.card);
+  };
+  try{
+    if(!d||!d.clientSecret||!d.publishableKey) throw new Error("no embedded form");
+    if(!window.Stripe) await new Promise((ok,bad)=>{ const sc=document.createElement("script"); sc.src="https://js.stripe.com/v3/"; sc.onload=ok; sc.onerror=bad; document.head.appendChild(sc); });
+    const stripe=window.Stripe(d.publishableKey), cs=d.clientSecret.split("_secret_")[0];
+    const opts={fetchClientSecret:()=>Promise.resolve(d.clientSecret),onComplete:()=>finish(cs)};
+    const ec=await (stripe.initEmbeddedCheckout?stripe.initEmbeddedCheckout(opts):stripe.createEmbeddedCheckoutPage(opts));
+    m.textContent=""; ec.mount("#rgCard");
+  }catch(e){
+    // Fallback: the Stripe card page in a new tab (needs no publishable key).
+    m.innerHTML=""; const b=document.createElement("button"); b.type="button"; b.textContent="Add a card"; m.appendChild(b);
+    const before=(()=>{ try{ return localStorage.getItem("buldee-card-at")||""; }catch(e){ return ""; } })();
+    b.onclick=async()=>{
+      const w=window.open("","_blank"); b.disabled=true;
+      let r=null; try{ r=await fetch("/api/billing",{method:"POST",headers:Object.assign({"content-type":"application/json"},codeHeader()),body:JSON.stringify({email:v("rg-email"),name:[v("rg-first"),v("rg-last")].filter(Boolean).join(" ")})}).then(x=>x.ok?x.json():null); }catch(e){}
+      if(!r||!r.url){ if(w) w.close(); b.disabled=false; return; }
+      if(w) w.location=r.url; else location.href=r.url;
+      const t=setInterval(()=>{ let at=""; try{ at=localStorage.getItem("buldee-card-at")||""; }catch(e){} if(at!==before){ clearInterval(t); rgCardDone(savedCard()); } },1500);
+    };
+  }
+}
+
+
 /* Registration confirmation: on the real site the login only works after the person clicks the link in the email.
    /api/register sends it (Resend); /api/verify checks the link. Where email isn't set up, registration signs in as before. */
 function getPend(){ try{ return JSON.parse(localStorage.getItem("buldee-pending")||"null"); }catch(e){ return null; } }
@@ -974,16 +1068,19 @@ function fillProfile(){
   $("#pvSaved").textContent="";
   const rd=regDone(); $("#pvUpPanel").hidden=!rd; $("#pvRegNote").hidden=rd; document.querySelector(".pv-grid").classList.toggle("solo",!rd);
   $("#pvCard").innerHTML=cardHTML(); $("#pvEdit").onclick=()=>setEdit(true); setEdit(!rd);
-  $("#pvPlanPill").className="pill "+(demoUsed?"next":"rec"); $("#pvPlanPill").textContent=demoUsed?"Free take offs used":leftTxt();
-  $("#pvPlanTxt").textContent=demoUsed?"You have used your 3 free take offs.":leftTxt();
+  { const n=freeLeft(), paid=BILLING?`After that, each run is charged to your card when it finishes: its AI cost plus ${BILLING.markupPercent}%.`:"";
+    $("#pvPlanPill").className="pill "+(n||BILLING?"rec":"next"); $("#pvPlanPill").textContent=n?`${n} free take off${n>1?"s":""} left`:BILLING?"Pay per run":"Free take offs used";
+    $("#pvPlanTxt").textContent=n?`You have ${n} of ${FREE_TAKEOFFS} free take offs left. ${paid}`.trim():BILLING?`Each run is charged to your card when it finishes: its AI cost plus ${BILLING.markupPercent}%.`:"You have used your free take offs."; }
   $("#pvSheet").innerHTML=sheetHTML(profile||{});
+  liveReady().then(setupRegPay);
   $("#pvTplTxt").textContent = profile ? `Saved for ${profile.name||"your company"}.` : "Not set up yet. Add your logo and contact details so they go on your outputs.";
   $("#pvTplEdit").textContent = profile ? "Edit company template" : "Set up company template";
   let pr=[]; try{ pr=JSON.parse(localStorage.getItem("buldee-projects")||"[]"); }catch(e){}
-  $("#pvProjects").innerHTML = pr.length ? `<div class="tw"><table class="proj"><thead><tr><th>Job name</th><th>Excel file</th></tr></thead><tbody>${pr.map((x,i)=>`<tr><td>${esc(x.job)}${x.sample?' <span class="pill off">Sample</span>':""}<div class="sub" style="margin:2px 0 0">${esc(x.date)} · ${(x.tools||[]).map(esc).join(", ")}</div></td><td><div class="xrow"><span class="mono">${esc((x.outs||[])[0]||"")}</span>${x.live&&x.status!=="done"?`<span class="pill ${x.status==="failed"?"off":"next"}">${x.status==="failed"?"Failed":"Running"}</span>`:`<button class="primary dlp" data-i="${i}" type="button">Download</button>`}<button class="xdel pdel" data-i="${i}" type="button" aria-label="Delete ${esc(x.job)}" title="Delete project">&times;</button></div></td></tr>`).join("")}</tbody></table></div>`
+  $("#pvProjects").innerHTML = pr.length ? `<div class="tw"><table class="proj"><thead><tr><th>Job name</th><th>Excel file</th></tr></thead><tbody>${pr.map((x,i)=>`<tr><td>${esc(x.job)}${x.sample?' <span class="pill off">Sample</span>':""}<div class="sub" style="margin:2px 0 0">${esc(x.date)} · ${(x.tools||[]).map(esc).join(", ")}${x.bill&&x.bill.state==="paid"?` · Charged ${money(x.bill.chargeCents)}`:""}</div></td><td><div class="xrow"><span class="mono">${esc((x.outs||[])[0]||"")}</span>${x.live&&x.status==="payment_failed"?`<span class="pill off">Payment needed</span><button class="primary ppay" data-i="${i}" type="button">Pay</button>`:x.live&&x.status!=="done"?`<span class="pill ${x.status==="failed"?"off":"next"}">${x.status==="failed"?"Failed":"Running"}</span>`:`<button class="primary dlp" data-i="${i}" type="button">Download</button>`}<button class="xdel pdel" data-i="${i}" type="button" aria-label="Delete ${esc(x.job)}" title="Delete project">&times;</button></div></td></tr>`).join("")}</tbody></table></div>`
     : '<p class="empty">No projects yet. Upload a job and it will show up here with its Excel file.</p>';
   $("#pvProjects").querySelectorAll(".dlp").forEach(b=>b.onclick=e=>downloadProject(pr[+b.dataset.i],e.target));
-  pr.filter(x=>x.live&&x.runId&&x.status!=="done"&&x.status!=="failed").forEach(x=>pollRun(x.runId));
+  pr.filter(x=>x.live&&x.runId&&x.status!=="done"&&x.status!=="failed"&&x.status!=="payment_failed").forEach(x=>pollRun(x.runId));
+  $("#pvProjects").querySelectorAll(".ppay").forEach(b=>b.onclick=()=>{ const x=pr[+b.dataset.i]; closeProfile(); retryPay(x.runId,`Your card wasn't charged for ${x.job} (${money(x.bill&&x.bill.chargeCents)}): ${String((x.bill&&x.bill.message)||"it was declined").replace(/\.+$/,"")}.`); });
   $("#pvProjects").querySelectorAll(".pdel").forEach(b=>b.onclick=()=>{ const box=b.parentElement; const i=+b.dataset.i;
     box.innerHTML='<div class="delask"><span>Delete this project and its Excel file?</span><button type="button" class="danger">Delete</button><button type="button">Cancel</button></div>';
     const [yes,no]=box.querySelectorAll("button");
@@ -1248,7 +1345,8 @@ function downloadProject(rec,btn){ if(rec&&rec.live) return liveDownload(rec,btn
 const FILEMAP=new Map();
 function keepFiles(list){ list.forEach(f=>{ if(f&&f.name&&typeof f.size==="number") FILEMAP.set(f.name,f); }); return list; }
 let liveP=null;
-function liveReady(){ if(!liveP) liveP=fetch("/api/runs",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(d=>({takeoff:!!(d&&d.ready),estimate:!!(d&&d.estimate)})).catch(()=>({takeoff:false,estimate:false})); return liveP; }
+function liveReady(){ if(!liveP) liveP=fetch("/api/runs",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(d=>{ BILLING=(d&&d.billing)||null; updateBadge(); if(view==="profile") fillProfile(); return {takeoff:!!(d&&d.ready),estimate:!!(d&&d.estimate)}; }).catch(()=>({takeoff:false,estimate:false})); return liveP; }
+liveReady();
 /* Paid runs need the access code. Check it on the server first, and ask for it in a box on the page if it's missing or wrong. */
 async function ensureCode(){
   let bad=false;
@@ -1272,7 +1370,38 @@ function askCode(bad){
     box.querySelector("button[type=button]").onclick=()=>{ box.remove(); res(null); };
   });
 }
-function codeHeader(){ let c=""; try{ c=localStorage.getItem("buldee-code")||""; }catch(e){} return c?{"x-buldee-code":c}:{}; }
+function codeHeader(){ let c="",b=""; try{ c=localStorage.getItem("buldee-code")||""; b=localStorage.getItem("buldee-billing")||""; }catch(e){} const h={}; if(c) h["x-buldee-code"]=c; if(b) h["x-buldee-billing"]=b; return h; }
+/* Pay per run: make sure a card is saved before a paid run starts. The card is charged after the run finishes. */
+async function ensureCard(){
+  let d=null; try{ d=await fetch("/api/billing",{cache:"no-store",headers:codeHeader()}).then(r=>r.ok?r.json():null); }catch(e){}
+  if(!d || !d.on || d.card || d.balanceCents>0) return true;
+  return askCard(d.markupPercent);
+}
+const money=c=>"$"+((c||0)/100).toFixed(2);
+function askCard(pct,why){
+  return new Promise(res=>{
+    const log=$("#log"); log.innerHTML="";
+    const box=document.createElement("div"); box.className="job-run";
+    box.innerHTML=`<h4><span>${why?"Update your card":"Add a card"}</span></h4><p class="sub" style="margin:4px 0 10px"></p><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button class="primary" type="button">${why?"Use another card":"Add a card"}</button><button type="button">Cancel</button></div><p class="sub cardMsg" style="margin:8px 0 0"></p>`;
+    box.querySelector("p").textContent=(why?why+" ":"")+`${why?"":`You've used your ${FREE_TAKEOFFS} free take offs${freeLeft()?" (Estimate runs are always paid)":""}. `}Buldee is pay per run: when a job finishes, your card is charged that run's AI cost plus ${pct}%. You see the cost while it runs. Nothing is charged now.`;
+    log.appendChild(box); box.scrollIntoView({block:"center",behavior:"smooth"});
+    const [go,cancel]=box.querySelectorAll("button"), cm=box.querySelector(".cardMsg");
+    // card-saved.html (opened by Stripe in the other tab) writes buldee-card-at when a card is saved.
+    const stamp=()=>{ try{ return localStorage.getItem("buldee-card-at")||""; }catch(e){ return ""; } };
+    const before=stamp(); let tick=null;
+    const finish=v=>{ clearInterval(tick); box.remove(); res(v); };
+    go.onclick=async()=>{
+      // Open the tab now (browsers block tabs opened after a wait), then send it to Stripe.
+      const w=window.open("","_blank"); go.disabled=true; cm.textContent="Opening Stripe…";
+      let r=null; try{ r=await fetch("/api/billing",{method:"POST",headers:Object.assign({"content-type":"application/json"},codeHeader()),body:JSON.stringify({email:(user&&user.email)||"",name:(user&&user.name)||""})}).then(x=>x.ok?x.json():null); }catch(e){}
+      if(!r||!r.url){ if(w) w.close(); go.disabled=false; cm.textContent="Couldn't open the card page. Try again."; return; }
+      if(w) w.location=r.url; else { cm.innerHTML=""; const a=document.createElement("a"); a.href=r.url; a.target="_blank"; a.rel="opener"; a.textContent="Open the Stripe card page"; cm.appendChild(a); }
+      if(w) cm.textContent="Save your card in the Stripe tab. This continues on its own once the card is saved.";
+      clearInterval(tick); tick=setInterval(()=>{ if(stamp()!==before) finish(true); },1500);
+    };
+    cancel.onclick=()=>finish(false);
+  });
+}
 async function liveFetch(url,opts){
   for(let i=0;i<2;i++){
     const r=await fetch(url,Object.assign({},opts,{headers:Object.assign({},(opts&&opts.headers)||{},codeHeader())}));
@@ -1289,6 +1418,8 @@ function updateRun(runId,patch){ saveProjects(pr=>{ const x=pr.find(p=>p.runId==
 async function runLive(job,tool,markup){
   tool=tool||"takeoff"; const est=tool==="estimate";
   if(!(await ensureCode())){ $("#log").innerHTML=""; return; }
+  const free=!est&&freeLeft()>0;
+  if(!free && !(await ensureCard())){ $("#log").innerHTML=""; return; }
   const log=$("#log"); log.innerHTML=""; $("#run").disabled=true;
   const s=SKILLS.find(k=>k.id===(est?"estimate":"daskal-takeoff"));
   const card=document.createElement("div"); card.className="job-run";
@@ -1325,23 +1456,61 @@ async function runLive(job,tool,markup){
   }catch(e){ console.error("Buldee upload failed",e); return fail("Upload failed: "+(e&&e.message||e)+". Press Run selected tools to try again."); }
   lis[0].className="done"; lis[1].className="active"; msg.textContent="Starting the run…";
   const company=profile?{name:profile.name,slogan:profile.slogan,addr:profile.addr,tel:profile.tel,fax:profile.fax,email:profile.email,web:profile.web,logo:(profile.logo&&profile.logo.length<1500000)?profile.logo:null}:null;
-  let r; try{ r=await liveFetch("/api/runs",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({job,files:blobs,company,tool,markup})}); }catch(e){ return fail("Couldn't reach Buldee. Check your connection."); }
-  if(!r.ok){ const d=await r.json().catch(()=>({})); return fail(d.error==="access_code"?"That access code didn't work.":"The run couldn't start ("+(d.error||r.status)+")."); }
+  let r; try{ r=await liveFetch("/api/runs",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({job,files:blobs,company,tool,markup,free})}); }catch(e){ return fail("Couldn't reach Buldee. Check your connection."); }
+  if(!r.ok){ const d=await r.json().catch(()=>({})); return fail(d.error==="access_code"?"That access code didn't work.":d.error==="card_required"?"Add a card first, then press Run selected tools again.":"The run couldn't start ("+(d.error||r.status)+")."); }
   const {runId}=await r.json();
   const rec={job:$("#jobName").value,date:new Date().toISOString().slice(0,10),sample:false,ids:[est?"estimate":"daskal-takeoff"],markup,tools:[s.name],outs:[xname],live:true,runId,status:"running"};
   saveProjects(pr=>pr.unshift(rec));
-  if(!demoUsed) useFree();
+  if(free) useFree();
   updateBadge();
   msg.innerHTML='Running. You can leave this page: the job is in <a href="#profile">My projects</a> and its Excel file appears there when it\'s done.';
   pollRun(runId,{onDone:x=>{
     lis[1].className="done"; lis[2].className="done"; pill.className="pill rec"; pill.textContent="Done";
-    msg.textContent="";
+    msg.textContent=free?`Free take off (${freeLeft()} left).`:billText(x&&x.bill);
     const xf=document.createElement("div"); xf.className="xfile";
     xf.innerHTML=`<div class="xicon">XLSX</div><div class="xbody"><b>${esc(xname)}</b><span>${est?"Priced estimate":"Takeoff"} on the Buldee Estimate Template</span></div><button class="primary dlx" type="button">Download</button>`;
     log.appendChild(xf); xf.querySelector(".dlx").onclick=e=>downloadProject(x,e.target);
     const saved=document.createElement("p"); saved.className="savednote"; saved.innerHTML='&#10003; Added to My projects with a Download button. <a href="#profile">Go to My projects</a>'; log.appendChild(saved);
     $("#run").disabled=false;
-  },onFail:reason=>fail(reason==="budget_reached"?"The run hit its spending cap before finishing.":"The run stopped before finishing ("+reason+").")});
+  },onFail:reason=>fail(reason==="budget_reached"?"The run hit its spending cap before finishing. You were not charged.":"The run stopped before finishing ("+reason+"). You were not charged."),
+    onPayFail:b=>{ payFail(runId,b,{pill,msg}); $("#run").disabled=false; }});
+}
+function billText(b){
+  if(!b||b.state==="none") return "";
+  if(b.state==="paid"){ const pct=BILLING?BILLING.markupPercent:30, fb=b.fromBalanceCents||0, base=`(AI cost ${money(b.costCents)} plus ${pct}%)`;
+    if(fb>=b.chargeCents) return `Paid ${money(b.chargeCents)} from your Buldee balance ${base}.`;
+    if(fb>0) return `Paid ${money(b.chargeCents)} ${base}: ${money(fb)} from your balance, ${money(b.chargeCents-fb)} charged to your card.`;
+    return `Charged ${money(b.chargeCents)} to your card ${base}.`; }
+  if(b.state==="waived") return `No charge: this run cost under $0.50.`;
+  return "";
+}
+/* The run finished but the card was declined: the Excel file is held until a card goes through. */
+function payFail(runId,b,ui){
+  const why=`Your card wasn't charged for this run (${money(b&&b.chargeCents)}): ${String((b&&b.message)||"it was declined").replace(/\.+$/,"")}.`;
+  if(ui&&ui.pill){ ui.pill.className="pill off"; ui.pill.textContent="Payment needed"; }
+  if(ui&&ui.msg){
+    ui.msg.innerHTML=""; ui.msg.append(why+" The Excel file is ready once it's paid. You can also add funds in My profile, then press Pay there. ");
+    const b2=document.createElement("button"); b2.type="button"; b2.className="primary"; b2.textContent="Use another card"; ui.msg.appendChild(b2);
+    b2.onclick=()=>retryPay(runId,why);
+  }
+}
+/* After a new card is saved, charge the finished run again and hand over its Excel file. */
+async function retryPay(runId,why){
+  // If they've added funds since, try the balance first; otherwise ask for another card.
+  let d=null; try{ d=await fetch("/api/billing",{cache:"no-store",headers:codeHeader()}).then(r=>r.ok?r.json():null); }catch(e){}
+  if(!(d&&d.balanceCents>0) && !(await askCard(BILLING?BILLING.markupPercent:30,why))) return;
+  updateRun(runId,{status:"running"});
+  const log=$("#log"); log.innerHTML="";
+  const card=document.createElement("div"); card.className="job-run";
+  card.innerHTML=`<h4><span>Payment</span><span class="pill next">Charging</span></h4><p class="sub" style="margin:4px 0 0">Charging your card…</p>`;
+  log.appendChild(card); card.scrollIntoView({block:"center",behavior:"smooth"});
+  const pill=card.querySelector(".pill"), msg=card.querySelector("p");
+  pollRun(runId,{
+    onDone:x=>{ pill.className="pill rec"; pill.textContent="Paid"; msg.textContent=billText(x&&x.bill)+" ";
+      const d=document.createElement("button"); d.type="button"; d.className="primary"; d.textContent="Download"; msg.appendChild(d); d.onclick=e=>downloadProject(x,e.target); },
+    onPayFail:b=>payFail(runId,b,{pill,msg}),
+    onFail:reason=>{ pill.className="pill off"; pill.textContent="Stopped"; msg.textContent="Couldn't finish ("+reason+")."; },
+  });
 }
 
 const POLLING=new Set();
@@ -1352,9 +1521,10 @@ async function pollRun(runId,cb){
     await sleep(15000);
     let d=null; try{ const r=await liveFetch("/api/run-status?id="+encodeURIComponent(runId)); d=r.ok?await r.json():null; }catch(e){}
     if(!d) continue;
-    if(d.status==="done"){ updateRun(runId,{status:"done",files:d.files,usage:d.usage}); POLLING.delete(runId); let x=null; saveProjects(pr=>{ x=pr.find(p=>p.runId===runId); }); if(cb&&cb.onDone) cb.onDone(x); return; }
+    if(d.status==="payment_failed"){ updateRun(runId,{status:"payment_failed",bill:d.bill,usage:d.usage}); POLLING.delete(runId); if(cb&&cb.onPayFail) cb.onPayFail(d.bill); return; }
+    if(d.status==="done"){ updateRun(runId,{status:"done",files:d.files,usage:d.usage,bill:d.bill}); POLLING.delete(runId); let x=null; saveProjects(pr=>{ x=pr.find(p=>p.runId===runId); }); if(cb&&cb.onDone) cb.onDone(x); return; }
     if(d.status==="failed"){ updateRun(runId,{status:"failed",reason:d.reason}); POLLING.delete(runId); if(cb&&cb.onFail) cb.onFail(d.reason); return; }
-    const m=document.getElementById("liveMsg"); const used=d.usage&&d.usage.costCents?` · $${(d.usage.costCents/100).toFixed(2)} used so far`:"";
+    const m=document.getElementById("liveMsg"); const used=d.usage&&d.usage.costCents?` · $${(d.usage.costCents/100).toFixed(2)} used so far`+(BILLING?` (charged when done, plus ${BILLING.markupPercent}%)`:""):"";
     if(cb&&m) m.innerHTML=`Running for ${Math.round((Date.now()-t0)/60000)} min${used}. You can leave this page: the job is in <a href="#profile">My projects</a>.`;
   }
 }
