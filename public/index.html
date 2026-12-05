@@ -1448,13 +1448,33 @@ const BT_W=[95.7,106.6,12,15,7,12,14,11,14,2,36.1,132.6];
 const BT_MONEY='\\$#,##0;"($"#,##0\\);\\-';
 /* Sample takeoff lines: [item, spec/tag, net qty, waste, unit, sample price, link to trade tab] */
 const BT_SAMPLE={
- "01":[["Office","PM, estimating, submittals, RFIs, closeout (duration from bid form)",4,0,"MO",6500],["Site management","Superintendent, temp protection, dumpsters, cleaning",14,0,"WK",3800],["Allowance","No allowance stated (Bid Form)",0,0,"LS",0]],
- "02":[["Selective demolition - ceilings","A-201 demo note 2",2900,0,"SF",1.6],["Remove existing flooring","A-101 demo note 3",2750,0,"SF",1.25]],
- "08":[["Door leaves - SCW 3'-0\" x 7'-0\"","Door schedule 104A-110",8,0,"EA",650],["HM frames","Door schedule",8,0,"EA",325],["Hardware sets","Set 1, 2",8,0,"EA",480]],
+ "01":[["Office","PM, estimating, submittals, RFIs, closeout (duration from bid form)",4,0,"MO",6500],["Site management","Superintendent, temp protection, dumpsters, cleaning",14,0,"WK",3800],["Temporary dust partitions","01 50 00 / A-001 phasing",320,0,"LF",14],["Final cleaning","01 74 23",5650,0,"SF",0.35],["Allowance","No allowance stated (Bid Form)",0,0,"LS",0]],
+ "02":[["Selective demolition - ceilings","A-201 demo note 2",2900,0,"SF",1.6],["Remove existing flooring","A-101 demo note 3",2750,0,"SF",1.25],["Remove existing casework","A-101 demo note 5",96,0,"LF",18],["Remove doors and frames","A-101 demo note 4",8,0,"EA",85]],
+ "03":[["Saw cut and patch slab for plumbing","03 30 00 / P-101",120,0,"SF",28],["Floor leveling underlayment","03 54 16 / A-101 note 7",2750,0.05,"SF",2.4]],
+ "04":[["Patch CMU at removed openings","04 22 00 / A-101",64,0,"SF",38],["Parge and point existing CMU","04 01 20",220,0,"SF",6.5]],
+ "05":[["Steel lintels at new openings","05 50 00 / S-501",4,0,"EA",420],["Miscellaneous supports for markerboards","05 50 00",12,0,"EA",75]],
+ "06":[["Plastic laminate base cabinets","06 41 00 / A-401 elevations",48,0,"LF",420],["Plastic laminate wall cabinets","06 41 00 / A-401 elevations",48,0,"LF",310],["Solid surface countertops","06 61 16 / A-401 elevations",48,0,"LF",95],["Wood blocking in walls","06 10 53",240,0.10,"LF",4.5]],
+ "07":[["Firestopping at rated wall penetrations","07 84 00",40,0,"EA",65],["Joint sealants","07 92 00",400,0.05,"LF",3.5],["Acoustic insulation in partitions","07 21 00 / W1",2450,0.05,"SF",1.2]],
+ "08":[["Door leaves - SCW 3'-0\" x 7'-0\"","Door schedule 104A-110",8,0,"EA",650],["HM frames","Door schedule",8,0,"EA",325],["Hardware sets","Set 1, 2",8,0,"EA",480],["Interior vision lites","08 81 00 / Door types",8,0,"EA",140]],
  "09":[["ACT-1 2x2 lay-in ceiling","09 51 13 / ACT-1",2900,0.10,"SF",3.1,"ACT"],["ACT-1 - Installation labor","09 51 13 / ACT-1",2900,0,"SF",2.2,"ACT"],["LVT-1 flooring","09 65 19 / LVT-1",2750,0.10,"SF",4.4,"Flooring"],["LVT-1 - Installation labor","09 65 19 / LVT-1",2750,0,"SF",2.1,"Flooring"],["Rubber base 4\"","09 65 13 / RB-1",620,0.10,"LF",3.25],["Painting - all areas","09 91 23",4900,0.05,"SF",1.35]],
- "0908":[["W1 - 3-5/8\" 20ga studs @ 16\" o.c., 5/8\" Type X GWB both sides","Wall type legend A-500",2450,0,"SF",9.5,"Walls"]],
- "10":[["Markerboard 4' x 16'","10 11 00",6,0,"EA",640]],
- "26":[["LED troffer type A","Fixture schedule E-001",48,0,"EA",210],["Duplex receptacles","E-101",36,0,"EA",95]]
+ "0908":[["W1 - 3-5/8\" 20ga studs @ 16\" o.c., 5/8\" Type X GWB both sides","Wall type legend A-500",2450,0,"SF",9.5,"Walls"],["W2 - furring on CMU, 5/8\" GWB one side","Wall type legend A-500",640,0,"SF",5.8],["Bulkheads at corridor","A-201 / detail 4",85,0,"LF",42]],
+ "10":[["Markerboard 4' x 16'","10 11 00",6,0,"EA",640],["Tackboard 4' x 8'","10 11 00",8,0,"EA",210],["Room identification signs","10 14 00",10,0,"EA",65],["Fire extinguisher cabinets","10 44 13",4,0,"EA",260]],
+ "11":[["Interactive display mounts","11 52 13 / A-401",6,0,"EA",350],["Projection screen, motorized","11 52 13",2,0,"EA",1150]],
+ "12":[["Roller window shades","12 24 13",16,0,"EA",380],["Classroom storage cubbies","12 35 70",6,0,"EA",540]],
+ "13":[["Sound isolation panels - music room","13 48 00",120,0,"SF",22],["Prefabricated storage closet","13 34 19",1,0,"EA",4200]],
+ "14":[["Elevator cab interior refinish","14 21 00",1,0,"EA",9500],["Wheelchair lift service","14 42 00",1,0,"LS",1800]],
+ "21":[["Relocate sprinkler heads to new ceiling","21 13 13 / FP-101",42,0,"EA",145],["Sprinkler branch piping","21 13 13",160,0.05,"LF",22]],
+ "22":[["Classroom sink with bubbler","22 42 00 / P-101",4,0,"EA",1650],["Domestic water piping","22 11 16",180,0.05,"LF",28],["Sanitary piping","22 13 16",90,0.05,"LF",34]],
+ "23":[["Supply diffusers 2x2","23 37 13 / M-101",36,0,"EA",165],["Return grilles 2x2","23 37 13 / M-101",18,0,"EA",120],["Flexible duct connections","23 31 13",54,0,"EA",65]],
+ "25":[["Room temperature sensors","25 30 00 / M-601",8,0,"EA",310],["BAS controller integration","25 50 00",1,0,"LS",2800]],
+ "26":[["LED troffer type A","Fixture schedule E-001",48,0,"EA",210],["Duplex receptacles","E-101",36,0,"EA",95],["Occupancy sensors","E-101",8,0,"EA",145],["Branch circuit wiring","26 05 19",1400,0.10,"LF",6]],
+ "27":[["Data outlets, Cat 6","T-101",24,0,"EA",185],["Wireless access points","T-101",4,0,"EA",420],["Classroom audio system","27 51 16",4,0,"EA",1900]],
+ "28":[["Fire alarm horn/strobes","28 31 11 / FA-101",12,0,"EA",240],["Smoke detectors","28 31 11 / FA-101",10,0,"EA",185],["Door access card readers","28 13 00",2,0,"EA",1350]],
+ "31":[["Trench for new water service","31 23 16 / C-101",60,0,"LF",42],["Backfill and compaction","31 23 23",45,0.10,"CY",38]],
+ "32":[["Concrete sidewalk replacement","32 13 13 / C-102",420,0,"SF",14],["Parking lot striping","32 17 23",1200,0,"LF",0.9]],
+ "33":[["Water service connection","33 14 16 / C-101",1,0,"EA",3800],["Storm drain inlet","33 41 00 / C-101",2,0,"EA",2100]],
+ "34":[["Bus loop traffic signs","34 41 13 / C-102",6,0,"EA",320],["Speed humps at drop-off","34 71 13",2,0,"EA",1450]],
+ "35":[["Riprap at storm outfall","35 31 16 / C-103",18,0.10,"CY",95],["Outfall headwall repair","35 31 16",1,0,"LS",2600]]
 };
 const BT_INFO=["Owner","Architect","Bid date / time","Start date","Finish date","Duration","Liquidated damages"];
 const BT_NAVY="FF1F3864", BT_BAND="FFD9E1F2";
