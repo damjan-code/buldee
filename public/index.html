@@ -962,7 +962,7 @@ function fmtNum(v,f){
 }
 const cellFill=c=>{ const f=c.fill; return f&&f.type==="pattern"&&f.pattern!=="none"&&f.fgColor&&f.fgColor.argb?String(f.fgColor.argb).toUpperCase().slice(-6):""; };
 /* One worksheet as web-template tables: navy rows become table headers, filled rows become division bands, lone notes become paragraphs. */
-function sheetWebHTML(ws,sheetNames){
+function sheetWebHTML(ws,sheetNames,qOnly){
   const e=esc, val=wsEval(ws), rows=[];
   ws.eachRow({includeEmpty:false},(row,r)=>{
     const cells=[]; let last=0, navy=0, fill="", border=false, bold=false;
@@ -990,26 +990,50 @@ function sheetWebHTML(ws,sheetNames){
   });
   const firstHead=(rows.find(x=>x.head)||{}).r||0;
   const list=firstHead&&firstHead<=6?rows.filter(x=>x.r>=firstHead):rows;
-  let out="", open=false, cols=0;
-  const close=()=>{ if(open){ out+="</tbody></table></div>"; open=false; } };
+  /* Group rows into blocks: tables (started by a navy header row) and loose notes. */
+  const blocks=[]; let cur=null;
+  list.forEach(x=>{
+    const only1=x.last===1||x.cells.filter(Boolean).filter(k=>k.t!=="").length===1&&x.cells[1]&&x.cells[1].t!=="";
+    x.only1=only1;
+    if(x.head){ cur={head:x,rows:[]}; blocks.push(cur); return; }
+    if(only1&&!x.band&&!x.border){ cur=null; blocks.push({note:x}); return; }
+    if(!cur){ cur={head:null,rows:[]}; blocks.push(cur); }
+    cur.rows.push(x);
+  });
+  const txt=(x,c)=>(x.cells[c]&&x.cells[c].t)||"";
   const td=(x,c,tag)=>{ const k=x.cells[c]; if(!k) return `<${tag}></${tag}>`;
     const cl=[k.num&&"num",k.bold&&tag==="td"&&"b"].filter(Boolean).join(" "); return `<${tag}${cl?` class="${cl}"`:""}>${e(k.t)}${k.link?` <a href="#${e(k.link)}" class="tab-link" data-tab="${e(k.link)}">${e(k.link)} tab</a>`:""}</${tag}>`; };
-  list.forEach(x=>{
-    if(x.head){ close(); cols=Math.max(x.last,2); out+=`<div class="tw"><table><thead><tr>${Array.from({length:cols},(_,i)=>td(x,i+1,"th")).join("")}</tr></thead><tbody>`; open=true; return; }
-    const only1=x.last===1||x.cells.filter(Boolean).filter(k=>k.t!=="").length===1&&x.cells[1]&&x.cells[1].t!=="";
-    if(only1&&!x.band&&!x.border){ close(); out+=x.bold?`<h2>${e(x.cells[1].t)}</h2>`:`<p class="notes">${e(x.cells[1].t)}</p>`; return; }
-    if(!open){ cols=Math.max(x.last,2); out+=`<div class="tw"><table><tbody>`; open=true; }
-    const n=Math.max(cols,x.last);
-    if(x.band&&only1){ out+=`<tr class="div"><td colspan="${n}">${e(x.cells[1].t)}</td></tr>`; return; }
-    out+=`<tr${x.band?' class="div"':""}>${Array.from({length:n},(_,i)=>td(x,i+1,"td")).join("")}</tr>`;
+  let out="", sawInfo=false;
+  blocks.forEach(b=>{
+    if(b.note){ const x=b.note; out+=x.bold?`<h2>${e(txt(x,1))}</h2>`:`<p class="notes">${e(txt(x,1))}</p>`; return; }
+    const h=b.head;
+    /* Project info (Item / Info): two side-by-side tables, like the sample */
+    if(h&&/^item$/i.test(txt(h,1))&&/^info$/i.test(txt(h,2))&&h.last===2){
+      const irow=x=>`<tr><th>${e(txt(x,1))}</th><td>${e(txt(x,2))}</td></tr>`, half=Math.ceil(b.rows.length/2);
+      out+=`<h2>Project information</h2><div class="infos"><table class="info"><tbody>${b.rows.slice(0,half).map(irow).join("")}</tbody></table><table class="info"><tbody>${b.rows.slice(half).map(irow).join("")}</tbody></table></div>`;
+      sawInfo=true; return; }
+    let cols=Array.from({length:Math.max(h?h.last:0,...b.rows.map(x=>x.last),2)},(_,i)=>i+1);
+    let rows=b.rows;
+    /* Take offs: quantity columns only (Item, Spec / tag, Net qty, Qty incl. waste, Unit), no price or total rows */
+    if(qOnly&&h&&cols.some(c=>/price|cost|mark ?up|total/i.test(txt(h,c)))){
+      cols=cols.filter(c=>txt(h,c)!==""&&!/price|cost|mark ?up|total/i.test(txt(h,c)));
+      rows=rows.filter(x=>!/^(total\b|grand total|bond$)/i.test(txt(x,1)));
+      rows=rows.filter((x,i)=>!(x.band&&x.only1)||(rows[i+1]&&!(rows[i+1].band&&rows[i+1].only1)));
+      if(sawInfo) out+="<h2>Quantities by CSI division</h2>";
+    }
+    out+=`<div class="tw"><table>${h?`<thead><tr>${cols.map(c=>td(h,c,"th")).join("")}</tr></thead>`:""}<tbody>`;
+    rows.forEach(x=>{
+      if(x.band&&x.only1){ out+=`<tr class="div"><td colspan="${cols.length}">${e(txt(x,1))}</td></tr>`; return; }
+      out+=`<tr${x.band?' class="div"':""}>${cols.map(c=>td(x,c,"td")).join("")}</tr>`;
+    });
+    out+="</tbody></table></div>";
   });
-  close();
   return out||'<p class="notes">This sheet is empty.</p>';
 }
 function bytesB64(bytes){ const u=new Uint8Array(bytes); let s=""; for(let i=0;i<u.length;i+=32768) s+=String.fromCharCode.apply(null,u.subarray(i,i+32768)); return btoa(s); }
 function bookViewHTML(p,job,wb,bytes,filename,kind){
   p=p||{}; const e=esc, names=[]; wb.eachSheet(ws=>names.push(ws.name));
-  const panes=names.map((n,i)=>`<section class="pane" id="p-${e(n)}"${i?" hidden":""}>${i?`<h2>${e(n)}</h2>`:""}${sheetWebHTML(wb.getWorksheet(n),names)}</section>`).join("");
+  const panes=names.map((n,i)=>`<section class="pane" id="p-${e(n)}"${i?" hidden":""}>${i?`<h2>${e(n)}</h2>`:""}${sheetWebHTML(wb.getWorksheet(n),names,kind!=="Priced estimate")}</section>`).join("");
   const contact=[p.tel&&"Tel "+p.tel,p.fax&&"Fax "+p.fax,p.email,p.web].filter(Boolean).map(e).join(" &nbsp;·&nbsp; ");
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${e(kind)} - ${e(job)}</title>
 <style>${viewCSS(p)}
