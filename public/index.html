@@ -272,6 +272,9 @@ table.proj td:nth-child(2){white-space:nowrap}
 .chip .bar{position:absolute;left:0;bottom:0;height:3px;background:var(--navy);transition:width .15s linear}
 .chip .st{font-family:var(--body);font-size:11px;color:var(--muted);flex:none}
 .chip.done .st{color:var(--ok,#2e7d32)}
+.tview{margin-top:12px;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--surface)}
+.tview>.sub{padding:12px 14px;margin:0}.tvbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line)}.tvbar .sub{margin:0;flex:1}
+.tvframe{display:block;width:100%;height:min(78vh,820px);border:0;background:#f4f5f8}
 .xfile{display:flex;flex-wrap:wrap;align-items:center;gap:12px;border:1px solid var(--ok);background:var(--ok-soft);border-radius:10px;padding:12px 14px}
 .xicon{width:44px;height:44px;border-radius:8px;background:var(--ok);color:var(--surface);font-family:var(--mono);font-size:11px;font-weight:600;display:flex;align-items:center;justify-content:center;flex:none}
 .xbody{flex:1 1 220px;min-width:0;display:flex;flex-direction:column;gap:2px;font-size:14px}
@@ -838,11 +841,13 @@ async function run(){
   }
   const ran=SKILLS.filter(s=>picked.has(s.id)); const xname=`${job} - Buldee Estimate Template.xlsx`;
   const xf=document.createElement("div"); xf.className="xfile";
-  xf.innerHTML=`<div class="xicon">XLSX</div><div class="xbody"><b>${esc(xname)}</b><span>One Excel file on the Buldee Estimate Template, ${new Set(ran.flatMap(s=>s.out)).size} tabs: ${esc([...new Set(ran.flatMap(s=>s.out))].join(", "))}${profile?` · ${esc(profile.name||"your")} letterhead on every tab`:""}</span></div><button class="primary dlx" type="button">Download</button>`;
+  xf.innerHTML=`<div class="xicon">XLSX</div><div class="xbody"><b>${esc(xname)}</b><span>One Excel file on the Buldee Estimate Template, ${new Set(ran.flatMap(s=>s.out)).size} tabs: ${esc([...new Set(ran.flatMap(s=>s.out))].join(", "))}${profile?` · ${esc(profile.name||"your")} letterhead on every tab`:""}</span></div><button class="vwx" type="button">View</button><button class="primary dlx" type="button">Download</button>`;
   log.appendChild(xf);
   const rec={job:$("#jobName").value, date:new Date().toISOString().slice(0,10), sample:isSample, ids:ran.map(s=>s.id), tools:ran.map(s=>s.name), outs:[xname], info, markup};
   xf.querySelector(".dlx").onclick=e=>downloadProject(rec,e.target);
-  const saved=document.createElement("p"); saved.className="savednote"; saved.innerHTML='&#10003; Added to My projects with a Download button. <a href="#profile">Go to My projects</a>'; log.appendChild(saved);
+  xf.querySelector(".vwx").onclick=e=>openProjectView(rec,e.target);
+  showProjectInline(rec,xf);
+  const saved=document.createElement("p"); saved.className="savednote"; saved.innerHTML='&#10003; Added to My projects with View and Download buttons. <a href="#profile">Go to My projects</a>'; log.appendChild(saved);
   try{ const pr=JSON.parse(localStorage.getItem("buldee-projects")||"[]"); pr.unshift(rec); localStorage.setItem("buldee-projects",JSON.stringify(pr.slice(0,50))); }catch(e){} syncProjects();
   if(!isSample && !demoUsed){
     useFree();
@@ -870,20 +875,8 @@ function openSampleView(){
   const html=sampleViewHTML(profile,SAMPLE_JOB), url=URL.createObjectURL(new Blob([html],{type:"text/html"}));
   const w=window.open(url,"_blank"); if(!w) location.href=url; setTimeout(()=>URL.revokeObjectURL(url),60000);
 }
-function sampleViewHTML(p,job){
-  p=p||{}; const e=esc, n=v=>Number(v).toLocaleString("en-US",{maximumFractionDigits:0});
-  const logo=p.logo&&/^data:image\/(png|jpe?g|gif|webp|svg\+xml);base64,/.test(p.logo)?`<img class="logo" src="${p.logo}" alt="${e(p.name||"Company")} logo">`:`<div class="logo none"><b>Buld<i>ee</i></b></div>`;
-  const contact=[p.tel&&"Tel "+p.tel,p.fax&&"Fax "+p.fax,p.email,p.web].filter(Boolean).map(e).join(" &nbsp;·&nbsp; ");
-  const irow=(t,i)=>`<tr><th>${e(t)}</th><td>${e(SAMPLE_INFO[INFO_KEYS[i]]||"")}</td></tr>`;
-  const info=`<div class="infos"><table class="info"><tbody>${BT_INFO.slice(0,4).map((t,i)=>irow(t,i)).join("")}</tbody></table><table class="info"><tbody>${BT_INFO.slice(4).map((t,i)=>irow(t,i+4)).join("")}</tbody></table></div>`;
-  let sum="";
-  BT_DIVS.forEach(([no,name])=>{ const rows=BT_SAMPLE[no]||[]; if(!rows.length) return;
-    sum+=`<tr class="div"><td colspan="5">Division ${e(no)} - ${e(name)}</td></tr>`+rows.map(([it,tag,q,w,u,,link])=>`<tr><td>${e(it)}</td><td>${e(tag)}${link?` <a href="#${e(link)}" class="tab-link" data-tab="${e(link)}">${e(link)} tab</a>`:""}</td><td class="num">${n(q)}</td><td class="num">${n(q*(1+(w||0)))}</td><td>${e(u)}</td></tr>`).join(""); });
-  const trade=Object.entries(BT_TRADE_DATA).map(([name,blocks])=>`<section class="pane" id="p-${e(name)}" hidden><h2>${e(name)}</h2><div class="tw"><table><thead><tr><th>Component</th><th>Spec / size</th><th>Basis</th><th class="num">Net qty</th><th class="num">Waste</th><th class="num">Qty incl. waste</th><th>Unit</th></tr></thead><tbody>`+
-    blocks.map(([head,lines])=>`<tr class="div"><td colspan="7">${e(head)}</td></tr>`+lines.map(([c,sp,b,q,w,u])=>`<tr><td>${e(c)}</td><td>${e(sp)}</td><td>${e(b)}</td><td class="num">${n(q)}</td><td class="num">${Math.round((w||0)*100)}%</td><td class="num">${n(q*(1+(w||0)))}</td><td>${e(u)}</td></tr>`).join("")).join("")+`</tbody></table></div></section>`).join("");
-  const tabs=["Summary",...Object.keys(BT_TRADE_DATA)];
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sample Take Off - ${e(job)}</title>
-<style>
+/* Shared look of the web views (sample and finished take offs): landscape sheet on the company letterhead */
+function viewCSS(p){ return `
 :root{--ink:#14202e;--muted:#5b6676;--line:#d6dbe3;--navy:#1f3864;--band:#d9e1f2;--bg:#f4f5f8;--paper:#fff;--accent:${/^#[0-9a-f]{6}$/i.test(p.color||"")?p.color:"#1f4e9e"}}
 @media (prefers-color-scheme:dark){:root{--ink:#e6eaf0;--muted:#9aa5b4;--line:#2c3644;--navy:#2b4a7e;--band:#1f2b3d;--bg:#0f141b;--paper:#161d27}}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 Arial,Helvetica,sans-serif}
@@ -903,11 +896,27 @@ thead th{background:var(--navy);color:#fff;font-weight:bold}tr.div td{background
 a.tab-link{font-size:12px;color:var(--accent)}.notes{color:var(--muted);font-size:13px;margin-top:18px}.foot{margin-top:28px;padding-top:10px;border-top:1px solid var(--line);text-align:center;color:var(--accent);font-size:12.5px}
 @media (max-width:640px){.sheet{margin:0;border:0;border-radius:0;padding:18px 16px}.head{grid-template-columns:1fr}.co{text-align:left}}
 @media print{.bar{display:none}body{background:#fff}.sheet{border:0;margin:0;max-width:none}.pane{display:block!important}}
-</style></head><body>
+`; }
+function viewHead(p){ const e=esc;
+  const logo=p.logo&&/^data:image\/(png|jpe?g|gif|webp|svg\+xml);base64,/.test(p.logo)?`<img class="logo" src="${p.logo}" alt="${e(p.name||"Company")} logo">`:`<div class="logo none"><b>Buld<i>ee</i></b></div>`;
+  return `<header class="head">${logo}<div class="co">${p.slogan?`<div class="slogan">${e(p.slogan)}</div>`:""}${p.name?`<div class="nm">${e(p.name)}</div>`:""}${p.addr?`<div class="ad">${e(p.addr)}</div>`:""}${!p.name&&!p.logo?`<div class="ad">Add your logo in My profile &gt; Company template to see it here.</div>`:""}</div></header>`; }
+function sampleViewHTML(p,job){
+  p=p||{}; const e=esc, n=v=>Number(v).toLocaleString("en-US",{maximumFractionDigits:0});
+  const contact=[p.tel&&"Tel "+p.tel,p.fax&&"Fax "+p.fax,p.email,p.web].filter(Boolean).map(e).join(" &nbsp;·&nbsp; ");
+  const irow=(t,i)=>`<tr><th>${e(t)}</th><td>${e(SAMPLE_INFO[INFO_KEYS[i]]||"")}</td></tr>`;
+  const info=`<div class="infos"><table class="info"><tbody>${BT_INFO.slice(0,4).map((t,i)=>irow(t,i)).join("")}</tbody></table><table class="info"><tbody>${BT_INFO.slice(4).map((t,i)=>irow(t,i+4)).join("")}</tbody></table></div>`;
+  let sum="";
+  BT_DIVS.forEach(([no,name])=>{ const rows=BT_SAMPLE[no]||[]; if(!rows.length) return;
+    sum+=`<tr class="div"><td colspan="5">Division ${e(no)} - ${e(name)}</td></tr>`+rows.map(([it,tag,q,w,u,,link])=>`<tr><td>${e(it)}</td><td>${e(tag)}${link?` <a href="#${e(link)}" class="tab-link" data-tab="${e(link)}">${e(link)} tab</a>`:""}</td><td class="num">${n(q)}</td><td class="num">${n(q*(1+(w||0)))}</td><td>${e(u)}</td></tr>`).join(""); });
+  const trade=Object.entries(BT_TRADE_DATA).map(([name,blocks])=>`<section class="pane" id="p-${e(name)}" hidden><h2>${e(name)}</h2><div class="tw"><table><thead><tr><th>Component</th><th>Spec / size</th><th>Basis</th><th class="num">Net qty</th><th class="num">Waste</th><th class="num">Qty incl. waste</th><th>Unit</th></tr></thead><tbody>`+
+    blocks.map(([head,lines])=>`<tr class="div"><td colspan="7">${e(head)}</td></tr>`+lines.map(([c,sp,b,q,w,u])=>`<tr><td>${e(c)}</td><td>${e(sp)}</td><td>${e(b)}</td><td class="num">${n(q)}</td><td class="num">${Math.round((w||0)*100)}%</td><td class="num">${n(q*(1+(w||0)))}</td><td>${e(u)}</td></tr>`).join("")).join("")+`</tbody></table></div></section>`).join("");
+  const tabs=["Summary",...Object.keys(BT_TRADE_DATA)];
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sample Take Off - ${e(job)}</title>
+<style>${viewCSS(p)}</style></head><body>
 <div class="bar"><div class="tabs" role="tablist">${tabs.map((t,i)=>`<button role="tab" data-tab="${e(t)}" aria-selected="${i===0}">${e(t)}</button>`).join("")}</div>
 <div class="acts"><button type="button" id="print">Print</button><button type="button" class="primary" id="xlsx">Download Excel</button></div></div>
 <main class="sheet">
-<header class="head">${logo}<div class="co">${p.slogan?`<div class="slogan">${e(p.slogan)}</div>`:""}${p.name?`<div class="nm">${e(p.name)}</div>`:""}${p.addr?`<div class="ad">${e(p.addr)}</div>`:""}${!p.name&&!p.logo?`<div class="ad">Add your logo in My profile &gt; Company template to see it here.</div>`:""}</div></header>
+${viewHead(p)}
 <div class="ttl"><h1>${e(job)} <span class="tag">Sample</span></h1><button type="button" class="dlx" id="xlsx2">Download Excel file</button></div><p class="dlmsg" id="dlmsg" role="status"></p><p class="sub">Quantity takeoff on the Buldee Estimate Template. Quantities only, no pricing.</p>
 <section class="pane" id="p-Summary"><h2>Project information</h2>${info}
 <h2>Quantities by CSI division</h2><div class="tw"><table><thead><tr><th>Item</th><th>Spec / tag</th><th class="num">Net qty</th><th class="num">Qty incl. waste</th><th>Unit</th></tr></thead><tbody>${sum}</tbody></table></div>
@@ -922,6 +931,139 @@ document.getElementById("print").onclick=()=>print();
 const dlx=()=>{const m=document.getElementById("dlmsg");try{if(window.opener&&window.opener.buldeeSampleXlsx){window.opener.buldeeSampleXlsx();m.textContent="Downloading the Excel file…";setTimeout(()=>m.textContent="",5000);return;}}catch(e){}m.textContent="Go back to the Buldee tab and click Take off again to download the Excel file.";};
 document.getElementById("xlsx").onclick=dlx;document.getElementById("xlsx2").onclick=dlx;
 <\/script></body></html>`;
+}
+/* ---------- Web view of a finished take off: any Buldee Excel file, one tab per sheet, with Download Excel ---------- */
+function colName(n){ let s=""; while(n>0){ const m=(n-1)%26; s=String.fromCharCode(65+m)+s; n=Math.floor((n-1)/26); } return s; }
+function colNum(s){ let n=0; for(const ch of s) n=n*26+ch.charCodeAt(0)-64; return n; }
+/* Formula values: the cached result when the file has one, else a small evaluator for the template's SUM / + - * / formulas. */
+function wsEval(ws){
+  const memo={};
+  const val=(c,r,depth)=>{ const k=c+r; if(k in memo) return memo[k]; if(depth>60) return 0; const v=ws.getCell(k).value;
+    let out=0;
+    if(v&&typeof v==="object"&&"formula" in v) out=typeof v.result==="number"?v.result:calc(v.formula,r,depth+1);
+    else if(v&&typeof v==="object"&&typeof v.result==="number") out=v.result;
+    else if(typeof v==="number") out=v;
+    memo[k]=out; return out; };
+  const calc=(f,row,depth)=>{
+    let x=String(f).replace(/\$/g,"").replace(/INDEX\(([A-Z]+):\1,ROW\(\)-1\)/g,(_,c)=>c+(row-1));
+    x=x.replace(/SUM\(([A-Z]+)(\d+):([A-Z]+)(\d+)\)/g,(_,c1,r1,c2,r2)=>{ let t=0; for(let r=+r1;r<=+r2;r++) for(let c=colNum(c1);c<=colNum(c2);c++) t+=Number(val(colName(c),r,depth))||0; return "("+t+")"; });
+    x=x.replace(/\b([A-Z]{1,2})(\d+)\b/g,(_,c,r)=>"("+(Number(val(c,+r,depth))||0)+")");
+    if(!/^[\d.+\-*/()eE ]+$/.test(x)) return null;
+    try{ const n=Function("return ("+x+")")(); return isFinite(n)?n:0; }catch(e){ return null; } };
+  return (c,r)=>val(c,r,0);
+}
+function fmtNum(v,f){
+  if(typeof v!=="number") return v==null?"":String(v);
+  if(f&&f.includes("%")) return Math.round(v*1000)/10+"%";
+  if(f&&f.includes("$")){ if(Math.abs(v)<0.005) return "-"; const s="$"+Math.round(Math.abs(v)).toLocaleString("en-US"); return v<0?"("+s+")":s; }
+  if(f&&/#,##0\.0/.test(f)) return v.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
+  if(f&&f.includes("#,##0")) return Math.round(v).toLocaleString("en-US");
+  return Number.isInteger(v)?v.toLocaleString("en-US"):v.toLocaleString("en-US",{maximumFractionDigits:2});
+}
+const cellFill=c=>{ const f=c.fill; return f&&f.type==="pattern"&&f.pattern!=="none"&&f.fgColor&&f.fgColor.argb?String(f.fgColor.argb).toUpperCase().slice(-6):""; };
+/* One worksheet as web-template tables: navy rows become table headers, filled rows become division bands, lone notes become paragraphs. */
+function sheetWebHTML(ws,sheetNames){
+  const e=esc, val=wsEval(ws), rows=[];
+  ws.eachRow({includeEmpty:false},(row,r)=>{
+    const cells=[]; let last=0, navy=0, fill="", border=false, bold=false;
+    row.eachCell({includeEmpty:false},(cell,c)=>{
+      if(c>30) return;
+      if(cell.isMerged&&cell.master&&cell.master.address!==cell.address) return;
+      let v=cell.value, raw=v, link="";
+      if(v instanceof Date) v=v.toLocaleDateString("en-US");
+      else if(v&&typeof v==="object"){
+        if("formula" in v||"sharedFormula" in v){ raw=typeof v.result==="number"||typeof v.result==="string"?v.result:("formula" in v?val(colName(c),r):""); if(raw&&typeof raw==="object") raw=""; v=raw; }
+        else if(v.richText) v=v.richText.map(t=>t.text).join("");
+        else if(v.text!=null) v=v.text;
+        else if(v.error) v="";
+      }
+      const t=fmtNum(v,cell.numFmt); if(t===""&&!cellFill(cell)) return;
+      const note=cell.note?(typeof cell.note==="string"?cell.note:(cell.note.texts||[]).map(x=>x.text).join("")):"";
+      const tab=sheetNames.find(n=>n!==ws.name&&note.includes(n+" tab")); if(tab) link=tab;
+      cells[c]={t,num:typeof v==="number",link,bold:!!(cell.font&&cell.font.bold)};
+      if(t!=="") last=Math.max(last,c);
+      const fl=cellFill(cell); if(fl==="1F3864") navy++; else if(fl&&fl!=="FFFFFF") fill=fl;
+      if(cell.border&&(cell.border.top||cell.border.bottom)) border=true;
+      if(t!==""&&cell.font&&cell.font.bold) bold=true;
+    });
+    if(last) rows.push({r,cells,last,head:navy>0,band:!!fill&&!navy,border,bold});
+  });
+  const firstHead=(rows.find(x=>x.head)||{}).r||0;
+  const list=firstHead&&firstHead<=6?rows.filter(x=>x.r>=firstHead):rows;
+  let out="", open=false, cols=0;
+  const close=()=>{ if(open){ out+="</tbody></table></div>"; open=false; } };
+  const td=(x,c,tag)=>{ const k=x.cells[c]; if(!k) return `<${tag}></${tag}>`;
+    const cl=[k.num&&"num",k.bold&&tag==="td"&&"b"].filter(Boolean).join(" "); return `<${tag}${cl?` class="${cl}"`:""}>${e(k.t)}${k.link?` <a href="#${e(k.link)}" class="tab-link" data-tab="${e(k.link)}">${e(k.link)} tab</a>`:""}</${tag}>`; };
+  list.forEach(x=>{
+    if(x.head){ close(); cols=Math.max(x.last,2); out+=`<div class="tw"><table><thead><tr>${Array.from({length:cols},(_,i)=>td(x,i+1,"th")).join("")}</tr></thead><tbody>`; open=true; return; }
+    const only1=x.last===1||x.cells.filter(Boolean).filter(k=>k.t!=="").length===1&&x.cells[1]&&x.cells[1].t!=="";
+    if(only1&&!x.band&&!x.border){ close(); out+=x.bold?`<h2>${e(x.cells[1].t)}</h2>`:`<p class="notes">${e(x.cells[1].t)}</p>`; return; }
+    if(!open){ cols=Math.max(x.last,2); out+=`<div class="tw"><table><tbody>`; open=true; }
+    const n=Math.max(cols,x.last);
+    if(x.band&&only1){ out+=`<tr class="div"><td colspan="${n}">${e(x.cells[1].t)}</td></tr>`; return; }
+    out+=`<tr${x.band?' class="div"':""}>${Array.from({length:n},(_,i)=>td(x,i+1,"td")).join("")}</tr>`;
+  });
+  close();
+  return out||'<p class="notes">This sheet is empty.</p>';
+}
+function bytesB64(bytes){ const u=new Uint8Array(bytes); let s=""; for(let i=0;i<u.length;i+=32768) s+=String.fromCharCode.apply(null,u.subarray(i,i+32768)); return btoa(s); }
+function bookViewHTML(p,job,wb,bytes,filename,kind){
+  p=p||{}; const e=esc, names=[]; wb.eachSheet(ws=>names.push(ws.name));
+  const panes=names.map((n,i)=>`<section class="pane" id="p-${e(n)}"${i?" hidden":""}>${i?`<h2>${e(n)}</h2>`:""}${sheetWebHTML(wb.getWorksheet(n),names)}</section>`).join("");
+  const contact=[p.tel&&"Tel "+p.tel,p.fax&&"Fax "+p.fax,p.email,p.web].filter(Boolean).map(e).join(" &nbsp;·&nbsp; ");
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${e(kind)} - ${e(job)}</title>
+<style>${viewCSS(p)}
+td.b{font-weight:bold}.tw+.tw{margin-top:18px}td:empty{min-width:24px}
+</style></head><body>
+<div class="bar"><div class="tabs" role="tablist">${names.map((t,i)=>`<button role="tab" data-tab="${e(t)}" aria-selected="${i===0}">${e(t)}</button>`).join("")}</div>
+<div class="acts"><button type="button" id="print">Print</button><button type="button" class="primary" id="xlsx">Download Excel</button></div></div>
+<main class="sheet">
+${viewHead(p)}
+<div class="ttl"><h1>${e(job)}</h1><button type="button" class="dlx" id="xlsx2">Download Excel file</button></div><p class="dlmsg" id="dlmsg" role="status"></p><p class="sub">${e(kind)} on the Buldee Estimate Template. Use the tabs above to move between sheets.</p>
+${panes}
+${contact?`<div class="foot">${contact}</div>`:""}
+</main>
+<script>
+const show=t=>{document.querySelectorAll(".pane").forEach(p=>p.hidden=p.id!=="p-"+t);document.querySelectorAll("[role=tab]").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.tab===t)));scrollTo(0,0);};
+document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",ev=>{ev.preventDefault();show(b.dataset.tab);}));
+document.getElementById("print").onclick=()=>print();
+const XLSX_B64="${bytesB64(bytes)}", XLSX_NAME=${JSON.stringify(filename).replace(/</g,"\\u003c")};
+const dlx=()=>{const m=document.getElementById("dlmsg");try{const s=atob(XLSX_B64),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);
+const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([u],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}));a.download=XLSX_NAME;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+m.textContent="Downloading "+XLSX_NAME+"…";setTimeout(()=>m.textContent="",5000);}catch(e){m.textContent="Couldn't download the Excel file. Use the Download button in Buldee.";}};
+document.getElementById("xlsx").onclick=dlx;document.getElementById("xlsx2").onclick=dlx;
+<\/script></body></html>`;
+}
+async function excelReady(){ for(let i=0;i<60&&typeof ExcelJS==="undefined";i++) await sleep(250); if(typeof ExcelJS==="undefined") throw new Error("excel_builder"); }
+/* The finished file's bytes: from the run (live) or built here (prototype). */
+async function projectBytes(rec){
+  if(rec.live){ const f=(rec.files||[])[0]; if(!f) throw new Error("not_ready");
+    const r=await liveFetch(`/api/run-file?id=${encodeURIComponent(rec.runId)}&file=${encodeURIComponent(f.id)}`); if(!r.ok) throw new Error("file_"+r.status); return await r.arrayBuffer(); }
+  await excelReady(); return await buildWorkbook(rec);
+}
+async function projectViewHTML(rec){
+  const bytes=await projectBytes(rec); await excelReady();
+  const wb=new ExcelJS.Workbook(); await wb.xlsx.load(bytes);
+  const ids=rec.ids||[], kind=ids.includes("estimate")?"Priced estimate":ids.includes("daskal-takeoff")?"Quantity takeoff":"Buldee output";
+  const name=(rec.live&&rec.files&&rec.files[0]&&rec.files[0].name)||(rec.outs&&rec.outs[0])||"Buldee Estimate Template.xlsx";
+  return bookViewHTML(profile,(rec.info&&rec.info.name)||rec.job||"Job",wb,bytes,name,kind);
+}
+/* Opens the web view in a new tab. The tab is opened right away (inside the click) so popup blockers allow it. */
+async function openProjectView(rec,btn){
+  const w=window.open("","_blank"); if(w){ try{ w.document.write('<p style="font:15px Arial;padding:24px">Opening the take off…</p>'); }catch(e){} }
+  dlSay(btn,"Opening…");
+  try{ const html=await projectViewHTML(rec), url=URL.createObjectURL(new Blob([html],{type:"text/html"}));
+    if(w) w.location.href=url; else location.href=url; setTimeout(()=>URL.revokeObjectURL(url),60000); dlSay(btn,""); }
+  catch(err){ if(w) w.close(); dlSay(btn,"Couldn't open the take off. Try Download instead."); }
+}
+/* Shows the finished take off right on the job page, in the same web view, under its result card. */
+async function showProjectInline(rec,after){
+  const box=document.createElement("div"); box.className="tview"; box.innerHTML='<p class="sub">Loading the take off view…</p>'; after.insertAdjacentElement("afterend",box);
+  try{ const html=await projectViewHTML(rec);
+    box.innerHTML=`<div class="tvbar"><b>Take off view</b><span class="sub">Use the tabs to move between sheets.</span><button type="button" class="tvopen">Open full screen in a new tab</button></div><iframe title="Take off view" class="tvframe"></iframe>`;
+    box.querySelector(".tvframe").srcdoc=html;
+    box.querySelector(".tvopen").onclick=e=>openProjectView(rec,e.target);
+  }catch(err){ box.innerHTML='<p class="sub">The take off view couldn\'t load. The Download button above still works.</p>'; }
 }
 document.querySelectorAll(".sso button, .lt-btns button").forEach(b=>b.onclick=()=>signIn(b.dataset.p));
 $("#emailSign").addEventListener("submit",async e=>{ e.preventDefault(); const em=$("#signEmail").value.trim(), p=getPend(), err=$("#signErr"); err.textContent="";
@@ -1183,9 +1325,10 @@ function fillProfile(){
   $("#pvTplTxt").textContent = profile ? `Saved for ${profile.name||"your company"}.` : "Not set up yet. Add your logo and contact details so they go on your outputs.";
   $("#pvTplEdit").textContent = profile ? "Edit company template" : "Set up company template";
   let pr=[]; try{ pr=JSON.parse(localStorage.getItem("buldee-projects")||"[]"); }catch(e){}
-  $("#pvProjects").innerHTML = pr.length ? `<div class="tw"><table class="proj"><thead><tr><th>Job name</th><th>Excel file</th></tr></thead><tbody>${pr.map((x,i)=>`<tr><td>${esc(x.job)}${x.sample?' <span class="pill off">Sample</span>':""}<div class="sub" style="margin:2px 0 0">${esc(x.date)} · ${(x.tools||[]).map(esc).join(", ")}${x.bill&&x.bill.state==="paid"?` · Charged ${money(x.bill.chargeCents)}`:""}</div></td><td><div class="xrow"><span class="mono">${esc((x.outs||[])[0]||"")}</span>${x.live&&x.status==="payment_failed"?`<span class="pill off">Payment needed</span><button class="primary ppay" data-i="${i}" type="button">Pay</button>`:x.live&&x.status!=="done"?`<span class="pill ${x.status==="failed"?"off":"next"}">${x.status==="failed"?"Failed":"Running"}</span>`:`<button class="primary dlp" data-i="${i}" type="button">Download</button>`}<button class="xdel pdel" data-i="${i}" type="button" aria-label="Delete ${esc(x.job)}" title="Delete project">&times;</button></div></td></tr>`).join("")}</tbody></table></div>`
+  $("#pvProjects").innerHTML = pr.length ? `<div class="tw"><table class="proj"><thead><tr><th>Job name</th><th>Excel file</th></tr></thead><tbody>${pr.map((x,i)=>`<tr><td>${esc(x.job)}${x.sample?' <span class="pill off">Sample</span>':""}<div class="sub" style="margin:2px 0 0">${esc(x.date)} · ${(x.tools||[]).map(esc).join(", ")}${x.bill&&x.bill.state==="paid"?` · Charged ${money(x.bill.chargeCents)}`:""}</div></td><td><div class="xrow"><span class="mono">${esc((x.outs||[])[0]||"")}</span>${x.live&&x.status==="payment_failed"?`<span class="pill off">Payment needed</span><button class="primary ppay" data-i="${i}" type="button">Pay</button>`:x.live&&x.status!=="done"?`<span class="pill ${x.status==="failed"?"off":"next"}">${x.status==="failed"?"Failed":"Running"}</span>`:`<button class="vwp" data-i="${i}" type="button">View</button><button class="primary dlp" data-i="${i}" type="button">Download</button>`}<button class="xdel pdel" data-i="${i}" type="button" aria-label="Delete ${esc(x.job)}" title="Delete project">&times;</button></div></td></tr>`).join("")}</tbody></table></div>`
     : '<p class="empty">No projects yet. Upload a job and it will show up here with its Excel file.</p>';
   $("#pvProjects").querySelectorAll(".dlp").forEach(b=>b.onclick=e=>downloadProject(pr[+b.dataset.i],e.target));
+  $("#pvProjects").querySelectorAll(".vwp").forEach(b=>b.onclick=e=>openProjectView(pr[+b.dataset.i],e.target));
   pr.filter(x=>x.live&&x.runId&&x.status!=="done"&&x.status!=="failed"&&x.status!=="payment_failed").forEach(x=>pollRun(x.runId));
   $("#pvProjects").querySelectorAll(".ppay").forEach(b=>b.onclick=()=>{ const x=pr[+b.dataset.i]; closeProfile(); retryPay(x.runId,`Your card wasn't charged for ${x.job} (${money(x.bill&&x.bill.chargeCents)}): ${String((x.bill&&x.bill.message)||"it was declined").replace(/\.+$/,"")}.`); });
   $("#pvProjects").querySelectorAll(".pdel").forEach(b=>b.onclick=()=>{ const box=b.parentElement; const i=+b.dataset.i;
@@ -1583,9 +1726,10 @@ async function runLive(job,tool,markup){
     lis[1].className="done"; lis[2].className="done"; pill.className="pill rec"; pill.textContent="Done";
     msg.textContent=free?`Free take off (${freeLeft()} left).`:billText(x&&x.bill);
     const xf=document.createElement("div"); xf.className="xfile";
-    xf.innerHTML=`<div class="xicon">XLSX</div><div class="xbody"><b>${esc(xname)}</b><span>${est?"Priced estimate":"Takeoff"} on the Buldee Estimate Template</span></div><button class="primary dlx" type="button">Download</button>`;
-    log.appendChild(xf); xf.querySelector(".dlx").onclick=e=>downloadProject(x,e.target);
-    const saved=document.createElement("p"); saved.className="savednote"; saved.innerHTML='&#10003; Added to My projects with a Download button. <a href="#profile">Go to My projects</a>'; log.appendChild(saved);
+    xf.innerHTML=`<div class="xicon">XLSX</div><div class="xbody"><b>${esc(xname)}</b><span>${est?"Priced estimate":"Takeoff"} on the Buldee Estimate Template</span></div><button class="vwx" type="button">View</button><button class="primary dlx" type="button">Download</button>`;
+    log.appendChild(xf); xf.querySelector(".dlx").onclick=e=>downloadProject(x,e.target); xf.querySelector(".vwx").onclick=e=>openProjectView(x,e.target);
+    const saved=document.createElement("p"); saved.className="savednote"; saved.innerHTML='&#10003; Added to My projects with View and Download buttons. <a href="#profile">Go to My projects</a>'; log.appendChild(saved);
+    showProjectInline(x,xf);
     $("#run").disabled=false;
   },onFail:reason=>fail(reason==="budget_reached"?"The run hit its spending cap before finishing. You were not charged.":"The run stopped before finishing ("+reason+"). You were not charged."),
     onPayFail:b=>{ payFail(runId,b,{pill,msg}); $("#run").disabled=false; }});
@@ -1622,7 +1766,8 @@ async function retryPay(runId,why){
   const pill=card.querySelector(".pill"), msg=card.querySelector("p");
   pollRun(runId,{
     onDone:x=>{ pill.className="pill rec"; pill.textContent="Paid"; msg.textContent=billText(x&&x.bill)+" ";
-      const d=document.createElement("button"); d.type="button"; d.className="primary"; d.textContent="Download"; msg.appendChild(d); d.onclick=e=>downloadProject(x,e.target); },
+      const d=document.createElement("button"); d.type="button"; d.className="primary"; d.textContent="Download"; msg.appendChild(d); d.onclick=e=>downloadProject(x,e.target);
+      const v=document.createElement("button"); v.type="button"; v.textContent="View"; msg.appendChild(v); v.onclick=e=>openProjectView(x,e.target); },
     onPayFail:b=>payFail(runId,b,{pill,msg}),
     onFail:reason=>{ pill.className="pill off"; pill.textContent="Stopped"; msg.textContent="Couldn't finish ("+reason+")."; },
   });
