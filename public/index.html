@@ -1847,9 +1847,33 @@ function sheetImagesHTML(ws){
   return `<h2>Drawings: how the take off was done</h2>`+imgs.map(m=>{ const im=wb.getImage(m.imageId); if(!im) return ""; const ext=(im.extension||"png").replace("jpg","jpeg");
     const b64=im.base64?String(im.base64).replace(/^data:[^,]*,/,""):im.buffer?bytesB64(im.buffer):""; return b64?`<figure class="dwg"><img src="data:image/${ext};base64,${b64}" alt="Marked-up drawing" style="display:block;max-width:100%;height:auto;margin:0 auto"></figure>`:""; }).join("");
 }
+/* Damjan 2026-12-05: "make sure all text fits into all cells". Wrap any text wider than its cell
+   (merged cells count their full width) and make the row tall enough; widen a column when a number
+   would show as ####. Excel doesn't resize rows by itself when it opens a file, so it's done here. */
+function cellText(v){ if(v==null) return ""; if(typeof v==="object"){ if(v.richText) return v.richText.map(t=>t.text).join(""); if("result" in v||"formula" in v||"sharedFormula" in v) return v.result==null||typeof v.result==="object"?"":cellText(v.result); if(v.text!=null) return String(v.text); if(v instanceof Date) return "00/00/0000"; return ""; } return String(v); }
+function fitText(ws){
+  const colPx=c=>Math.round((ws.getColumn(c).width||8.43)*7+5), merges={};
+  Object.values(ws._merges||{}).forEach(m=>{ const mm=m.model||m; if(mm&&mm.top) merges[mm.top+":"+mm.left]=mm; });
+  const need={};
+  ws.eachRow({includeEmpty:false},(row,r)=>{
+    row.eachCell({includeEmpty:false},(cell,c)=>{
+      if(cell.isMerged&&cell.master!==cell) return;
+      const t=cellText(cell.value); if(!t) return;
+      const m=merges[r+":"+c]; let px=0; for(let k=c;k<=(m?m.right:c);k++) px+=colPx(k);
+      const font=cell.font||{}, sz=font.size||11, charPx=sz*96/72*(font.bold?0.56:0.52), lineH=sz*1.3, avail=Math.max(1,px-8);
+      const isNum=typeof cell.value==="number"||(cell.value&&typeof cell.value.result==="number");
+      if(isNum){ if(!m){ const s=String(Math.abs(Math.round(typeof cell.value==="number"?cell.value:cell.value.result))).replace(/\B(?=(\d{3})+(?!\d))/g,",").length+4; if(s*charPx>avail){ const col=ws.getColumn(c); col.width=Math.min(40,Math.ceil((s*charPx+8-5)/7)+1); } } return; }
+      let lines=0; t.split(/\r?\n/).forEach(par=>{ let w=0, l=1; par.split(/(\s+)/).forEach(tok=>{ const tw=tok.length*charPx; if(!tok.trim()){ w+=tw; return; }
+          if(w+tw>avail&&w>0){ l++; w=0; } if(tw>avail){ l+=Math.floor(tw/avail); w=tw%avail; } else w+=tw; }); lines+=l; });
+      if(lines>1||t.length*charPx>avail){ cell.alignment=Object.assign({},cell.alignment||{},{wrapText:true,vertical:(cell.alignment&&cell.alignment.vertical)||"top"});
+        if(!m||m.top===m.bottom){ const hpt=Math.min(409,Math.ceil(Math.max(lines,1)*lineH+4)); need[r]=Math.max(need[r]||0,hpt); } }
+    });
+  });
+  Object.entries(need).forEach(([r,hpt])=>{ const row=ws.getRow(+r); if(!row.height||row.height<hpt) row.height=hpt; });
+}
 /* Column header row (navy fill) of a tab, so it can stay on top while scrolling (Damjan 2026-12-05). */
 function navyHeaderRow(ws){ for(let r=1;r<=Math.min(ws.rowCount,40);r++){ const f=ws.getCell(r,1).fill, c=f&&f.fgColor&&f.fgColor.argb; if(c&&/1F3864$/i.test(c)&&ws.getCell(r,1).value) return r; } return 0; }
-function reshapeBook(wb,keepEmpty,name){ const d=parseSummary(wb.getWorksheet("Summary")); if(!d) return false; if(name) d.title=name; writeWebSummary(wb,profile,d,keepEmpty||!d.divs.some(x=>x.items.length)); wb.eachSheet(ws=>{ if(ws.name==="Summary") return; moveImagesBelow(ws); const h=navyHeaderRow(ws); ws.pageSetup=Object.assign({},ws.pageSetup,{orientation:"landscape",fitToPage:true,fitToWidth:1,fitToHeight:0},h?{printTitlesRow:h+":"+h}:{}); if(h) ws.views=[{state:"frozen",ySplit:h,topLeftCell:"A"+(h+1)}]; }); return true; }
+function reshapeBook(wb,keepEmpty,name){ const d=parseSummary(wb.getWorksheet("Summary")); if(!d) return false; if(name) d.title=name; writeWebSummary(wb,profile,d,keepEmpty||!d.divs.some(x=>x.items.length)); wb.eachSheet(ws=>{ if(ws.name==="Summary") return; moveImagesBelow(ws); const h=navyHeaderRow(ws); ws.pageSetup=Object.assign({},ws.pageSetup,{orientation:"landscape",fitToPage:true,fitToWidth:1,fitToHeight:0},h?{printTitlesRow:h+":"+h}:{}); if(h) ws.views=[{state:"frozen",ySplit:h,topLeftCell:"A"+(h+1)}]; }); wb.eachSheet(ws=>{ try{ fitText(ws); }catch(e){ console.warn("Buldee: fit text",ws.name,e); } }); return true; }
 /* Files saved by openpyxl (the take off agents) write their drawings without the "xdr:" prefix and
    point relationships at absolute paths ("/xl/drawings/drawing1.xml"). Excel accepts both, but ExcelJS
    can't read the drawings and fails ("reading 'anchors'"), so View and Download broke on real runs.
