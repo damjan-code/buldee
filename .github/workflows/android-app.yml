@@ -1,0 +1,42 @@
+# Builds the Buldee Android app (app/) on every change to it, and on demand from the Actions tab.
+# The installable test file (buldee-debug.apk) is attached to each run under "Artifacts".
+name: Android app
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: ["app/**", "public/app-bridge.js", ".github/workflows/android-app.yml"]
+  push:
+    branches: [main]
+    paths: ["app/**", "public/app-bridge.js", ".github/workflows/android-app.yml"]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Accept Android SDK licenses (the runner already has the SDK)
+        run: |
+          SDKM=$(ls -d "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager | tail -1)
+          yes | "$SDKM" --licenses > /dev/null || true
+      - run: npm ci
+      - run: npx cap sync android
+      - run: ./gradlew assembleDebug --no-daemon
+        working-directory: app/android
+      - run: cp android/app/build/outputs/apk/debug/app-debug.apk buldee-debug.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: buldee-debug-apk
+          path: app/buldee-debug.apk

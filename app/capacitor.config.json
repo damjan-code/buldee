@@ -1,0 +1,30 @@
+{
+  "appId": "ai.buldee.app",
+  "appName": "Buldee",
+  "webDir": "www",
+  "server": {
+    "url": "https://buldee.ai",
+    "errorPath": "index.html",
+    "allowNavigation": ["buldee.ai", "www.buldee.ai"]
+  },
+  "appendUserAgent": "BuldeeApp",
+  "backgroundColor": "#1f477b",
+  "ios": {
+    "contentInset": "automatic",
+    "scheme": "Buldee"
+  },
+  "android": {
+    "allowMixedContent": false
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 800,
+      "backgroundColor": "#1f477b",
+      "showSpinner": false
+    },
+    "StatusBar": {
+      "style": "DEFAULT",
+      "overlaysWebView": false
+    }
+  }
+}

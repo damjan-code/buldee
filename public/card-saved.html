@@ -31,6 +31,14 @@
 (async () => {
   const q = new URLSearchParams(location.search), h = document.getElementById("h"), p = document.getElementById("p");
   const done = (title, text, cls) => { h.textContent = title; h.className = cls || ""; p.innerHTML = text; };
+  if (q.get("app")) {
+    // Opened from the Buldee phone app: hand the result back to the app, which finishes the step.
+    q.delete("app");
+    const back = "buldee://stripe-return?" + q.toString();
+    done("Returning to Buldee…", `If the app doesn't open, <a href="${back}">tap here</a>.`);
+    location.replace(back);
+    return;
+  }
   if (q.get("cancelled")) { done("No card saved", 'You can close this tab and try again from <a href="/">Buldee</a>.'); return; }
   let d = null;
   try { const r = await fetch("/api/billing?cs=" + encodeURIComponent(q.get("cs") || ""), { cache: "no-store" }); d = r.ok ? await r.json() : null; } catch (e) {}
