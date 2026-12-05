@@ -868,7 +868,7 @@ $("#picker").addEventListener("change",e=>{ addFiles(keepFiles([...e.target.file
 document.addEventListener("drop",e=>{ if(!(e.dataTransfer&&e.dataTransfer.files.length)) return; if(view==="profile") pvStage([...e.dataTransfer.files]); else addFiles(keepFiles([...e.dataTransfer.files]).map(f=>[f.name,f.size])); });
 $("#home").onclick=()=>{$("#limitMsg").textContent="";$("#landMsg").textContent="";files=[];manual=false;$("#log").innerHTML="";render();};
 const SAMPLE_JOB="Bridgewater-Raritan Middle School Classroom Interior Renovations";
-window.buldeeSampleXlsx=(est,btn)=>saveXlsx((est?"Sample Estimate - ":"Sample Take Off - ")+SAMPLE_JOB+".xlsx",()=>buildWorkbook({job:SAMPLE_JOB,sample:true,ids:est?["daskal-takeoff","estimate"]:["daskal-takeoff"],markup:SAMPLE_MARKUP}),btn);
+window.buldeeSampleXlsx=(est,btn)=>saveXlsx((est?"Sample Estimate - ":"Sample Take Off - ")+SAMPLE_JOB+".xlsx",()=>buildWorkbook({job:SAMPLE_JOB,sample:true,ids:est?["daskal-takeoff","estimate"]:["daskal-takeoff"],markup:SAMPLE_MARKUP,noPrices:true}),btn);
 $("#sampleBid").onclick=()=>openSampleView(false);
 $("#sampleEst").onclick=()=>openSampleView(true);
 /* Web view of the sample take off, opened in a new tab, on the visitor's company letterhead (logo from My profile > Company template). */
@@ -907,14 +907,14 @@ function sampleViewHTML(p,job,est){
   const contact=[p.tel&&"Tel "+p.tel,p.fax&&"Fax "+p.fax,p.email,p.web].filter(Boolean).map(e).join(" &nbsp;·&nbsp; ");
   const irow=(t,i)=>`<tr><th>${e(t)}</th><td>${e(SAMPLE_INFO[INFO_KEYS[i]]||"")}</td></tr>`;
   const info=`<div class="infos"><table class="info"><tbody>${BT_INFO.slice(0,4).map((t,i)=>irow(t,i)).join("")}</tbody></table><table class="info"><tbody>${BT_INFO.slice(4).map((t,i)=>irow(t,i+4)).join("")}</tbody></table></div>`;
-  let sum="", gt=0; const m2=v=>"$"+Number(v).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2}), m0=v=>"$"+Math.round(v).toLocaleString("en-US");
+  let sum="";
   BT_DIVS.forEach(([no,name])=>{ const rows=BT_SAMPLE[no]||[]; if(!rows.length) return;
-    if(est){ /* Estimate: unit cost (sample price) + mark up = unit price; Total = qty incl. waste x unit price */
-      const mk=(no==="01"||no==="22")?0:SAMPLE_MARKUP/100; let dt=0;
-      sum+=`<tr class="div"><td colspan="8">Division ${e(no)} - ${e(name)}</td></tr>`+rows.map(([it,tag,q,w,u,price])=>{ const qw=q*(1+(w||0)), up=price*(1+mk), t=qw*up; dt+=t;
-        return `<tr><td>${e(it)}</td><td>${e(tag)}</td><td class="num">${n(qw)}</td><td>${e(u)}</td><td class="num">${m2(price)}</td><td class="num">${Math.round(mk*100)}%</td><td class="num">${m2(up)}</td><td class="num">${m0(t)}</td></tr>`; }).join("")+
-        `<tr class="tot"><td colspan="7">Total Division ${e(no)} - ${e(name)}</td><td class="num">${m0(dt)}</td></tr>`;
-      gt+=dt; return; }
+    if(est){ /* Estimate: template with the price columns left blank for the user */
+      const mk=(no==="01"||no==="22")?0:SAMPLE_MARKUP/100;
+      sum+=`<tr class="div"><td colspan="8">Division ${e(no)} - ${e(name)}</td></tr>`+rows.map(([it,tag,q,w,u])=>{ const qw=q*(1+(w||0));
+        return `<tr><td>${e(it)}</td><td>${e(tag)}</td><td class="num">${n(qw)}</td><td>${e(u)}</td><td class="num"></td><td class="num">${Math.round(mk*100)}%</td><td class="num"></td><td class="num"></td></tr>`; }).join("")+
+        `<tr class="tot"><td colspan="7">Total Division ${e(no)} - ${e(name)}</td><td class="num"></td></tr>`;
+      return; }
     sum+=`<tr class="div"><td colspan="5">Division ${e(no)} - ${e(name)}</td></tr>`+rows.map(([it,tag,q,w,u,,link])=>`<tr><td>${e(it)}</td><td>${e(tag)}${link?` <a href="#${e(link)}" class="tab-link" data-tab="${e(link)}">${e(link)} tab</a>`:""}</td><td class="num">${n(q)}</td><td class="num">${n(q*(1+(w||0)))}</td><td>${e(u)}</td></tr>`).join(""); });
   const trade=Object.entries(BT_TRADE_DATA).map(([name,blocks])=>`<section class="pane" id="p-${e(name)}" hidden><h2>${e(name)}</h2><div class="tw"><table><thead><tr><th>Component</th><th>Spec / size</th><th>Basis</th><th class="num">Net qty</th><th class="num">Waste</th><th class="num">Qty incl. waste</th><th>Unit</th></tr></thead><tbody>`+
     blocks.map(([head,lines])=>`<tr class="div"><td colspan="7">${e(head)}</td></tr>`+lines.map(([c,sp,b,q,w,u])=>`<tr><td>${e(c)}</td><td>${e(sp)}</td><td>${e(b)}</td><td class="num">${n(q)}</td><td class="num">${Math.round((w||0)*100)}%</td><td class="num">${n(q*(1+(w||0)))}</td><td>${e(u)}</td></tr>`).join("")).join("")+`</tbody></table></div></section>`).join("");
@@ -925,11 +925,11 @@ function sampleViewHTML(p,job,est){
 <div class="acts"><button type="button" id="print">Print</button><button type="button" class="primary" id="xlsx">Download Excel</button></div></div>
 <main class="sheet">
 ${viewHead(p)}
-<div class="ttl"><h1>${e(job)} <span class="tag">Sample</span></h1><button type="button" class="dlx" id="xlsx2">Download Excel file</button></div><p class="dlmsg" id="dlmsg" role="status"></p><p class="sub">${est?`Priced estimate on the Buldee Estimate Template. Unit price = unit cost plus ${SAMPLE_MARKUP}% mark up (none on Divisions 01 and 22).`:"Quantity takeoff on the Buldee Estimate Template. Quantities only, no pricing."}</p>
+<div class="ttl"><h1>${e(job)} <span class="tag">Sample</span></h1><button type="button" class="dlx" id="xlsx2">Download Excel file</button></div><p class="dlmsg" id="dlmsg" role="status"></p><p class="sub">${est?`Estimate template on the Buldee Estimate Template. Enter a unit cost per line; unit price = unit cost plus ${SAMPLE_MARKUP}% mark up (none on Divisions 01 and 22) and Total = qty x unit price.`:"Quantity takeoff on the Buldee Estimate Template. Quantities only, no pricing."}</p>
 <section class="pane" id="p-Summary"><h2>Project information</h2>${info}
 ${est?`<h2>Estimate by CSI division</h2><div class="tw"><table><thead><tr><th>Item</th><th>Spec / tag</th><th class="num">Qty incl. waste</th><th>Unit</th><th class="num">Unit cost</th><th class="num">Mark up</th><th class="num">Unit price</th><th class="num">Total</th></tr></thead><tbody>${sum}
-<tr class="tot"><td colspan="7">Bond (1.85% of total)</td><td class="num">${m0(gt*0.0185)}</td></tr><tr class="div"><td colspan="7">GRAND TOTAL - ALL DIVISIONS</td><td class="num">${m0(gt*1.0185)}</td></tr></tbody></table></div>
-<p class="notes">This is a sample: quantities and unit costs are examples, not read from real drawings or quotes. Confirm prices with sub quotes before bidding.</p></section>`
+<tr class="tot"><td colspan="7">Bond (1.85% of total)</td><td class="num"></td></tr><tr class="div"><td colspan="7">GRAND TOTAL - ALL DIVISIONS</td><td class="num"></td></tr></tbody></table></div>
+<p class="notes">This is a sample: quantities are examples, not read from real drawings. Prices are left blank for your own unit costs.</p></section>`
 :`<h2>Quantities by CSI division</h2><div class="tw"><table><thead><tr><th>Item</th><th>Spec / tag</th><th class="num">Net qty</th><th class="num">Qty incl. waste</th><th>Unit</th></tr></thead><tbody>${sum}</tbody></table></div>
 <p class="notes">This is a sample: quantities are examples, not read from real drawings. Waste: ACT, LVT and base 10%; paint 5%; counted items 0%.</p></section>`}
 ${trade}
@@ -1556,9 +1556,9 @@ async function readProjectInfo(list,onMsg){
   if(info.start&&info.finish&&!info.duration&&d(info.start)&&d(info.finish)) info.duration=Math.round((d(info.finish)-d(info.start))/864e5)+" calendar days (calc.)";
   return info;
 }
-const SAMPLE_INFO={owner:"Sample County Board of Education",architect:"Sample Architects, LLC",bid:"January 15, 2027, 2:00 PM",start:"March 1, 2027",finish:"August 27, 2027",duration:"180 calendar days",lds:"$500 per calendar day"};
+const SAMPLE_INFO={owner:"Sample County Board of Education",architect:"Sample Architects, LLC",bid:"January 15, 2027, 2:00 PM",start:"March 1, 2027",finish:"August 27, 2027",duration:"180 calendar days",lds:"Per bid form, per calendar day"};
 const INFO_KEYS=["owner","architect","bid","start","finish","duration","lds"];
-function btSummary(wb,p,job,mode,info,markup){ /* mode: "blank" | "takeoff" | "priced" */
+function btSummary(wb,p,job,mode,info,markup,noPrices){ /* mode: "blank" | "takeoff" | "priced" */
   const ws=wb.addWorksheet("Summary",{views:[{state:"frozen",ySplit:13}]});
   ws.columns=BT_W.map(w=>({width:w}));
   btTitle(wb,ws,p,mode==="blank"?"Buldee Estimate Template":mode==="priced"?"Estimate":"Quantity takeoff",job);
@@ -1572,7 +1572,7 @@ function btSummary(wb,p,job,mode,info,markup){ /* mode: "blank" | "takeoff" | "p
     (mode==="blank"?[]:(BT_SAMPLE[no]||[])).forEach(([it,tag,q,w,u,price,link])=>{
       const row=ws.getRow(r); row.getCell(1).value=it; row.getCell(2).value=tag;
       row.getCell(3).value=q; row.getCell(4).value={formula:w?`C${r}*(1+${w})`:`C${r}`}; row.getCell(5).value=u;
-      if(mode==="priced"){ row.getCell(6).value=price; row.getCell(8).value=(no==="01"||no==="22")?0:((markup==null?15:markup)/100); row.getCell(12).value="Sample unit price - confirm with sub quotes"; }
+      if(mode==="priced"){ row.getCell(6).value=noPrices?null:price; row.getCell(8).value=(no==="01"||no==="22")?0:((markup==null?15:markup)/100); if(!noPrices) row.getCell(12).value="Sample unit price - confirm with sub quotes"; }
       row.getCell(7).value={formula:`D${r}*F${r}`}; row.getCell(9).value={formula:`G${r}*H${r}`}; row.getCell(11).value={formula:`G${r}+I${r}`};
       btStyleRow(row,1,12,{}); row.getCell(3).numFmt="#,##0"; row.getCell(4).numFmt="#,##0"; [6,7,9,11].forEach(c=>row.getCell(c).numFmt=BT_MONEY); row.getCell(8).numFmt="0%";
       if(link) row.getCell(2).note=`Quantity from the ${link} tab`;
@@ -1591,7 +1591,7 @@ function btSummary(wb,p,job,mode,info,markup){ /* mode: "blank" | "takeoff" | "p
   btStyleRow(g,1,12,{font:{bold:true},fill:BT_BAND}); [7,9,11].forEach(c=>g.getCell(c).numFmt=BT_MONEY); r+=2;
   const k=ws.getCell(`A${r}`); k.value="KEY ASSUMPTIONS / ITEMS TO CONFIRM"; k.font={name:"Arial",size:10,bold:true}; r++;
   const notes=mode==="blank"?["Quantities: Net qty = measured; Qty incl. waste = Net x (1 + waste). Default waste: flooring/tile/ACT/GWB 10%, paint 5%, counted items 0%.","Prices go in Price Each (F) and Mark up % (H); Cost, Mark up Value and Total Value calculate."]
-    :["Prototype: these lines are sample quantities, not read from your drawings.","Waste factors: ACT, LVT, base 10%; paint 5%; counted items 0%."].concat(mode==="priced"?["Unit prices are samples. Confirm with sub quotes before bidding."]:["No pricing. Price Each, Mark up % and Price basis are left for the Estimate."]);
+    :["Prototype: these lines are sample quantities, not read from your drawings.","Waste factors: ACT, LVT, base 10%; paint 5%; counted items 0%."].concat(mode==="priced"?[noPrices?"Enter your unit costs in Price Each (F); Cost, Mark up Value and Total Value calculate.":"Unit prices are samples. Confirm with sub quotes before bidding."]:["No pricing. Price Each, Mark up % and Price basis are left for the Estimate."]);
   notes.forEach((t,i)=>{ const c=ws.getCell(`A${r+i}`); c.value=`${i+1}. ${t}`; c.font={name:"Arial",size:10,color:{argb:"FF555555"}}; });
   ws.pageSetup={orientation:"landscape",fitToPage:true,fitToWidth:1,fitToHeight:0};
   return ws;
@@ -1634,7 +1634,7 @@ function makeWorkbook(rec){
   const wb=new ExcelJS.Workbook(); wb.creator="Buldee"; const job=(rec.info&&rec.info.name)||rec.job||"Job"; const ids=rec.ids||[];
   const tabs=SKILLS.filter(s=>ids.includes(s.id)).flatMap(s=>s.out);
   const hasT=ids.includes("daskal-takeoff"), hasE=ids.includes("estimate");
-  if(hasT||hasE||!tabs.length) btSummary(wb,profile,job,hasE?"priced":"takeoff",rec.sample?SAMPLE_INFO:rec.info,rec.markup);
+  if(hasT||hasE||!tabs.length) btSummary(wb,profile,job,hasE?"priced":"takeoff",rec.sample?SAMPLE_INFO:rec.info,rec.markup,rec.noPrices);
   tabs.forEach(t=>{ const b=BT_TABS[t]; if(b) b(wb,profile,job); });
   return wb;
 }
