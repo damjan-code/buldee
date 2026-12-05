@@ -1225,6 +1225,10 @@ async function addFunds(){
   m.textContent="Finish the payment in the Stripe tab. Your balance updates here when it's done.";
   const t=setInterval(async()=>{ let at=""; try{ at=localStorage.getItem("buldee-card-at")||""; }catch(e){} if(at!==before){ clearInterval(t); const d=await showBalance(); m.textContent=`Added. Your balance is ${money(d&&d.balanceCents)}.`; if(d&&d.card) rgCardDone(d.card,true); } },1500);
 }
+/* When Stripe finishes in another tab (card saved or funds added), refresh the balance here and keep the
+   billing token on the account, even if this tab missed the moment (popup blocked, tab asleep). */
+addEventListener("storage",e=>{ if(e.key==="buldee-billing"||e.key==="buldee-card-at"){ keepBilling(); if(view==="profile") showBalance(); } });
+addEventListener("focus",()=>{ if(BILLING&&view==="profile"){ keepBilling(); showBalance(); } });
 async function setupRegPay(){
   if(!BILLING) return;
   $("#pvTopBtn").onclick=addFunds;
