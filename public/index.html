@@ -224,6 +224,25 @@ table.proj td:nth-child(2){white-space:nowrap}
 .pcard{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px 16px;align-items:start;margin-top:8px}
 .pcard .av{width:64px;height:64px;border-radius:999px;background:var(--navy);color:var(--navy-ink);display:flex;align-items:center;justify-content:center;font-family:var(--display);font-weight:800;font-size:24px;overflow:hidden}
 .pcard .av img{width:100%;height:100%;object-fit:contain;background:#fff}
+.pcard .av img.photo{object-fit:cover}
+.pcard .av svg{width:100%;height:100%;display:block}
+.avwrap{position:relative;flex:none}
+.avwrap .av{cursor:pointer}
+.avwrap .av:focus-visible{outline:2px solid var(--navy);outline-offset:3px}
+.avmenu{position:absolute;top:100%;left:0;z-index:5;padding-top:6px;display:none}
+.avmenu .in{display:flex;flex-direction:column;min-width:130px;background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(15,23,42,.14);overflow:hidden}
+.avmenu button{border:0;border-radius:0;background:none;text-align:left;padding:9px 12px;font-size:14px;cursor:pointer;color:var(--ink)}
+.avmenu button+button{border-top:1px solid var(--line)}
+.avmenu button:hover,.avmenu button:focus-visible{background:var(--bg)}
+.avwrap:hover .avmenu,.avwrap:focus-within .avmenu,.avwrap.open .avmenu{display:block}
+.avpick{grid-column:1 / -1;border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--bg)}
+.avpick p{margin:0 0 10px;font-size:14px;color:var(--muted)}
+.avgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:10px}
+.avgrid button{padding:0;border:2px solid transparent;border-radius:999px;background:none;cursor:pointer;aspect-ratio:1;overflow:hidden}
+.avgrid button svg{width:100%;height:100%;display:block}
+.avgrid button:hover,.avgrid button:focus-visible{border-color:var(--navy)}
+.avgrid button[aria-pressed="true"]{border-color:var(--amber)}
+.avpick .row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
 .pcard h3{margin:0;font-family:var(--display);font-size:20px}
 .pcard .meta{color:var(--muted);font-size:14px;margin:2px 0 0}
 .pcard dl{grid-column:1 / -1;display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 16px;margin:0;font-size:14px}
@@ -1050,11 +1069,38 @@ function cardHTML(){
   const nm=[u.first,u.last].filter(Boolean).join(" ")||u.name||"Your name";
   const ini=nm.split(/\s+/).map(w=>w[0]||"").join("").slice(0,2).toUpperCase()||"B";
   const rows=[["Email",u.email],["Phone",u.phone],["Industry",u.industry],["Signed in with",u.via==="email"?"Email and password":u.via],["Company address",c.addr],["Company phone",c.tel],["Company email",c.email],["Website",c.web]].filter(r=>r[1]);
-  return `<div class="av">${c.logo?`<img src="${c.logo}" alt="Company logo">`:esc(ini)}</div>
+  const face=u.photo&&/^data:image\/(jpeg|png|webp);base64,/.test(u.photo)?`<img class="photo" src="${u.photo}" alt="Your photo">`:AVATARS[u.avatar]!==undefined?avatarSvg(u.avatar):c.logo?`<img src="${c.logo}" alt="Company logo">`:esc(ini);
+  return `<div class="avwrap" id="avWrap"><div class="av" tabindex="0" role="button" aria-haspopup="menu" aria-label="Change profile picture" title="Change profile picture">${face}</div>
+      <div class="avmenu" role="menu"><div class="in"><button type="button" role="menuitem" id="avImg">Add image</button><button type="button" role="menuitem" id="avPickBtn">Avatar</button></div></div></div>
     <div><h3>${esc(nm)}</h3><p class="meta">${[u.role,u.company||c.name].filter(Boolean).map(esc).join(" · ")||"Add your role and company"}</p></div>
     <dl>${rows.map(r=>`<dt>${r[0]}</dt><dd>${esc(r[1])}</dd>`).join("")}</dl>
+    ${avPickOpen?`<div class="avpick" id="avPick"><p>Choose an avatar</p><div class="avgrid">${AVATARS.map((_,i)=>`<button type="button" data-av="${i}" aria-label="Avatar ${i+1}" aria-pressed="${u.avatar===i&&!u.photo}">${avatarSvg(i)}</button>`).join("")}</div>
+      <div class="row"><button type="button" id="avNone">Use my initials</button><button type="button" id="avClose">Done</button></div></div>`:""}
     <div class="acts"><button id="pvEdit">Edit profile</button></div>`;
 }
+/* Profile picture: hover (or tap) the circle for Add image or Avatar. A photo is shrunk to 192px before saving. */
+let avPickOpen=false;
+const AVATARS=[["#1f4e79","#f5b700","#f1c27d","#e5e7eb"],["#c47a12","#ffffff","#c68642","#1f2937"],["#2e7d5b","#f97316","#8d5524","#bef264"],["#7a3e9d","#facc15","#e0ac69","#f97316"],["#b23b3b","#ffffff","#ffdbac","#334155"],["#3b6fb2","#f97316","#a0522d","#e5e7eb"],["#5a5f66","#f5b700","#f1c27d","#bef264"],["#0f766e","#ffffff","#c68642","#f97316"]];
+function avatarSvg(i){ const [bg,hat,skin,shirt]=AVATARS[i]||AVATARS[0];
+  return `<svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" fill="${bg}"/><path d="M10 64c2-13 11-20 22-20s20 7 22 20z" fill="${shirt}"/><rect x="29" y="40" width="6" height="6" fill="${skin}"/><circle cx="32" cy="32" r="11" fill="${skin}"/><path d="M19 28a13 12.5 0 0 1 26 0z" fill="${hat}"/><rect x="15" y="26.5" width="34" height="4" rx="2" fill="${hat}"/><rect x="30.5" y="15.5" width="3" height="11" rx="1.5" fill="rgba(0,0,0,.14)"/></svg>`; }
+function saveFace(patch){ Object.assign(user,patch); Object.keys(patch).forEach(k=>{ if(patch[k]===undefined) delete user[k]; });
+  try{localStorage.setItem("buldee-user",JSON.stringify(user));}catch(e){} saveAcct(user); if(typeof syncProfile==="function") syncProfile(); fillProfile(); }
+function pickPhoto(){ const inp=document.createElement("input"); inp.type="file"; inp.accept="image/png,image/jpeg,image/webp,image/gif";
+  inp.onchange=()=>{ const f=inp.files&&inp.files[0]; if(!f) return; const url=URL.createObjectURL(f), im=new Image();
+    im.onload=()=>{ const n=192, cv=document.createElement("canvas"); cv.width=cv.height=n; const sz=Math.min(im.width,im.height);
+      cv.getContext("2d").drawImage(im,(im.width-sz)/2,(im.height-sz)/2,sz,sz,0,0,n,n); URL.revokeObjectURL(url);
+      avPickOpen=false; saveFace({photo:cv.toDataURL("image/jpeg",.82),avatar:undefined}); };
+    im.onerror=()=>{ URL.revokeObjectURL(url); toast("That file isn't an image we can use. Try a JPG or PNG."); };
+    im.src=url; };
+  inp.click(); }
+function wireFace(){ const w=$("#avWrap"); if(!w) return; const av=w.querySelector(".av");
+  av.onclick=()=>w.classList.toggle("open"); av.onkeydown=e=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); w.classList.toggle("open"); } };
+  $("#avImg").onclick=()=>{ w.classList.remove("open"); pickPhoto(); };
+  $("#avPickBtn").onclick=()=>{ w.classList.remove("open"); avPickOpen=true; fillProfile(); const g=document.querySelector("#avPick button"); if(g) g.focus(); };
+  document.querySelectorAll("#avPick [data-av]").forEach(b=>b.onclick=()=>{ saveFace({avatar:+b.dataset.av,photo:undefined}); });
+  if($("#avNone")) $("#avNone").onclick=()=>{ avPickOpen=false; saveFace({avatar:undefined,photo:undefined}); };
+  if($("#avClose")) $("#avClose").onclick=()=>{ avPickOpen=false; fillProfile(); }; }
+document.addEventListener("click",e=>{ const w=$("#avWrap"); if(w&&!w.contains(e.target)) w.classList.remove("open"); });
 function regDone(){ return !!(user&&user.first&&user.last&&user.company&&user.phone&&user.email); }
 function setEdit(on){ $("#pvForm").hidden=!on; $("#pvCard").hidden=on; if(on){ $("#pvDone").textContent=""; $("#pv-first").focus(); } }
 function fillProfile(){
@@ -1067,7 +1113,7 @@ function fillProfile(){
   $("#pv-industry").value=user.industry||""; $("#pv-email").readOnly=!!sess; $("#pv-email").title=sess?"This is your login email.":"";
   $("#pvSaved").textContent="";
   const rd=regDone(); $("#pvUpPanel").hidden=!rd; $("#pvRegNote").hidden=rd; document.querySelector(".pv-grid").classList.toggle("solo",!rd);
-  $("#pvCard").innerHTML=cardHTML(); $("#pvEdit").onclick=()=>setEdit(true); setEdit(!rd);
+  $("#pvCard").innerHTML=cardHTML(); wireFace(); $("#pvEdit").onclick=()=>setEdit(true); setEdit(!rd);
   { const n=freeLeft(), paid=BILLING?`After that, each run is charged to your card when it finishes: its AI cost plus ${BILLING.markupPercent}%.`:"";
     $("#pvPlanPill").className="pill "+(n||BILLING?"rec":"next"); $("#pvPlanPill").textContent=n?`${n} free take off${n>1?"s":""} left`:BILLING?"Pay per run":"Free take offs used";
     $("#pvPlanTxt").textContent=n?`You have ${n} of ${FREE_TAKEOFFS} free take offs left. ${paid}`.trim():BILLING?`Each run is charged to your card when it finishes: its AI cost plus ${BILLING.markupPercent}%.`:"You have used your free take offs."; }
