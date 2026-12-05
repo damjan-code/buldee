@@ -11,7 +11,7 @@ export const config = { matcher: "/:path*" };
 
 const COOKIE = "buldee_site";
 const DEFAULT_USER = "admin";
-const DEFAULT_PASS_SHA256 = "ecac2381e2775fdcc29481facf93ab5d129d66dbf98bd491b1e8a6669d736465";
+const DEFAULT_PASS_SHA256 = "edb8cef731153142e8e8cd190ae369ea7b6cb05cd7f4f4060c5964d465f424b7";
 const enc = new TextEncoder();
 
 async function sha256hex(s: string): Promise<string> {
