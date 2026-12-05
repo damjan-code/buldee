@@ -1699,12 +1699,30 @@ function cellPlain(ws,val,r,c){
   }
   return v;
 }
+/* Owner and Architect: the name only, without address, contact or notes in brackets (Damjan 2026-12-05). */
+function ownerName(v){ const n=String(v).replace(/\s*[\[(][^\])]*[\])]/g,"").split(/,|;|\s+-\s+|\n/)[0].trim(); return n||String(v).trim(); }
+/* Bid date: just the date and time of the bid, no pre-bid meeting or source notes (Damjan 2026-12-05). */
+function bidDate(v){ const n=String(v).replace(/\s*[\[(][^\])]*[\])]/g,"").split(/;|\n|[,.]?\s*pre-?\s*bid/i)[0].replace(/[\s,;.]+$/,"").trim(); return n||String(v).trim(); }
+/* Start date: the date only; Finish date: the final (last) date only (Damjan 2026-12-05). Falls back to the text without notes when no date is written. */
+const MON="(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\\.?";
+const DATE_RE=new RegExp(`\\b(?:${MON}\\s+\\d{1,2}(?:st|nd|rd|th)?,?\\s+\\d{4}|\\d{1,2}\\s+${MON},?\\s+\\d{4}|\\d{1,2}/\\d{1,2}/\\d{2,4}|\\d{4}-\\d{2}-\\d{2})\\b`,"i");
+function dateOnly(v,last){ const t=String(v), all=t.match(new RegExp(DATE_RE.source,"gi")); return all?all[last?all.length-1:0]:t.replace(/\s*[\[(][^\])]*[\])]/g,"").trim(); }
+/* Duration: the calendar days from the start date to the finish date (Damjan 2026-12-05). */
+function dateVal(t){ t=String(t||""); let m=t.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/); if(m) return Date.UTC(+m[3]<100?2000+ +m[3]:+m[3],+m[1]-1,+m[2]);
+  m=t.match(/^(\d{4})-(\d{2})-(\d{2})$/); if(m) return Date.UTC(+m[1],+m[2]-1,+m[3]);
+  const mi=["jan","feb","mar","apr","may","jun","jul","aug","sep","oct","nov","dec"].findIndex(x=>new RegExp("\\b"+x,"i").test(t)), y=t.match(/\b(\d{4})\b/), d=t.replace(/\b\d{4}\b/,"").match(/\b(\d{1,2})\b/);
+  return mi>=0&&y&&d?Date.UTC(+y[1],mi,+d[1]):null; }
+function durationDays(info){ const g=k=>(info.find(([a])=>new RegExp("^"+k,"i").test(a))||[])[1];
+  const s=dateVal(g("start date")), f=dateVal(g("finish date")); if(s==null||f==null||f<s) return null; return Math.round((f-s)/864e5)+" calendar days"; }
+/* Liquidated damages: the dollar value only (Damjan 2026-12-05). */
+function dollars(v){ const m=String(v).match(/\$\s?\d[\d,]*(?:\.\d+)?/); return m?m[0].replace(/\s/g,""):String(v).replace(/\s*[\[(][^\])]*[\])]/g,"").trim(); }
 function parseSummary(ws){
   if(!ws) return null;
   const val=wsEval(ws), T=(r,c)=>{ const v=cellPlain(ws,val,r,c); return v==null?"":String(v).trim(); }, N=(r,c)=>{ const v=cellPlain(ws,val,r,c); return typeof v==="number"&&isFinite(v)?v:null; };
   let hdr=0; for(let r=1;r<=Math.min(ws.rowCount,60);r++){ if(/^item$/i.test(T(r,1))&&/^spec/i.test(T(r,2))){ hdr=r; break; } }
   if(!hdr) return null;
-  const info=[]; for(let r=2;r<hdr;r++){ const a=T(r,1), b=T(r,2); if(a&&!/^item$/i.test(a)&&b&&!/^info$/i.test(b)&&a.length<40) info.push([a,b]); }
+  const info=[]; for(let r=2;r<hdr;r++){ const a=T(r,1), b=T(r,2); if(a&&!/^item$/i.test(a)&&b&&!/^info$/i.test(b)&&a.length<40) info.push([a,/^(owner|architect)\b/i.test(a)?ownerName(b):/^bid date/i.test(a)?bidDate(b):/^start date/i.test(a)?dateOnly(b):/^finish date/i.test(a)?dateOnly(b,true):/^liquidated/i.test(a)?dollars(b):b]); }
+  { const dd=durationDays(info), di=info.findIndex(([a])=>/^duration/i.test(a)); if(dd&&di>=0) info[di][1]=dd; }
   const divs=[], notes=[]; let cur=null, done=false;
   for(let r=hdr+1;r<=ws.rowCount;r++){
     const a=T(r,1); if(!a) continue;
