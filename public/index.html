@@ -101,6 +101,9 @@ select.kind{font:inherit;font-size:12px;border:1px solid var(--line);border-radi
 .log{margin-top:16px;display:flex;flex-direction:column;gap:12px}
 .job-run{border:1px solid var(--line);border-radius:8px;padding:12px 14px}
 .job-run h4{margin:0 0 6px;font-family:var(--display);font-size:14px;display:flex;justify-content:space-between;gap:8px}
+.runctl{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+.stopbtn{font:600 12px var(--body,inherit);padding:4px 14px;border-radius:999px;border:1px solid #c0392b;background:#c0392b;color:#fff;cursor:pointer}
+.stopbtn:disabled{background:transparent;border-color:var(--line);color:var(--muted,#999);cursor:default;opacity:.7}
 .steps{list-style:none;margin:0;padding:0;font-size:13px;display:flex;flex-direction:column;gap:3px}
 .steps li{display:flex;gap:8px}
 .steps li::before{content:"○";color:var(--off);width:14px;flex:none}
@@ -1416,11 +1419,12 @@ function fillProfile(){
   $("#pvTplEdit").textContent = profile ? "Edit company template" : "Set up company template";
   let pr=[]; try{ pr=JSON.parse(localStorage.getItem("buldee-projects")||"[]"); }catch(e){}
   fillRunCosts(pr);
-  $("#pvProjects").innerHTML = pr.length ? `<div class="tw"><table class="proj"><thead><tr><th>Job name</th><th>Excel file</th></tr></thead><tbody>${pr.map((x,i)=>`<tr><td>${esc(x.job)}${x.sample?' <span class="pill off">Sample</span>':""}<div class="sub" style="margin:2px 0 0">${esc(x.date)} · ${(x.tools||[]).map(esc).join(", ")}</div></td><td><div class="xrow"><span class="mono">${esc((x.outs||[])[0]||"")}</span>${x.live&&x.status==="payment_failed"?`<span class="pill off">Payment needed</span><button class="primary ppay" data-i="${i}" type="button">Pay</button>`:x.live&&x.status!=="done"?`<span class="pill ${x.status==="failed"?"off":"next"}">${x.status==="failed"?"Failed":"Running"}</span>`:`<button class="vwp" data-i="${i}" type="button">View</button><button class="primary dlp" data-i="${i}" type="button">Download</button>`}<button class="xdel pdel" data-i="${i}" type="button" aria-label="Delete ${esc(x.job)}" title="Delete project">&times;</button></div></td></tr>`).join("")}</tbody></table></div>`
+  $("#pvProjects").innerHTML = pr.length ? `<div class="tw"><table class="proj"><thead><tr><th>Job name</th><th>Excel file</th></tr></thead><tbody>${pr.map((x,i)=>`<tr><td>${esc(x.job)}${x.sample?' <span class="pill off">Sample</span>':""}<div class="sub" style="margin:2px 0 0">${esc(x.date)} · ${(x.tools||[]).map(esc).join(", ")}</div></td><td><div class="xrow"><span class="mono">${esc((x.outs||[])[0]||"")}</span>${x.live&&x.status==="payment_failed"?`<span class="pill off">Payment needed</span><button class="primary ppay" data-i="${i}" type="button">Pay</button>`:x.live&&x.status!=="done"?`<span class="pill ${x.status==="failed"?"off":"next"}">${x.status==="failed"?(x.reason==="stopped"?"Stopped":"Failed"):"Running"}</span><button class="stopbtn pstop" data-i="${i}" type="button"${x.status==="running"?"":" disabled"}>Stop</button>`:`<button class="vwp" data-i="${i}" type="button">View</button><button class="primary dlp" data-i="${i}" type="button">Download</button>`}<button class="xdel pdel" data-i="${i}" type="button" aria-label="Delete ${esc(x.job)}" title="Delete project">&times;</button></div></td></tr>`).join("")}</tbody></table></div>`
     : '<p class="empty">No projects yet. Upload a job and it will show up here with its Excel file.</p>';
   $("#pvProjects").querySelectorAll(".dlp").forEach(b=>b.onclick=e=>downloadProject(pr[+b.dataset.i],e.target));
   $("#pvProjects").querySelectorAll(".vwp").forEach(b=>b.onclick=e=>openProjectView(pr[+b.dataset.i],e.target));
   pr.filter(x=>x.live&&x.runId&&x.status!=="done"&&x.status!=="failed"&&x.status!=="payment_failed").forEach(x=>pollRun(x.runId));
+  $("#pvProjects").querySelectorAll(".pstop").forEach(b=>b.onclick=async()=>{ const x=pr[+b.dataset.i]; b.disabled=true; b.textContent="Stopping…"; if(!(await stopRun(x.runId))){ b.textContent="Stop"; b.disabled=false; } });
   $("#pvProjects").querySelectorAll(".ppay").forEach(b=>b.onclick=()=>{ const x=pr[+b.dataset.i]; closeProfile(); retryPay(x.runId,`Your card wasn't charged for ${x.job} (${money(x.bill&&x.bill.chargeCents)}): ${String((x.bill&&x.bill.message)||"it was declined").replace(/\.+$/,"")}.`); });
   $("#pvProjects").querySelectorAll(".pdel").forEach(b=>b.onclick=()=>{ const box=b.parentElement; const i=+b.dataset.i;
     box.innerHTML='<div class="delask"><span>Delete this project and its Excel file?</span><button type="button" class="danger">Delete</button><button type="button">Cancel</button></div>';
@@ -1954,10 +1958,10 @@ async function runLive(job,tool,markup){
   const log=$("#log"); log.innerHTML=""; $("#run").disabled=true;
   const s=SKILLS.find(k=>k.id===(est?"estimate":"daskal-takeoff"));
   const card=document.createElement("div"); card.className="job-run";
-  card.innerHTML=`<h4><span>${s.name} <code class="skilltag">${est?"/estimate":"/daskal-takeoff"}</code></span><span class="pill next">Running</span></h4><ul class="steps"><li class="active">Uploading ${files.length} file${files.length>1?"s":""}</li><li>${est?`Pricing the job at ${markup}% markup (runs the takeoff first if you didn't upload one; often 30 to 90 minutes)`:"Running the takeoff on Anthropic (often 20 to 60 minutes)"}</li><li>Saving the Excel file on the Buldee Estimate Template</li></ul><p class="sub" id="liveMsg" style="margin:8px 0 0"></p>`;
+  card.innerHTML=`<h4><span>${s.name} <code class="skilltag">${est?"/estimate":"/daskal-takeoff"}</code></span><span class="runctl"><span class="pill next">Running</span><button class="stopbtn" type="button" disabled title="Stop is available while the run is working">Stop</button></span></h4><ul class="steps"><li class="active">Uploading ${files.length} file${files.length>1?"s":""}</li><li>${est?`Pricing the job at ${markup}% markup (runs the takeoff first if you didn't upload one; often 30 to 90 minutes)`:"Running the takeoff on Anthropic (often 20 to 60 minutes)"}</li><li>Saving the Excel file on the Buldee Estimate Template</li></ul><p class="sub" id="liveMsg" style="margin:8px 0 0"></p>`;
   log.appendChild(card);
-  const lis=card.querySelectorAll("li"), pill=card.querySelector(".pill"), msg=card.querySelector("#liveMsg");
-  const fail=t=>{ pill.className="pill off"; pill.textContent="Stopped"; msg.textContent=t; $("#run").disabled=false; };
+  const lis=card.querySelectorAll("li"), pill=card.querySelector(".pill"), msg=card.querySelector("#liveMsg"), stopB=card.querySelector(".stopbtn");
+  const fail=t=>{ stopB.disabled=true; pill.className="pill off"; pill.textContent="Stopped"; msg.textContent=t; $("#run").disabled=false; };
   const xname=outName(job,est);
   let blobs=[];
   try{
@@ -1995,16 +1999,19 @@ async function runLive(job,tool,markup){
   if(free) useFree();
   updateBadge();
   msg.innerHTML='Running. You can leave this page: the job is in <a href="#profile">My projects</a> and its Excel file appears there when it\'s done.';
+  // Stop is live only while the run is working (Damjan 2026-12-05).
+  stopB.disabled=false; stopB.title="Stop this run";
+  stopB.onclick=async()=>{ stopB.disabled=true; stopB.textContent="Stopping…"; if(await stopRun(runId)){ stopB.textContent="Stop"; fail("You stopped this run. You weren't charged."); } else { stopB.textContent="Stop"; stopB.disabled=false; msg.textContent="Couldn't stop the run. Try again."; } };
   pollRun(runId,{onDone:x=>{
-    lis[1].className="done"; lis[2].className="done"; pill.className="pill rec"; pill.textContent="Done";
+    stopB.disabled=true; lis[1].className="done"; lis[2].className="done"; pill.className="pill rec"; pill.textContent="Done";
     msg.textContent=free?`Free take off (${freeLeft()} left).`:billText(x&&x.bill);
     const xf=document.createElement("div"); xf.className="xfile";
     xf.innerHTML=`<div class="xicon">XLSX</div><div class="xbody"><b>${esc(xname)}</b><span>${est?"Priced estimate":"Takeoff"} on the Buldee Estimate Template</span></div>`;
     log.appendChild(xf); viewFirst(xf,x);
     const saved=document.createElement("p"); saved.className="savednote"; saved.innerHTML='&#10003; Added to My projects. <a href="#profile">Go to My projects</a>'; log.appendChild(saved);
     $("#run").disabled=false;
-  },onFail:reason=>fail(reason==="budget_reached"?"The run hit its spending cap before finishing. You were not charged.":"The run stopped before finishing ("+reason+"). You were not charged."),
-    onPayFail:b=>{ payFail(runId,b,{pill,msg}); $("#run").disabled=false; }});
+  },onFail:reason=>fail(reason==="stopped"?"You stopped this run. You weren't charged.":reason==="budget_reached"?"The run hit its spending cap before finishing. You were not charged.":"The run stopped before finishing ("+reason+"). You were not charged."),
+    onPayFail:b=>{ stopB.disabled=true; payFail(runId,b,{pill,msg}); $("#run").disabled=false; }});
 }
 /* Payment and run costs (Damjan 2026-12-05): each run's AI cost, Buldee's service fee and how it was paid, in one table. */
 function fillRunCosts(pr){
@@ -2063,6 +2070,11 @@ async function retryPay(runId,why){
   });
 }
 
+/* Stop button: mark the run stopped on the server and interrupt it. No Excel file, no charge. */
+async function stopRun(runId){
+  try{ const r=await liveFetch("/api/run-status?id="+encodeURIComponent(runId),{method:"POST"}); if(!r.ok) return false; }catch(e){ return false; }
+  updateRun(runId,{status:"failed",reason:"stopped"}); return true;
+}
 const POLLING=new Set();
 async function pollRun(runId,cb){
   if(POLLING.has(runId)&&!cb) return; POLLING.add(runId);
