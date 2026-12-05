@@ -850,6 +850,7 @@ $("#emailSign").addEventListener("submit",async e=>{ e.preventDefault(); const e
   if(!dbOff(x)){
     if(x.d.ok){ $("#signPass").value=""; useAccount(x.d.token,x.d.account); return; }
     if(x.d.error==="unverified"){ $("#signModal").hidden=true; showConfirmWait(em); return; }
+    if(x.d.error==="no_account"){ err.innerHTML=""; err.append("There's no Buldee account for "+em+" yet. "); const r=document.createElement("button"); r.type="button"; r.className="reglink"; r.textContent="Register"; r.onclick=()=>{ $("#signModal").hidden=true; $("#regModal").hidden=false; $("#rg-email").value=em; $("#rg-first").focus(); }; err.append(r," to create it."); return; }
     err.textContent=x.d.error==="bad_login"?"That email and password don't match. Try again or use \"Forgot user name or password?\" below.":"We couldn't log you in right now. Please try again."; return; }
   if(p&&p.det&&p.det.email.toLowerCase()===em.toLowerCase()){ $("#signModal").hidden=true; showConfirmWait(em); return; }
   const k=findAcct(em); signIn("email",k&&k.name||em,{email:em}); });
