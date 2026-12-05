@@ -40,6 +40,8 @@ header.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:spac
 .brand p{margin:2px 0 0;color:var(--muted);font-size:13px;text-transform:uppercase;letter-spacing:.08em}
 .proto{font-family:var(--mono);font-size:12px;background:var(--amber-soft);color:var(--warn);padding:4px 10px;border-radius:4px}
 .job{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:16px}
+.job.need input{border-color:#c0392b;box-shadow:0 0 0 3px rgba(192,57,43,.15)}
+.job .jobhint{flex-basis:100%;font-size:13px;color:#c0392b;margin:0}
 .job label{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
 .job input{font:inherit;font-weight:600;border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:6px 10px;border-radius:6px;min-width:0;flex:1 1 320px}
 .grid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:20px}
@@ -398,7 +400,8 @@ table.costs td.num,table.costs th.num{text-align:right;white-space:nowrap}table.
 
   <div class="job">
     <label for="jobName">Job</label>
-    <input id="jobName" value="12-03-2026 Bridgewater-Raritan Middle School Classroom Interior Renovations" placeholder="Job name">
+    <input id="jobName" value="12-03-2026 Bridgewater-Raritan Middle School Classroom Interior Renovations" placeholder="Enter the job name, e.g. Art Room Alterations at Randolph High School">
+    <p class="jobhint" id="jobHint" hidden>Enter the job name here. It goes on the Excel file and its Summary.</p>
   </div>
 
   <div class="grid">
@@ -736,7 +739,7 @@ async function loadAccount(){ if(!sess) return; const x=await acctApi("GET");
   else if(x.status===401){ setSess(""); user=null; try{localStorage.removeItem("buldee-user");}catch(e){} showUser(); if(view==="profile") closeProfile(); } }
 function signIn(via,name,details){ const d=details||{}, known=findAcct(d.email); user=Object.assign({}, known||{}, {via}, name?{name}:{}, d, known&&known.email?{email:known.email}:{}); saveAcct(user); $("#regModal").hidden=true; try{localStorage.setItem("buldee-user",JSON.stringify(user));}catch(e){} $("#signModal").hidden=true; showUser(); if(pending){ const p=pending; pending=null; addFiles(p,false); } else openProfile(); }
 function updateBadge(){ $("#demoBadge").textContent = isSample ? "Sample project · free" : !demoUsed ? "Free · "+leftTxt() : BILLING ? "Pay per run" : "Free take offs used"; }
-function addFiles(list, sample){ if(view==="profile"){ view=null; try{ if(location.hash) history.replaceState(null,"",location.pathname+location.search); }catch(e){} } if(!files.length){ if(!sample && !user){ pending=list; $("#signH").textContent="Sign in to start your free take off"; $("#signModal").hidden=false; return; } if(!sample && demoUsed && !BILLING){ wireGate($("#gateBox2")); $("#gateModal").hidden=false; return; } isSample=!!sample; if(!sample&&list.length){ const n=String(list[0][0]||"").replace(/\.[a-z0-9]{2,5}$/i,"").split(/\s[-–]\s/)[0].replace(/[_]+/g," ").trim(); $("#jobName").value=n||"New job"; } }
+function addFiles(list, sample){ if(view==="profile"){ view=null; try{ if(location.hash) history.replaceState(null,"",location.pathname+location.search); }catch(e){} } if(!files.length){ if(!sample && !user){ pending=list; $("#signH").textContent="Sign in to start your free take off"; $("#signModal").hidden=false; return; } if(!sample && demoUsed && !BILLING){ wireGate($("#gateBox2")); $("#gateModal").hidden=false; return; } isSample=!!sample; if(!sample&&list.length){ $("#jobName").value=""; askJobName(); } }
   const first=!files.length; const notes=[];
   const big=list.filter(([n,sz])=>sz>MAX_BYTES); if(big.length) notes.push(`${big.map(b=>b[0]).join(", ")} ${big.length>1?"are":"is"} over 500 MB and ${big.length>1?"were":"was"} not added.`);
   let ok=list.filter(([n,sz])=>sz<=MAX_BYTES); const room=MAX_FILES-files.length;
@@ -827,8 +830,12 @@ function askMarkup(){
     box.querySelector("#mkCancel").onclick=()=>{ box.remove(); res(null); };
   });
 }
+/* Damjan 2026-12-05: ask the user for the job name in the Job bar (not the file name) and use it on the Excel file. */
+function askJobName(){ const b=$(".job"), i=$("#jobName"); b.classList.add("need"); $("#jobHint").hidden=false; setTimeout(()=>{ try{ i.focus(); }catch(e){} },50); }
+$("#jobName").addEventListener("input",()=>{ if($("#jobName").value.trim()){ $(".job").classList.remove("need"); $("#jobHint").hidden=true; } });
 async function run(){
-  const job = $("#jobName").value.replace(/^\d{2}-\d{2}-\d{4}\s*/,"") || "Job";
+  if(!isSample&&!$("#jobName").value.trim()){ askJobName(); $(".job").scrollIntoView({block:"center",behavior:"smooth"}); return; }
+  const job = $("#jobName").value.trim().replace(/^\d{2}-\d{2}-\d{4}\s*/,"") || "Job";
   let markup=null;
   if(picked.has("estimate")){ markup=await askMarkup(); if(markup===null) return; }
   const tool=picked.has("estimate")?"estimate":picked.has("daskal-takeoff")?"takeoff":null;
@@ -1135,15 +1142,17 @@ async function projectBytes(rec){
     const r=await liveFetch(`/api/run-file?id=${encodeURIComponent(rec.runId)}&file=${encodeURIComponent(f.id)}`); if(!r.ok) throw new Error("file_"+r.status); return await fixXlsxRels(await r.arrayBuffer()); }
   await excelReady(); return await makeWorkbook(rec).xlsx.writeBuffer();
 }
+/* The job name the user typed in the Job bar (runs from before Dec 5 used the file name, so skip those). */
+function jobTitle(rec){ return rec&&rec.named&&rec.job?String(rec.job).trim():""; }
 async function projectViewHTML(rec){
   const bytes=await projectBytes(rec); await excelReady();
-  const wb=new ExcelJS.Workbook(); await wb.xlsx.load(bytes); const out=await reshapeBytes(bytes);
+  const wb=new ExcelJS.Workbook(); await wb.xlsx.load(bytes); const out=await reshapeBytes(bytes,jobTitle(rec));
   const ids=rec.ids||[], kind=ids.includes("estimate")?"Priced estimate":ids.includes("daskal-takeoff")?"Quantity takeoff":"Buldee output";
   const name=(rec.outs&&rec.outs[0])||(rec.live&&rec.files&&rec.files[0]&&rec.files[0].name)||"Buldee Estimate Template.xlsx";
   // Title: the project name the take off read from the drawings (Summary A1), not the job/file name (Damjan 2026-12-05).
   let sd=null; try{ sd=parseSummary(wb.getWorksheet("Summary")); }catch(e){}
   const pname=sd&&sd.title&&sd.title.length<200&&!/^(buldee|daskal)\b/i.test(sd.title)?sd.title:"";
-  return bookViewHTML(profile,pname||(rec.info&&rec.info.name)||rec.job||"Job",wb,out,name,kind);
+  return bookViewHTML(profile,jobTitle(rec)||pname||(rec.info&&rec.info.name)||rec.job||"Job",wb,out,name,kind);
 }
 /* Opens the web view in a new tab. The tab is opened right away (inside the click) so popup blockers allow it. */
 async function openProjectView(rec,btn){
@@ -1843,7 +1852,7 @@ function sheetImagesHTML(ws){
 }
 /* Column header row (navy fill) of a tab, so it can stay on top while scrolling (Damjan 2026-12-05). */
 function navyHeaderRow(ws){ for(let r=1;r<=Math.min(ws.rowCount,40);r++){ const f=ws.getCell(r,1).fill, c=f&&f.fgColor&&f.fgColor.argb; if(c&&/1F3864$/i.test(c)&&ws.getCell(r,1).value) return r; } return 0; }
-function reshapeBook(wb,keepEmpty){ const d=parseSummary(wb.getWorksheet("Summary")); if(!d) return false; writeWebSummary(wb,profile,d,keepEmpty||!d.divs.some(x=>x.items.length)); wb.eachSheet(ws=>{ if(ws.name==="Summary") return; moveImagesBelow(ws); const h=navyHeaderRow(ws); ws.pageSetup=Object.assign({},ws.pageSetup,{orientation:"landscape",fitToPage:true,fitToWidth:1,fitToHeight:0},h?{printTitlesRow:h+":"+h}:{}); if(h) ws.views=[{state:"frozen",ySplit:h,topLeftCell:"A"+(h+1)}]; }); return true; }
+function reshapeBook(wb,keepEmpty,name){ const d=parseSummary(wb.getWorksheet("Summary")); if(!d) return false; if(name) d.title=name; writeWebSummary(wb,profile,d,keepEmpty||!d.divs.some(x=>x.items.length)); wb.eachSheet(ws=>{ if(ws.name==="Summary") return; moveImagesBelow(ws); const h=navyHeaderRow(ws); ws.pageSetup=Object.assign({},ws.pageSetup,{orientation:"landscape",fitToPage:true,fitToWidth:1,fitToHeight:0},h?{printTitlesRow:h+":"+h}:{}); if(h) ws.views=[{state:"frozen",ySplit:h,topLeftCell:"A"+(h+1)}]; }); return true; }
 /* Files saved by openpyxl (the take off agents) write their drawings without the "xdr:" prefix and
    point relationships at absolute paths ("/xl/drawings/drawing1.xml"). Excel accepts both, but ExcelJS
    can't read the drawings and fails ("reading 'anchors'"), so View and Download broke on real runs.
@@ -1874,9 +1883,9 @@ async function cleanXlsxOut(buf){
     return changed?await zip.generateAsync({type:"arraybuffer",compression:"DEFLATE"}):buf;
   }catch(e){ console.warn("Buldee: couldn't tidy the file",e); return buf; } }
 /* Reshape to the web layout; if anything fails, hand over the agent's file as it is. */
-async function reshapeBytes(bytes){ await excelReady();
+async function reshapeBytes(bytes,name){ await excelReady();
   try{ bytes=await fixXlsxRels(bytes); }catch(e){ console.warn("Buldee: couldn't fix the file's links",e); }
-  try{ const wb=new ExcelJS.Workbook(); await wb.xlsx.load(bytes); return reshapeBook(wb)?await cleanXlsxOut(await wb.xlsx.writeBuffer()):bytes; }
+  try{ const wb=new ExcelJS.Workbook(); await wb.xlsx.load(bytes); return reshapeBook(wb,false,name)?await cleanXlsxOut(await wb.xlsx.writeBuffer()):bytes; }
   catch(e){ console.warn("Buldee: reshape failed, using the file as it is",e); return bytes; } }
 /* The same Summary as web HTML (used by the take off web view). */
 function summaryWebHTML(d){
@@ -2054,7 +2063,7 @@ async function runLive(job,tool,markup){
   let r; try{ r=await liveFetch("/api/runs",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({job,files:blobs,company,tool,markup,free,split:!est&&SPLIT_TEST})}); }catch(e){ return fail("Couldn't reach Buldee. Check your connection."); }
   if(!r.ok){ const d=await r.json().catch(()=>({})); return fail(d.error==="access_code"?"That access code didn't work.":d.error==="card_required"?"Add a card first, then press Run selected tools again.":"The run couldn't start ("+(d.detail?d.detail:(d.error||r.status))+"). You weren't charged."); }
   const {runId}=await r.json();
-  const rec={job:$("#jobName").value,date:new Date().toISOString().slice(0,10),sample:false,ids:[est?"estimate":"daskal-takeoff"],markup,tools:[s.name+(!est&&SPLIT_TEST?" (split test)":"")],outs:[xname],live:true,runId,status:"running",free:!!free,split:!est&&SPLIT_TEST};
+  const rec={job:$("#jobName").value.trim(),named:true,date:new Date().toISOString().slice(0,10),sample:false,ids:[est?"estimate":"daskal-takeoff"],markup,tools:[s.name+(!est&&SPLIT_TEST?" (split test)":"")],outs:[xname],live:true,runId,status:"running",free:!!free,split:!est&&SPLIT_TEST};
   saveProjects(pr=>pr.unshift(rec));
   if(free) useFree();
   updateBadge();
@@ -2159,7 +2168,7 @@ async function liveDownload(rec,btn){
   try{
     const r=await liveFetch(`/api/run-file?id=${encodeURIComponent(rec.runId)}&file=${encodeURIComponent(f.id)}`);
     if(!r.ok) throw new Error(r.status);
-    const blob=new Blob([await reshapeBytes(await r.arrayBuffer())],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}); const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=(rec.outs&&rec.outs[0])||f.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+    const blob=new Blob([await reshapeBytes(await r.arrayBuffer(),jobTitle(rec))],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}); const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=(rec.outs&&rec.outs[0])||f.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),5000);
     dlSay(btn,"Saved.");
   }catch(e){ dlSay(btn,"Couldn't download the file. Try again."); }
 }

@@ -86,10 +86,10 @@ async function start(req: Request): Promise<Response> {
         content: [{
           type: "text",
           text: tool === "estimate"
-            ? `Run the estimate skill for the job "${job}" with a markup of ${markup}%. The job files are in /mnt/session/uploads/job/. ` +
+            ? `Run the estimate skill for the job "${job}" with a markup of ${markup}%. The job files are in /mnt/session/uploads/job/. Use "${job}" as the project name on the Summary. ` +
               `If they include a takeoff (.xlsx), price it; otherwise run the daskal-takeoff skill first, then price it. ` +
               `Save the result as /mnt/session/outputs/${job} - Buldee Estimate Template.xlsx.`
-            : `Run the daskal-takeoff skill for the job "${job}". The job files are in /mnt/session/uploads/job/. ` +
+            : `Run the daskal-takeoff skill for the job "${job}". The job files are in /mnt/session/uploads/job/. Use "${job}" as the project name on the Summary. ` +
               `Save the result as /mnt/session/outputs/${job} - Buldee Estimate Template.xlsx.`,
         }],
       },
