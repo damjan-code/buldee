@@ -363,7 +363,7 @@ table.proj td:nth-child(2){white-space:nowrap}
     <div class="toolrow" id="toolRow" hidden aria-label="Start with a tool">
       <button data-tool="daskal-takeoff">Take Off</button>
     </div>
-    <div class="actions samples" id="samplesRow"><span>See a Sample:</span><button id="sampleBid">Take off</button></div>
+    <div class="actions samples" id="samplesRow"><span>See a Sample:</span><button id="sampleBid">Take off</button><button id="sampleEst">Estimate</button></div>
     <p class="limit" id="landMsg" role="status"></p>
     <nav class="landtop" id="landTop" aria-label="Log in">
       <p class="lt-line" id="ltLine"><button class="reglink" id="ltReg" type="button">Register</button> and try our services for free.</p>
@@ -868,11 +868,13 @@ $("#picker").addEventListener("change",e=>{ addFiles(keepFiles([...e.target.file
 document.addEventListener("drop",e=>{ if(!(e.dataTransfer&&e.dataTransfer.files.length)) return; if(view==="profile") pvStage([...e.dataTransfer.files]); else addFiles(keepFiles([...e.dataTransfer.files]).map(f=>[f.name,f.size])); });
 $("#home").onclick=()=>{$("#limitMsg").textContent="";$("#landMsg").textContent="";files=[];manual=false;$("#log").innerHTML="";render();};
 const SAMPLE_JOB="Bridgewater-Raritan Middle School Classroom Interior Renovations";
-window.buldeeSampleXlsx=btn=>saveXlsx("Sample Take Off - "+SAMPLE_JOB+".xlsx",()=>buildWorkbook({job:SAMPLE_JOB,sample:true,ids:["daskal-takeoff"]}),btn);
-$("#sampleBid").onclick=()=>openSampleView();
+window.buldeeSampleXlsx=(est,btn)=>saveXlsx((est?"Sample Estimate - ":"Sample Take Off - ")+SAMPLE_JOB+".xlsx",()=>buildWorkbook({job:SAMPLE_JOB,sample:true,ids:est?["daskal-takeoff","estimate"]:["daskal-takeoff"],markup:SAMPLE_MARKUP}),btn);
+$("#sampleBid").onclick=()=>openSampleView(false);
+$("#sampleEst").onclick=()=>openSampleView(true);
 /* Web view of the sample take off, opened in a new tab, on the visitor's company letterhead (logo from My profile > Company template). */
-function openSampleView(){
-  const html=sampleViewHTML(profile,SAMPLE_JOB), url=URL.createObjectURL(new Blob([html],{type:"text/html"}));
+const SAMPLE_MARKUP=15;
+function openSampleView(est){
+  const html=sampleViewHTML(profile,SAMPLE_JOB,est), url=URL.createObjectURL(new Blob([html],{type:"text/html"}));
   const w=window.open(url,"_blank"); if(!w) location.href=url; setTimeout(()=>URL.revokeObjectURL(url),60000);
 }
 /* Shared look of the web views (sample and finished take offs): landscape sheet on the company letterhead */
@@ -893,34 +895,43 @@ h2{font-size:17px;margin:22px 0 8px}
 .tw{overflow-x:auto}table{border-collapse:collapse;width:100%;min-width:560px}th,td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
 thead th{background:var(--navy);color:#fff;font-weight:bold}tr.div td{background:var(--band);font-weight:bold}.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .infos{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}table.info{min-width:0}@media (max-width:800px){.infos{grid-template-columns:1fr}}table.info th{width:190px;background:var(--band);color:var(--ink)}
-a.tab-link{font-size:12px;color:var(--accent)}.notes{color:var(--muted);font-size:13px;margin-top:18px}.foot{margin-top:28px;padding-top:10px;border-top:1px solid var(--line);text-align:center;color:var(--accent);font-size:12.5px}
+tr.tot td{font-weight:bold}a.tab-link{font-size:12px;color:var(--accent)}.notes{color:var(--muted);font-size:13px;margin-top:18px}.foot{margin-top:28px;padding-top:10px;border-top:1px solid var(--line);text-align:center;color:var(--accent);font-size:12.5px}
 @media (max-width:640px){.sheet{margin:0;border:0;border-radius:0;padding:18px 16px}.head{grid-template-columns:1fr}.co{text-align:left}}
 @media print{.bar{display:none}body{background:#fff}.sheet{border:0;margin:0;max-width:none}.pane{display:block!important}}
 `; }
 function viewHead(p){ const e=esc;
   const logo=p.logo&&/^data:image\/(png|jpe?g|gif|webp|svg\+xml);base64,/.test(p.logo)?`<img class="logo" src="${p.logo}" alt="${e(p.name||"Company")} logo">`:`<div class="logo none"><b>Buld<i>ee</i></b></div>`;
   return `<header class="head">${logo}<div class="co">${p.slogan?`<div class="slogan">${e(p.slogan)}</div>`:""}${p.name?`<div class="nm">${e(p.name)}</div>`:""}${p.addr?`<div class="ad">${e(p.addr)}</div>`:""}${!p.name&&!p.logo?`<div class="ad">Add your logo in My profile &gt; Company template to see it here.</div>`:""}</div></header>`; }
-function sampleViewHTML(p,job){
+function sampleViewHTML(p,job,est){
   p=p||{}; const e=esc, n=v=>Number(v).toLocaleString("en-US",{maximumFractionDigits:0});
   const contact=[p.tel&&"Tel "+p.tel,p.fax&&"Fax "+p.fax,p.email,p.web].filter(Boolean).map(e).join(" &nbsp;·&nbsp; ");
   const irow=(t,i)=>`<tr><th>${e(t)}</th><td>${e(SAMPLE_INFO[INFO_KEYS[i]]||"")}</td></tr>`;
   const info=`<div class="infos"><table class="info"><tbody>${BT_INFO.slice(0,4).map((t,i)=>irow(t,i)).join("")}</tbody></table><table class="info"><tbody>${BT_INFO.slice(4).map((t,i)=>irow(t,i+4)).join("")}</tbody></table></div>`;
-  let sum="";
+  let sum="", gt=0; const m2=v=>"$"+Number(v).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2}), m0=v=>"$"+Math.round(v).toLocaleString("en-US");
   BT_DIVS.forEach(([no,name])=>{ const rows=BT_SAMPLE[no]||[]; if(!rows.length) return;
+    if(est){ /* Estimate: unit cost (sample price) + mark up = unit price; Total = qty incl. waste x unit price */
+      const mk=(no==="01"||no==="22")?0:SAMPLE_MARKUP/100; let dt=0;
+      sum+=`<tr class="div"><td colspan="8">Division ${e(no)} - ${e(name)}</td></tr>`+rows.map(([it,tag,q,w,u,price])=>{ const qw=q*(1+(w||0)), up=price*(1+mk), t=qw*up; dt+=t;
+        return `<tr><td>${e(it)}</td><td>${e(tag)}</td><td class="num">${n(qw)}</td><td>${e(u)}</td><td class="num">${m2(price)}</td><td class="num">${Math.round(mk*100)}%</td><td class="num">${m2(up)}</td><td class="num">${m0(t)}</td></tr>`; }).join("")+
+        `<tr class="tot"><td colspan="7">Total Division ${e(no)} - ${e(name)}</td><td class="num">${m0(dt)}</td></tr>`;
+      gt+=dt; return; }
     sum+=`<tr class="div"><td colspan="5">Division ${e(no)} - ${e(name)}</td></tr>`+rows.map(([it,tag,q,w,u,,link])=>`<tr><td>${e(it)}</td><td>${e(tag)}${link?` <a href="#${e(link)}" class="tab-link" data-tab="${e(link)}">${e(link)} tab</a>`:""}</td><td class="num">${n(q)}</td><td class="num">${n(q*(1+(w||0)))}</td><td>${e(u)}</td></tr>`).join(""); });
   const trade=Object.entries(BT_TRADE_DATA).map(([name,blocks])=>`<section class="pane" id="p-${e(name)}" hidden><h2>${e(name)}</h2><div class="tw"><table><thead><tr><th>Component</th><th>Spec / size</th><th>Basis</th><th class="num">Net qty</th><th class="num">Waste</th><th class="num">Qty incl. waste</th><th>Unit</th></tr></thead><tbody>`+
     blocks.map(([head,lines])=>`<tr class="div"><td colspan="7">${e(head)}</td></tr>`+lines.map(([c,sp,b,q,w,u])=>`<tr><td>${e(c)}</td><td>${e(sp)}</td><td>${e(b)}</td><td class="num">${n(q)}</td><td class="num">${Math.round((w||0)*100)}%</td><td class="num">${n(q*(1+(w||0)))}</td><td>${e(u)}</td></tr>`).join("")).join("")+`</tbody></table></div></section>`).join("");
   const tabs=["Summary",...Object.keys(BT_TRADE_DATA)];
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sample Take Off - ${e(job)}</title>
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${est?"Sample Estimate":"Sample Take Off"} - ${e(job)}</title>
 <style>${viewCSS(p)}</style></head><body>
 <div class="bar"><div class="tabs" role="tablist">${tabs.map((t,i)=>`<button role="tab" data-tab="${e(t)}" aria-selected="${i===0}">${e(t)}</button>`).join("")}</div>
 <div class="acts"><button type="button" id="print">Print</button><button type="button" class="primary" id="xlsx">Download Excel</button></div></div>
 <main class="sheet">
 ${viewHead(p)}
-<div class="ttl"><h1>${e(job)} <span class="tag">Sample</span></h1><button type="button" class="dlx" id="xlsx2">Download Excel file</button></div><p class="dlmsg" id="dlmsg" role="status"></p><p class="sub">Quantity takeoff on the Buldee Estimate Template. Quantities only, no pricing.</p>
+<div class="ttl"><h1>${e(job)} <span class="tag">Sample</span></h1><button type="button" class="dlx" id="xlsx2">Download Excel file</button></div><p class="dlmsg" id="dlmsg" role="status"></p><p class="sub">${est?`Priced estimate on the Buldee Estimate Template. Unit price = unit cost plus ${SAMPLE_MARKUP}% mark up (none on Divisions 01 and 22).`:"Quantity takeoff on the Buldee Estimate Template. Quantities only, no pricing."}</p>
 <section class="pane" id="p-Summary"><h2>Project information</h2>${info}
-<h2>Quantities by CSI division</h2><div class="tw"><table><thead><tr><th>Item</th><th>Spec / tag</th><th class="num">Net qty</th><th class="num">Qty incl. waste</th><th>Unit</th></tr></thead><tbody>${sum}</tbody></table></div>
-<p class="notes">This is a sample: quantities are examples, not read from real drawings. Waste: ACT, LVT and base 10%; paint 5%; counted items 0%.</p></section>
+${est?`<h2>Estimate by CSI division</h2><div class="tw"><table><thead><tr><th>Item</th><th>Spec / tag</th><th class="num">Qty incl. waste</th><th>Unit</th><th class="num">Unit cost</th><th class="num">Mark up</th><th class="num">Unit price</th><th class="num">Total</th></tr></thead><tbody>${sum}
+<tr class="tot"><td colspan="7">Bond (1.85% of total)</td><td class="num">${m0(gt*0.0185)}</td></tr><tr class="div"><td colspan="7">GRAND TOTAL - ALL DIVISIONS</td><td class="num">${m0(gt*1.0185)}</td></tr></tbody></table></div>
+<p class="notes">This is a sample: quantities and unit costs are examples, not read from real drawings or quotes. Confirm prices with sub quotes before bidding.</p></section>`
+:`<h2>Quantities by CSI division</h2><div class="tw"><table><thead><tr><th>Item</th><th>Spec / tag</th><th class="num">Net qty</th><th class="num">Qty incl. waste</th><th>Unit</th></tr></thead><tbody>${sum}</tbody></table></div>
+<p class="notes">This is a sample: quantities are examples, not read from real drawings. Waste: ACT, LVT and base 10%; paint 5%; counted items 0%.</p></section>`}
 ${trade}
 ${contact?`<div class="foot">${contact}</div>`:""}
 </main>
@@ -928,7 +939,7 @@ ${contact?`<div class="foot">${contact}</div>`:""}
 const show=t=>{document.querySelectorAll(".pane").forEach(p=>p.hidden=p.id!=="p-"+t);document.querySelectorAll("[role=tab]").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.tab===t)));scrollTo(0,0);};
 document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",ev=>{ev.preventDefault();show(b.dataset.tab);}));
 document.getElementById("print").onclick=()=>print();
-const dlx=()=>{const m=document.getElementById("dlmsg");try{if(window.opener&&window.opener.buldeeSampleXlsx){window.opener.buldeeSampleXlsx();m.textContent="Downloading the Excel file…";setTimeout(()=>m.textContent="",5000);return;}}catch(e){}m.textContent="Go back to the Buldee tab and click Take off again to download the Excel file.";};
+const dlx=()=>{const m=document.getElementById("dlmsg");try{if(window.opener&&window.opener.buldeeSampleXlsx){window.opener.buldeeSampleXlsx(${est?"true":"false"});m.textContent="Downloading the Excel file…";setTimeout(()=>m.textContent="",5000);return;}}catch(e){}m.textContent="Go back to the Buldee tab and click the sample again to download the Excel file.";};
 document.getElementById("xlsx").onclick=dlx;document.getElementById("xlsx2").onclick=dlx;
 <\/script></body></html>`;
 }
