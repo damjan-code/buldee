@@ -13,6 +13,9 @@ export async function GET(req: Request): Promise<Response> {
   const u = (session as { usage?: { list_cost?: { amount?: string }; active_seconds?: number } }).usage;
   const usage = { costCents: Number(u?.list_cost?.amount ?? 0) || 0, activeSeconds: u?.active_seconds ?? 0 };
   const out = (b: Record<string, unknown>) => json({ ...b, usage });
+  const meta = (session as { metadata?: Record<string, string> }).metadata ?? {};
+  // Stopped with the Stop button: no Excel file and no charge.
+  if (meta.stopped) return out({ status: "failed", reason: "stopped" });
   if (session.status === "terminated") return out({ status: "failed", reason: "terminated" });
   if (session.status !== "idle") return out({ status: "running" });
 
@@ -44,8 +47,28 @@ export async function GET(req: Request): Promise<Response> {
   if (!files.length) return out({ status: "finishing" });
   // Pay per run: charge the saved card the run's cost plus the markup, once. The Excel file is
   // released after the charge goes through (or right away when billing is off).
-  const meta = (session as { metadata?: Record<string, string> }).metadata ?? {};
   const bill = meta.stripe_customer ? await chargeRun(id, usage.costCents, meta) : billFromMeta(meta, usage.costCents);
   if (bill.state === "declined") return out({ status: "payment_failed", bill });
   return out({ status: "done", files, bill });
+}
+
+// POST /api/run-status?id=sesn_... - the Stop button: mark the run stopped and interrupt the agent.
+export async function POST(req: Request): Promise<Response> {
+  const denied = checkAccess(req) ?? configured();
+  if (denied) return denied;
+  const id = new URL(req.url).searchParams.get("id") ?? "";
+  if (!/^sesn_[A-Za-z0-9]+$/.test(id)) return json({ error: "bad_id" }, 400);
+  const session = await client.beta.sessions.retrieve(id);
+  const meta = (session as { metadata?: Record<string, string> }).metadata ?? {};
+  // A run that was already charged (or is waiting on payment) is finished; leave it alone.
+  if (meta.billed || meta.billing_error) return json({ error: "already_finished" }, 409);
+  await client.beta.sessions.update(id, { metadata: { stopped: new Date().toISOString() } });
+  if (session.status !== "terminated") {
+    try {
+      await client.beta.sessions.events.send(id, { events: [{ type: "user.interrupt" as const }] });
+    } catch (e) {
+      console.error("run-status: interrupt failed", id, e);
+    }
+  }
+  return json({ status: "failed", reason: "stopped" });
 }
