@@ -47,7 +47,8 @@ export async function POST(req: Request): Promise<Response> {
 
   if (b.action === "login") {
     const a = await getAccount(email);
-    if (!a || !(await checkPassword(pw, a.pass_hash))) return json({ error: "bad_login" }, 401);
+    if (!a || !a.pass_hash) return json({ error: "no_account" }, 401);
+    if (!(await checkPassword(pw, a.pass_hash))) return json({ error: "bad_login" }, 401);
     if (emailOn() && !a.verified) return json({ error: "unverified" }, 403);
     return json({ ok: true, token: makeSession(email), account: publicAcct(a) });
   }
