@@ -205,6 +205,10 @@ table.proj td:nth-child(2){white-space:nowrap}
 .rg-lh h3{font-family:var(--display);font-size:15px;margin:0 0 2px}
 .rg-pay #rgCard{min-height:0}
 .rg-pay .cardok{color:var(--ok);font-weight:600}
+.uphead{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.uphead h2{margin-bottom:0}
+.balchip{font-size:13px;color:var(--muted);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:3px 10px;white-space:nowrap}
+.balchip b{color:var(--ink)}
 .prepay{border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin:0 0 14px}
 .prepay p{margin:0 0 4px}
 .prepay-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
@@ -421,7 +425,7 @@ table.proj td:nth-child(2){white-space:nowrap}
         </form>
       </section>
       <section class="panel" aria-labelledby="pvPlanH" id="pvUpPanel" hidden>
-        <h2 id="pvPlanH">Upload project</h2>
+        <div class="uphead"><h2 id="pvPlanH">Upload project</h2><a class="balchip" id="pvBalTop" href="#rgPay" hidden>Balance <b>$0.00</b></a></div>
         <p class="sub">Drop the whole bid set: drawings, specs, addenda and site photos. Up to <b>500 MB</b> per file.</p>
         <div class="dropper" id="pvDrop" tabindex="0" role="button" aria-label="Upload project files">
           <span class="dz-text" id="pvDzText">Drag and drop your job files here</span>
@@ -852,7 +856,7 @@ function rgCardDone(card,quiet){
 }
 async function showBalance(){
   let d=null; try{ d=await fetch("/api/billing",{cache:"no-store",headers:codeHeader()}).then(r=>r.ok?r.json():null); }catch(e){}
-  if(d&&d.on) $("#pvBal").textContent=money(d.balanceCents||0);
+  if(d&&d.on){ $("#pvBal").textContent=money(d.balanceCents||0); $("#pvBalTop").hidden=false; $("#pvBalTop b").textContent=money(d.balanceCents||0); }
   return d;
 }
 async function addFunds(){
@@ -868,7 +872,8 @@ async function addFunds(){
 }
 async function setupRegPay(){
   if(!BILLING) return;
-  $("#pvTopBtn").onclick=addFunds; showBalance();
+  $("#pvTopBtn").onclick=addFunds;
+  $("#pvBalTop").onclick=e=>{ e.preventDefault(); $("#rgPay").scrollIntoView({behavior:"smooth",block:"start"}); }; showBalance();
   $("#rgPay").hidden=false;
   $("#rgPayFree").hidden=!(freeLeft()>0);
   $("#rgPayTxt").textContent=`Add the card Buldee charges after your ${FREE_TAKEOFFS} free take offs: each run's AI cost plus ${BILLING.markupPercent}%, charged when the run finishes. Nothing is charged now.`;
