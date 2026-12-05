@@ -205,6 +205,10 @@ table.proj td:nth-child(2){white-space:nowrap}
 .rg-lh h3{font-family:var(--display);font-size:15px;margin:0 0 2px}
 .rg-pay #rgCard{min-height:0}
 .rg-pay .cardok{color:var(--ok);font-weight:600}
+.prepay{border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin:0 0 14px}
+.prepay p{margin:0 0 4px}
+.prepay-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.rg-pay .cardh{font-family:var(--display);font-size:14px;margin:0 0 6px}
 .rg-pay .payfree{margin:2px 0 6px;color:var(--ok);font-weight:600}
 .rg-lh-grid{display:grid;grid-template-columns:minmax(0,1fr) 230px;gap:16px;align-items:start}
 .rg-sheet .lh{grid-template-columns:auto minmax(0,1fr)}
@@ -456,6 +460,12 @@ table.proj td:nth-child(2){white-space:nowrap}
         <h2 id="pvPayH">Payment</h2>
         <p class="payfree" id="rgPayFree" hidden>Payment Not Required for free trials</p>
         <p class="sub" id="rgPayTxt" style="margin:0 0 10px"></p>
+        <div class="prepay" id="pvPrepay">
+          <p><b>Prepaid balance:</b> <span id="pvBal">$0.00</span></p>
+          <p class="sub" style="margin:0 0 8px">Add funds ahead of time if you prefer. Runs are paid from your balance first, then from your card.</p>
+          <div class="prepay-row"><select id="pvTopAmt" aria-label="Amount to add"><option value="2500">$25</option><option value="5000" selected>$50</option><option value="10000">$100</option><option value="25000">$250</option><option value="50000">$500</option><option value="100000">$1,000</option></select><button type="button" class="primary" id="pvTopBtn">Add funds</button><span class="sub" id="pvTopMsg" role="status"></span></div>
+        </div>
+        <h3 class="cardh">Card</h3>
         <div id="rgCard"></div>
         <p class="sub" id="rgCardMsg" style="margin:8px 0 0"></p>
       </section>
@@ -837,11 +847,28 @@ $("#regForm").addEventListener("submit",e=>{ e.preventDefault();
 let rgPayMounted=false;
 function savedCard(){ try{ return JSON.parse(localStorage.getItem("buldee-card")||"null"); }catch(e){ return null; } }
 function cardLabel(c){ return c?`${String(c.brand||"Card").toUpperCase()}${c.last4?" ending "+c.last4:""}`:"Your card"; }
-function rgCardDone(card){
-  $("#rgCard").innerHTML=""; const m=$("#rgCardMsg"); m.innerHTML=""; const b=document.createElement("span"); b.className="cardok"; b.textContent="✓ "+cardLabel(card)+" saved. Nothing was charged."; m.appendChild(b);
+function rgCardDone(card,quiet){
+  $("#rgCard").innerHTML=""; const m=$("#rgCardMsg"); m.innerHTML=""; const b=document.createElement("span"); b.className="cardok"; b.textContent="✓ "+cardLabel(card)+(quiet?" is saved for runs your balance doesn't cover.":" saved. Nothing was charged."); m.appendChild(b);
+}
+async function showBalance(){
+  let d=null; try{ d=await fetch("/api/billing",{cache:"no-store",headers:codeHeader()}).then(r=>r.ok?r.json():null); }catch(e){}
+  if(d&&d.on) $("#pvBal").textContent=money(d.balanceCents||0);
+  return d;
+}
+async function addFunds(){
+  const btn=$("#pvTopBtn"), m=$("#pvTopMsg"), cents=+$("#pvTopAmt").value;
+  const before=(()=>{ try{ return localStorage.getItem("buldee-card-at")||""; }catch(e){ return ""; } })();
+  const w=window.open("","_blank"); btn.disabled=true; m.textContent="Opening Stripe…";
+  let r=null; try{ r=await fetch("/api/billing",{method:"POST",headers:Object.assign({"content-type":"application/json"},codeHeader()),body:JSON.stringify({topup:cents,email:(user&&user.email)||"",name:(user&&user.name)||""})}).then(x=>x.ok?x.json():null); }catch(e){}
+  btn.disabled=false;
+  if(!r||!r.url){ if(w) w.close(); m.textContent="Couldn't open the payment page. Try again."; return; }
+  if(w) w.location=r.url; else location.href=r.url;
+  m.textContent="Finish the payment in the Stripe tab. Your balance updates here when it's done.";
+  const t=setInterval(async()=>{ let at=""; try{ at=localStorage.getItem("buldee-card-at")||""; }catch(e){} if(at!==before){ clearInterval(t); const d=await showBalance(); m.textContent=`Added. Your balance is ${money(d&&d.balanceCents)}.`; if(d&&d.card) rgCardDone(d.card,true); } },1500);
 }
 async function setupRegPay(){
   if(!BILLING) return;
+  $("#pvTopBtn").onclick=addFunds; showBalance();
   $("#rgPay").hidden=false;
   $("#rgPayFree").hidden=!(freeLeft()>0);
   $("#rgPayTxt").textContent=`Add the card Buldee charges after your ${FREE_TAKEOFFS} free take offs: each run's AI cost plus ${BILLING.markupPercent}%, charged when the run finishes. Nothing is charged now.`;
@@ -1294,7 +1321,7 @@ function codeHeader(){ let c="",b=""; try{ c=localStorage.getItem("buldee-code")
 /* Pay per run: make sure a card is saved before a paid run starts. The card is charged after the run finishes. */
 async function ensureCard(){
   let d=null; try{ d=await fetch("/api/billing",{cache:"no-store",headers:codeHeader()}).then(r=>r.ok?r.json():null); }catch(e){}
-  if(!d || !d.on || d.card) return true;
+  if(!d || !d.on || d.card || d.balanceCents>0) return true;
   return askCard(d.markupPercent);
 }
 const money=c=>"$"+((c||0)/100).toFixed(2);
@@ -1397,7 +1424,10 @@ async function runLive(job,tool,markup){
 }
 function billText(b){
   if(!b||b.state==="none") return "";
-  if(b.state==="paid") return `Charged ${money(b.chargeCents)} to your card (AI cost ${money(b.costCents)} plus ${BILLING?BILLING.markupPercent:30}%).`;
+  if(b.state==="paid"){ const pct=BILLING?BILLING.markupPercent:30, fb=b.fromBalanceCents||0, base=`(AI cost ${money(b.costCents)} plus ${pct}%)`;
+    if(fb>=b.chargeCents) return `Paid ${money(b.chargeCents)} from your Buldee balance ${base}.`;
+    if(fb>0) return `Paid ${money(b.chargeCents)} ${base}: ${money(fb)} from your balance, ${money(b.chargeCents-fb)} charged to your card.`;
+    return `Charged ${money(b.chargeCents)} to your card ${base}.`; }
   if(b.state==="waived") return `No charge: this run cost under $0.50.`;
   return "";
 }
@@ -1406,14 +1436,16 @@ function payFail(runId,b,ui){
   const why=`Your card wasn't charged for this run (${money(b&&b.chargeCents)}): ${String((b&&b.message)||"it was declined").replace(/\.+$/,"")}.`;
   if(ui&&ui.pill){ ui.pill.className="pill off"; ui.pill.textContent="Payment needed"; }
   if(ui&&ui.msg){
-    ui.msg.innerHTML=""; ui.msg.append(why+" The Excel file is ready once it's paid. ");
+    ui.msg.innerHTML=""; ui.msg.append(why+" The Excel file is ready once it's paid. You can also add funds in My profile, then press Pay there. ");
     const b2=document.createElement("button"); b2.type="button"; b2.className="primary"; b2.textContent="Use another card"; ui.msg.appendChild(b2);
     b2.onclick=()=>retryPay(runId,why);
   }
 }
 /* After a new card is saved, charge the finished run again and hand over its Excel file. */
 async function retryPay(runId,why){
-  if(!(await askCard(BILLING?BILLING.markupPercent:30,why))) return;
+  // If they've added funds since, try the balance first; otherwise ask for another card.
+  let d=null; try{ d=await fetch("/api/billing",{cache:"no-store",headers:codeHeader()}).then(r=>r.ok?r.json():null); }catch(e){}
+  if(!(d&&d.balanceCents>0) && !(await askCard(BILLING?BILLING.markupPercent:30,why))) return;
   updateRun(runId,{status:"running"});
   const log=$("#log"); log.innerHTML="";
   const card=document.createElement("div"); card.className="job-run";

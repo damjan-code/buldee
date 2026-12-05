@@ -36,6 +36,16 @@ export const customerFromReq = (req: Request) => customerFromToken(req.headers.g
 
 export const priceCents = (costCents: number) => Math.ceil(costCents * (1 + MARKUP_PERCENT / 100));
 
+// Prepaid balance: people can add funds ahead of time. Stripe keeps it as the customer's credit
+// balance (customer.balance is negative when they have credit). Runs use it before the card.
+export async function balanceCents(cus: string): Promise<number> {
+  const c = await stripe().customers.retrieve(cus);
+  if ((c as Stripe.DeletedCustomer).deleted) return 0;
+  return Math.max(0, -((c as Stripe.Customer).balance || 0));
+}
+export const TOPUP_MIN_CENTS = 1000; // $10
+export const TOPUP_MAX_CENTS = 1000000; // $10,000
+
 export type Card = { brand: string; last4: string } | null;
 export async function defaultCard(cus: string): Promise<Card> {
   const c = await stripe().customers.retrieve(cus, { expand: ["invoice_settings.default_payment_method"] });
@@ -49,7 +59,8 @@ export async function defaultCard(cus: string): Promise<Card> {
 export type Bill = {
   state: "none" | "pending" | "paid" | "waived" | "declined";
   costCents: number; // Anthropic cost
-  chargeCents: number; // what the card is charged (cost + markup)
+  chargeCents: number; // what the run costs the person (cost + markup)
+  fromBalanceCents?: number; // the part paid from their prepaid balance
   message?: string;
 };
 type Meta = Record<string, string>;
@@ -57,7 +68,8 @@ type Meta = Record<string, string>;
 export function billFromMeta(meta: Meta | undefined, costCents: number): Bill {
   const m = meta ?? {};
   if (!m.stripe_customer) return { state: "none", costCents, chargeCents: 0 };
-  if (m.billed?.startsWith("pi_")) return { state: "paid", costCents: Number(m.billed_cost_cents) || costCents, chargeCents: Number(m.billed_cents) || 0 };
+  if (m.billed?.startsWith("pi_") || m.billed === "balance")
+    return { state: "paid", costCents: Number(m.billed_cost_cents) || costCents, chargeCents: Number(m.billed_cents) || 0, fromBalanceCents: Number(m.balance_used) || 0 };
   if (m.billed === "waived") return { state: "waived", costCents, chargeCents: 0 };
   if (m.billing_error) return { state: "declined", costCents, chargeCents: priceCents(costCents), message: m.billing_error };
   return { state: "pending", costCents, chargeCents: priceCents(costCents) };
@@ -77,25 +89,49 @@ export async function chargeRun(runId: string, costCents: number, meta: Meta): P
   }
   const s = stripe();
   const c = (await s.customers.retrieve(cus)) as Stripe.Customer;
+
+  // Prepaid balance first. What was taken is recorded on the run, so a retry (after a decline, or
+  // after the person adds funds) only takes what is still owed.
+  let used = Number(meta.balance_used || "0");
+  const take = Math.min(Math.max(0, -(c.balance || 0)), amount - used);
+  if (take > 0) {
+    await s.customers.createBalanceTransaction(
+      cus,
+      { amount: take, currency: "usd", description: `Buldee run: ${meta.job || runId}`, metadata: { run_id: runId } },
+      { idempotencyKey: `buldee-run-balance-${runId}-${used}` },
+    );
+    used += take;
+    await client.beta.sessions.update(runId, { metadata: { balance_used: String(used) } });
+  }
+  const rest = amount - used;
+  // Fully paid from the balance, or a leftover under Stripe's $0.50 minimum: no card charge.
+  if (rest <= 0 || (used > 0 && rest < MIN_CHARGE_CENTS)) {
+    await client.beta.sessions.update(runId, {
+      metadata: { billed: "balance", billed_cents: String(amount), billed_cost_cents: String(costCents), billing_error: null },
+    });
+    return { state: "paid", costCents, chargeCents: amount, fromBalanceCents: used };
+  }
+
   const pm = c.invoice_settings?.default_payment_method;
   const pmId = typeof pm === "string" ? pm : pm?.id;
   if (!pmId) {
-    await client.beta.sessions.update(runId, { metadata: { billing_error: "No card on file." } });
-    return { ...bill, state: "declined", message: "No card on file." };
+    const msg = used ? "Your balance didn't cover this run and there's no card on file. Add funds or a card." : "No card on file.";
+    await client.beta.sessions.update(runId, { metadata: { billing_error: msg } });
+    return { ...bill, state: "declined", chargeCents: amount, fromBalanceCents: used, message: msg };
   }
   // A new attempt (new card) gets a new key; the same attempt reuses it.
   const attempt = Number(meta.billing_attempt || "0");
   try {
     const pi = await s.paymentIntents.create(
       {
-        amount,
+        amount: rest,
         currency: "usd",
         customer: cus,
         payment_method: pmId,
         off_session: true,
         confirm: true,
         description: `Buldee run: ${meta.job || runId}`,
-        metadata: { run_id: runId, anthropic_cost_cents: String(costCents), markup_percent: String(MARKUP_PERCENT) },
+        metadata: { run_id: runId, anthropic_cost_cents: String(costCents), markup_percent: String(MARKUP_PERCENT), from_balance_cents: String(used) },
       },
       { idempotencyKey: `buldee-run-${runId}-${attempt}-${pmId}` },
     );
@@ -103,10 +139,10 @@ export async function chargeRun(runId: string, costCents: number, meta: Meta): P
     await client.beta.sessions.update(runId, {
       metadata: { billed: pi.id, billed_cents: String(amount), billed_cost_cents: String(costCents), billing_error: null },
     });
-    return { state: "paid", costCents, chargeCents: amount };
+    return { state: "paid", costCents, chargeCents: amount, fromBalanceCents: used };
   } catch (e) {
     const msg = (e as { message?: string }).message?.slice(0, 300) || "The card was declined.";
     await client.beta.sessions.update(runId, { metadata: { billing_error: msg, billing_attempt: String(attempt + 1) } });
-    return { state: "declined", costCents, chargeCents: amount, message: msg };
+    return { state: "declined", costCents, chargeCents: amount, fromBalanceCents: used, message: msg };
   }
 }

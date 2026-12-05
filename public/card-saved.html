@@ -21,7 +21,7 @@
 <body>
 <main>
   <div class="card">
-    <h1 id="h">Saving your card…</h1>
+    <h1 id="h">One moment…</h1>
     <p id="p">One moment.</p>
   </div>
 </main>
@@ -40,6 +40,11 @@
     localStorage.setItem("buldee-card", JSON.stringify(d.card || null));
     localStorage.setItem("buldee-card-at", String(Date.now()));
   } catch (e) {}
+  if (d.addedCents) {
+    done("Funds added", `$${(d.addedCents / 100).toFixed(2)} was added to your Buldee balance, which is now $${((d.balanceCents || 0) / 100).toFixed(2)}. Go back to the Buldee tab. You can close this tab.`, "ok");
+    setTimeout(() => { try { window.close(); } catch (e) {} }, 2500);
+    return;
+  }
   const c = d.card ? `${d.card.brand.toUpperCase()}${d.card.last4 ? " ending " + d.card.last4 : ""}` : "Your card";
   done("Card saved", `${c} is saved. Go back to the Buldee tab: your run starts there. You can close this tab.`, "ok");
   setTimeout(() => { try { window.close(); } catch (e) {} }, 2500);
