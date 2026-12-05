@@ -17,7 +17,7 @@ export async function GET(req: Request): Promise<Response> {
   // Stopped with the Stop button: no Excel file and no charge.
   if (meta.stopped) return out({ status: "failed", reason: "stopped" });
   if (session.status === "terminated") return out({ status: "failed", reason: "terminated" });
-  if (session.status !== "idle") return out({ status: "running" });
+  if (session.status !== "idle") return out({ status: "running", ...(meta.split ? { workers: await workers(id) } : {}) });
 
   // Idle: find out why from the latest idle event.
   const page = await client.beta.sessions.events.list(id, { order: "desc", limit: 50 });
@@ -50,6 +50,21 @@ export async function GET(req: Request): Promise<Response> {
   const bill = meta.stripe_customer ? await chargeRun(id, usage.costCents, meta) : billFromMeta(meta, usage.costCents);
   if (bill.state === "declined") return out({ status: "payment_failed", bill });
   return out({ status: "done", files, bill });
+}
+
+// Split test runs: how many trade groups the lead has handed out and how many have finished.
+async function workers(id: string): Promise<{ total: number; done: number } | undefined> {
+  try {
+    let total = 0, done = 0;
+    for await (const t of client.beta.sessions.threads.list(id)) {
+      if (!t.parent_thread_id) continue;
+      total++;
+      if (t.status === "idle" || t.status === "terminated") done++;
+    }
+    return { total, done };
+  } catch {
+    return undefined;
+  }
 }
 
 // POST /api/run-status?id=sesn_... - the Stop button: mark the run stopped and interrupt the agent.

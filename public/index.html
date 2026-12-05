@@ -101,6 +101,8 @@ select.kind{font:inherit;font-size:12px;border:1px solid var(--line);border-radi
 .log{margin-top:16px;display:flex;flex-direction:column;gap:12px}
 .job-run{border:1px solid var(--line);border-radius:8px;padding:12px 14px}
 .job-run h4{margin:0 0 6px;font-family:var(--display);font-size:14px;display:flex;justify-content:space-between;gap:8px}
+.testbar{background:#fff4ce;color:#5c4400;border-bottom:1px solid #e6c65c;padding:8px 16px;font-size:13px;text-align:center}
+.testbar a{color:inherit;font-weight:600}
 .runctl{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
 .stopbtn{font:600 12px var(--body,inherit);padding:4px 14px;border-radius:999px;border:1px solid #c0392b;background:#c0392b;color:#fff;cursor:pointer}
 .stopbtn:disabled{background:transparent;border-color:var(--line);color:var(--muted,#999);cursor:default;opacity:.7}
@@ -2005,7 +2007,7 @@ async function runLive(job,tool,markup){
   const log=$("#log"); log.innerHTML=""; $("#run").disabled=true;
   const s=SKILLS.find(k=>k.id===(est?"estimate":"daskal-takeoff"));
   const card=document.createElement("div"); card.className="job-run";
-  card.innerHTML=`<h4><span>${s.name} <code class="skilltag">${est?"/estimate":"/daskal-takeoff"}</code></span><span class="runctl"><span class="pill next">Running</span><button class="stopbtn" type="button" disabled title="Stop is available while the run is working">Stop</button></span></h4><ul class="steps"><li class="active">Uploading ${files.length} file${files.length>1?"s":""}</li><li>${est?`Pricing the job at ${markup}% markup (runs the takeoff first if you didn't upload one; often 30 to 90 minutes)`:"Running the takeoff on Anthropic (often 20 to 60 minutes)"}</li><li>Saving the Excel file on the Buldee Estimate Template</li></ul><p class="sub" id="liveMsg" style="margin:8px 0 0"></p>`;
+  card.innerHTML=`<h4><span>${s.name} <code class="skilltag">${est?"/estimate":"/daskal-takeoff"}</code></span><span class="runctl"><span class="pill next">Running</span><button class="stopbtn" type="button" disabled title="Stop is available while the run is working">Stop</button></span></h4><ul class="steps"><li class="active">Uploading ${files.length} file${files.length>1?"s":""}</li><li>${est?`Pricing the job at ${markup}% markup (runs the takeoff first if you didn't upload one; often 30 to 90 minutes)`:SPLIT_TEST?"Split take off (test): the lead agent reads the set, then trade agents work in parallel and their tabs are merged":"Running the takeoff on Anthropic (often 20 to 60 minutes)"}</li><li>Saving the Excel file on the Buldee Estimate Template</li></ul><p class="sub" id="liveMsg" style="margin:8px 0 0"></p>`;
   log.appendChild(card);
   const lis=card.querySelectorAll("li"), pill=card.querySelector(".pill"), msg=card.querySelector("#liveMsg"), stopB=card.querySelector(".stopbtn");
   const fail=t=>{ stopB.disabled=true; pill.className="pill off"; pill.textContent="Stopped"; msg.textContent=t; $("#run").disabled=false; };
@@ -2038,10 +2040,10 @@ async function runLive(job,tool,markup){
   }catch(e){ console.error("Buldee upload failed",e); return fail("Upload failed: "+(e&&e.message||e)+". Press Run selected tools to try again."); }
   lis[0].className="done"; lis[1].className="active"; msg.textContent="Starting the run…";
   const company=profile?{name:profile.name,slogan:profile.slogan,addr:profile.addr,tel:profile.tel,fax:profile.fax,email:profile.email,web:profile.web,logo:(profile.logo&&profile.logo.length<1500000)?profile.logo:null}:null;
-  let r; try{ r=await liveFetch("/api/runs",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({job,files:blobs,company,tool,markup,free})}); }catch(e){ return fail("Couldn't reach Buldee. Check your connection."); }
+  let r; try{ r=await liveFetch("/api/runs",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({job,files:blobs,company,tool,markup,free,split:!est&&SPLIT_TEST})}); }catch(e){ return fail("Couldn't reach Buldee. Check your connection."); }
   if(!r.ok){ const d=await r.json().catch(()=>({})); return fail(d.error==="access_code"?"That access code didn't work.":d.error==="card_required"?"Add a card first, then press Run selected tools again.":"The run couldn't start ("+(d.detail?d.detail:(d.error||r.status))+"). You weren't charged."); }
   const {runId}=await r.json();
-  const rec={job:$("#jobName").value,date:new Date().toISOString().slice(0,10),sample:false,ids:[est?"estimate":"daskal-takeoff"],markup,tools:[s.name],outs:[xname],live:true,runId,status:"running",free:!!free};
+  const rec={job:$("#jobName").value,date:new Date().toISOString().slice(0,10),sample:false,ids:[est?"estimate":"daskal-takeoff"],markup,tools:[s.name+(!est&&SPLIT_TEST?" (split test)":"")],outs:[xname],live:true,runId,status:"running",free:!!free,split:!est&&SPLIT_TEST};
   saveProjects(pr=>pr.unshift(rec));
   if(free) useFree();
   updateBadge();
@@ -2134,7 +2136,8 @@ async function pollRun(runId,cb){
     if(d.status==="done"){ updateRun(runId,{status:"done",files:d.files,usage:d.usage,bill:d.bill}); POLLING.delete(runId); let x=null; saveProjects(pr=>{ x=pr.find(p=>p.runId===runId); }); if(cb&&cb.onDone) cb.onDone(x); return; }
     if(d.status==="failed"){ updateRun(runId,{status:"failed",reason:d.reason}); POLLING.delete(runId); if(cb&&cb.onFail) cb.onFail(d.reason); return; }
     const m=document.getElementById("liveMsg"); const used=d.usage&&d.usage.costCents?` · $${(d.usage.costCents/100).toFixed(2)} used so far`+(BILLING?` (charged when done, plus ${BILLING.markupPercent}%)`:""):"";
-    if(cb&&m) m.innerHTML=`Running for ${Math.round((Date.now()-t0)/60000)} min${used}. You can leave this page: the job is in <a href="#profile">My projects</a>.`;
+    const wk=d.workers&&d.workers.total?` · Trade agents: ${d.workers.done} of ${d.workers.total} done`:"";
+    if(cb&&m) m.innerHTML=`Running for ${Math.round((Date.now()-t0)/60000)} min${wk}${used}. You can leave this page: the job is in <a href="#profile">My projects</a>.`;
   }
 }
 
@@ -2150,6 +2153,17 @@ async function liveDownload(rec,btn){
   }catch(e){ dlSay(btn,"Couldn't download the file. Try again."); }
 }
 
+/* Test-only split take off (Damjan 2026-12-05: not live until tested 3 times and approved).
+   Open buldee.ai/?test=split to turn it on in this browser, ?test=off to turn it off. */
+let SPLIT_TEST=false;
+(function(){
+  const q=new URLSearchParams(location.search).get("test");
+  try{ if(q==="split") localStorage.setItem("buldee-split-test","1"); if(q==="off") localStorage.removeItem("buldee-split-test"); SPLIT_TEST=localStorage.getItem("buldee-split-test")==="1"; }catch(e){}
+  if(!SPLIT_TEST) return;
+  const b=document.createElement("div"); b.className="testbar";
+  b.innerHTML='Split take off test is on in this browser: Take Off runs split the trades across several agents. Not live for anyone else. <a href="?test=off">Turn off</a>';
+  document.body.prepend(b);
+})();
 drawRgSheet();
 checkConfirmLink(); loadAccount();
 hashRoute();

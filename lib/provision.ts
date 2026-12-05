@@ -8,11 +8,14 @@ import { parse as parseYaml } from "yaml";
 import { client } from "./anthropic.js";
 
 const ROOT = resolve(process.cwd(), "anthropic");
-const AGENT_FILES = { takeoff: "buldee-takeoff.md", estimate: "buldee-estimate.md" } as const;
+// "split" is the test-only take off that hands trade groups to parallel copies of itself.
+// The site finds it by name (SPLIT_AGENT_NAME in lib/anthropic.ts), so it needs no Vercel variable.
+const AGENT_FILES = { takeoff: "buldee-takeoff.md", estimate: "buldee-estimate.md", split: "buldee-takeoff-split.md" } as const;
 
 export type SetupResult = {
   takeoffAgentId: string;
   estimateAgentId: string;
+  splitAgentId: string;
   environmentId: string;
   log: string[];
 };
@@ -106,6 +109,7 @@ export async function provision(): Promise<SetupResult> {
       system: body,
       skills,
       tools: meta.tools ?? [],
+      ...(meta.multiagent ? { multiagent: meta.multiagent } : {}),
     };
     const found = agents.find((a: any) => a.name === meta.name && !a.archived_at);
     if (found) {
@@ -118,5 +122,5 @@ export async function provision(): Promise<SetupResult> {
     }
   }
 
-  return { takeoffAgentId: ids.takeoff, estimateAgentId: ids.estimate, environmentId, log };
+  return { takeoffAgentId: ids.takeoff, estimateAgentId: ids.estimate, splitAgentId: ids.split, environmentId, log };
 }

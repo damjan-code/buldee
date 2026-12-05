@@ -72,3 +72,9 @@ In Vercel add:
 | `BULDEE_SITE_URL` | optional, defaults to `https://buldee.ai` (where Stripe sends people back) |
 
 Charges show in the Stripe dashboard under Payments, each with the run id, the Anthropic cost and the markup in its metadata.
+
+## Split take off (test only)
+
+`agents/buldee-takeoff-split.md` is a test version of the take off agent. The lead agent does the shared reading (page text, sheet map, scope), hands six trade groups to copies of itself that work at the same time, and merges their tabs into one Excel file. It is created by `setup.html` along with the other agents and found by name, so it needs no Vercel variable (set `BULDEE_SPLIT_AGENT_ID` to pin one).
+
+Only browsers that opened `buldee.ai/?test=split` use it (a yellow bar shows it's on; `?test=off` turns it off). Every other run uses the normal take off agent. Damjan's rule: it doesn't go live until it has been tested 3 times and he approves.

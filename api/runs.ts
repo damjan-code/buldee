@@ -4,12 +4,12 @@
 import { toFile } from "@anthropic-ai/sdk";
 import {
   AGENT_ID, ESTIMATE_AGENT_ID, ENVIRONMENT_ID, RUN_BUDGET_CENTS,
-  checkAccess, client, configured, fileSigOk, json,
+  checkAccess, client, configured, fileSigOk, json, splitAgentId,
 } from "../lib/anthropic.js";
 import { MARKUP_PERCENT, billingOn, customerFromReq } from "../lib/billing.js";
 
 type Company = { name?: string; slogan?: string; addr?: string; tel?: string; fax?: string; email?: string; web?: string; logo?: string | null };
-type Body = { job?: string; files?: { fileId: string; name: string; sig: string }[]; company?: Company | null; tool?: string; markup?: number; free?: boolean };
+type Body = { job?: string; files?: { fileId: string; name: string; sig: string }[]; company?: Company | null; tool?: string; markup?: number; free?: boolean; split?: boolean };
 
 const safeName = (s: string) => s.replace(/[\\/:*?"<>|\u0000-\u001f]+/g, "_").slice(0, 120) || "file";
 
@@ -42,6 +42,14 @@ async function start(req: Request): Promise<Response> {
   if (!files.length) return json({ error: "no_files" }, 400);
   if (files.some((f) => !f.fileId || !fileSigOk(f.fileId, f.sig))) return json({ error: "bad_file" }, 400);
 
+  // Test-only: the split take off (trade groups in parallel). Normal runs never use it.
+  let agent = tool === "estimate" ? ESTIMATE_AGENT_ID : AGENT_ID;
+  const split = tool === "takeoff" && body.split === true;
+  if (split) {
+    agent = await splitAgentId();
+    if (!agent) return json({ error: "start_failed", detail: "The split take off agent isn't set up yet. Run buldee.ai/setup.html once." }, 503);
+  }
+
   const used = new Set<string>();
   const resources: { type: "file"; file_id: string; mount_path: string }[] = files.map((f) => {
     let n = safeName(f.name), k = 2;
@@ -66,11 +74,11 @@ async function start(req: Request): Promise<Response> {
   }
 
   const session = await client.beta.sessions.create({
-    agent: tool === "estimate" ? ESTIMATE_AGENT_ID : AGENT_ID,
+    agent,
     environment_id: ENVIRONMENT_ID,
-    title: `${tool === "estimate" ? "Estimate" : "Take Off"} - ${job}`,
+    title: `${tool === "estimate" ? "Estimate" : split ? "Take Off (split test)" : "Take Off"} - ${job}`,
     resources,
-    metadata: { job, tool, ...(free ? { free: "1" } : {}), ...(customer ? { stripe_customer: customer } : {}) },
+    metadata: { job, tool, ...(split ? { split: "1" } : {}), ...(free ? { free: "1" } : {}), ...(customer ? { stripe_customer: customer } : {}) },
     ...(RUN_BUDGET_CENTS ? { budget: { type: "limit" as const, max_list_cost: { amount: RUN_BUDGET_CENTS, currency: "USD" } } } : {}),
     initial_events: [
       {
