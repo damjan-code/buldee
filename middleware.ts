@@ -107,6 +107,9 @@ export default async function middleware(req: Request): Promise<Response | undef
 
   if (same(cookie(req, COOKIE), good)) return undefined; // signed in: carry on
 
+  // App files the phone fetches on its own, without the login cookie (install icon, offline page).
+  if (/^\/(manifest\.webmanifest|sw\.js|offline\.html|app-bridge\.js|icons\/[\w.-]+\.png)$/.test(url.pathname)) return undefined;
+
   if (url.pathname.startsWith("/api/")) {
     return new Response(JSON.stringify({ error: "site_locked" }), { status: 401, headers: { "content-type": "application/json" } });
   }

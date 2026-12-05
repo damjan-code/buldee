@@ -29,6 +29,8 @@ export async function POST(req: Request): Promise<Response> {
   if (!cus) cus = (await s.customers.create({ ...(email ? { email } : {}), ...(name ? { name } : {}), metadata: { source: "buldee.ai" } })).id;
 
   const site = siteUrl();
+  // The phone app (app/) adds "BuldeeApp" to its user agent; Stripe then sends it back to the app.
+  const app = /\bBuldeeApp\b/.test(req.headers.get("user-agent") ?? "") ? "&app=1" : "";
   if (body.topup !== undefined) {
     const cents = Math.round(Number(body.topup));
     if (!Number.isFinite(cents) || cents < TOPUP_MIN_CENTS || cents > TOPUP_MAX_CENTS) return json({ error: "bad_amount" }, 400);
@@ -38,8 +40,8 @@ export async function POST(req: Request): Promise<Response> {
       line_items: [{ quantity: 1, price_data: { currency: "usd", unit_amount: cents, product_data: { name: "Buldee prepaid balance" } } }],
       payment_intent_data: { setup_future_usage: "off_session", metadata: { buldee_topup: String(cents) } },
       metadata: { buldee_topup: String(cents) },
-      success_url: `${site}/card-saved.html?cs={CHECKOUT_SESSION_ID}`,
-      cancel_url: `${site}/card-saved.html?cancelled=1`,
+      success_url: `${site}/card-saved.html?cs={CHECKOUT_SESSION_ID}${app}`,
+      cancel_url: `${site}/card-saved.html?cancelled=1${app}`,
       custom_text: { submit: { message: `Adds $${(cents / 100).toFixed(2)} to your Buldee balance. Runs are paid from it first, then from your card.` } },
     });
     return json({ url: cs.url });
@@ -61,8 +63,8 @@ export async function POST(req: Request): Promise<Response> {
     mode: "setup",
     currency: "usd",
     customer: cus,
-    success_url: `${site}/card-saved.html?cs={CHECKOUT_SESSION_ID}`,
-    cancel_url: `${site}/card-saved.html?cancelled=1`,
+    success_url: `${site}/card-saved.html?cs={CHECKOUT_SESSION_ID}${app}`,
+    cancel_url: `${site}/card-saved.html?cancelled=1${app}`,
     custom_text: note,
   });
   return json({ url: cs.url });
