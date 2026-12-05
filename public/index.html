@@ -272,9 +272,6 @@ table.proj td:nth-child(2){white-space:nowrap}
 .chip .bar{position:absolute;left:0;bottom:0;height:3px;background:var(--navy);transition:width .15s linear}
 .chip .st{font-family:var(--body);font-size:11px;color:var(--muted);flex:none}
 .chip.done .st{color:var(--ok,#2e7d32)}
-.tview{margin-top:12px;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--surface)}
-.tview>.sub{padding:12px 14px;margin:0}.tvbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line)}.tvbar .sub{margin:0;flex:1}
-.tvframe{display:block;width:100%;height:min(78vh,820px);border:0;background:#f4f5f8}
 .xfile{display:flex;flex-wrap:wrap;align-items:center;gap:12px;border:1px solid var(--ok);background:var(--ok-soft);border-radius:10px;padding:12px 14px}
 .xicon{width:44px;height:44px;border-radius:8px;background:var(--ok);color:var(--surface);font-family:var(--mono);font-size:11px;font-weight:600;display:flex;align-items:center;justify-content:center;flex:none}
 .xbody{flex:1 1 220px;min-width:0;display:flex;flex-direction:column;gap:2px;font-size:14px}
@@ -841,13 +838,11 @@ async function run(){
   }
   const ran=SKILLS.filter(s=>picked.has(s.id)); const xname=`${job} - Buldee Estimate Template.xlsx`;
   const xf=document.createElement("div"); xf.className="xfile";
-  xf.innerHTML=`<div class="xicon">XLSX</div><div class="xbody"><b>${esc(xname)}</b><span>One Excel file on the Buldee Estimate Template, ${new Set(ran.flatMap(s=>s.out)).size} tabs: ${esc([...new Set(ran.flatMap(s=>s.out))].join(", "))}${profile?` · ${esc(profile.name||"your")} letterhead on every tab`:""}</span></div><button class="vwx" type="button">View</button><button class="primary dlx" type="button">Download</button>`;
+  xf.innerHTML=`<div class="xicon">XLSX</div><div class="xbody"><b>${esc(xname)}</b><span>One Excel file on the Buldee Estimate Template, ${new Set(ran.flatMap(s=>s.out)).size} tabs: ${esc([...new Set(ran.flatMap(s=>s.out))].join(", "))}${profile?` · ${esc(profile.name||"your")} letterhead on every tab`:""}</span></div>`;
   log.appendChild(xf);
   const rec={job:$("#jobName").value, date:new Date().toISOString().slice(0,10), sample:isSample, ids:ran.map(s=>s.id), tools:ran.map(s=>s.name), outs:[xname], info, markup};
-  xf.querySelector(".dlx").onclick=e=>downloadProject(rec,e.target);
-  xf.querySelector(".vwx").onclick=e=>openProjectView(rec,e.target);
-  showProjectInline(rec,xf);
-  const saved=document.createElement("p"); saved.className="savednote"; saved.innerHTML='&#10003; Added to My projects with View and Download buttons. <a href="#profile">Go to My projects</a>'; log.appendChild(saved);
+  viewFirst(xf,rec);
+  const saved=document.createElement("p"); saved.className="savednote"; saved.innerHTML='&#10003; Added to My projects. <a href="#profile">Go to My projects</a>'; log.appendChild(saved);
   try{ const pr=JSON.parse(localStorage.getItem("buldee-projects")||"[]"); pr.unshift(rec); localStorage.setItem("buldee-projects",JSON.stringify(pr.slice(0,50))); }catch(e){} syncProjects();
   if(!isSample && !demoUsed){
     useFree();
@@ -1132,14 +1127,13 @@ async function openProjectView(rec,btn){
     if(w) w.location.href=url; else location.href=url; setTimeout(()=>URL.revokeObjectURL(url),60000); dlSay(btn,""); }
   catch(err){ if(w) w.close(); dlSay(btn,"Couldn't open the take off. Try Download instead."); }
 }
-/* Shows the finished take off right on the job page, in the same web view, under its result card. */
-async function showProjectInline(rec,after){
-  const box=document.createElement("div"); box.className="tview"; box.innerHTML='<p class="sub">Loading the take off view…</p>'; after.insertAdjacentElement("afterend",box);
-  try{ const html=await projectViewHTML(rec);
-    box.innerHTML=`<div class="tvbar"><b>Take off view</b><span class="sub">Use the tabs to move between sheets.</span><button type="button" class="tvopen">Open full screen in a new tab</button></div><iframe title="Take off view" class="tvframe"></iframe>`;
-    box.querySelector(".tvframe").srcdoc=html;
-    box.querySelector(".tvopen").onclick=e=>openProjectView(rec,e.target);
-  }catch(err){ box.innerHTML='<p class="sub">The take off view couldn\'t load. The Download button above still works.</p>'; }
+/* Finished job: "View in Browser" first; the Download Excel button appears once the take off has been opened. */
+function viewFirst(box,rec){
+  const v=document.createElement("button"); v.type="button"; v.className="primary vwx"; v.textContent="View in Browser";
+  const d=document.createElement("button"); d.type="button"; d.className="dlx"; d.textContent="Download Excel"; d.hidden=true;
+  v.onclick=e=>{ openProjectView(rec,e.target); d.hidden=false; d.classList.add("primary"); v.classList.remove("primary"); };
+  d.onclick=e=>downloadProject(rec,e.target);
+  box.appendChild(v); box.appendChild(d);
 }
 document.querySelectorAll(".sso button, .lt-btns button").forEach(b=>b.onclick=()=>signIn(b.dataset.p));
 $("#emailSign").addEventListener("submit",async e=>{ e.preventDefault(); const em=$("#signEmail").value.trim(), p=getPend(), err=$("#signErr"); err.textContent="";
@@ -1822,10 +1816,9 @@ async function runLive(job,tool,markup){
     lis[1].className="done"; lis[2].className="done"; pill.className="pill rec"; pill.textContent="Done";
     msg.textContent=free?`Free take off (${freeLeft()} left).`:billText(x&&x.bill);
     const xf=document.createElement("div"); xf.className="xfile";
-    xf.innerHTML=`<div class="xicon">XLSX</div><div class="xbody"><b>${esc(xname)}</b><span>${est?"Priced estimate":"Takeoff"} on the Buldee Estimate Template</span></div><button class="vwx" type="button">View</button><button class="primary dlx" type="button">Download</button>`;
-    log.appendChild(xf); xf.querySelector(".dlx").onclick=e=>downloadProject(x,e.target); xf.querySelector(".vwx").onclick=e=>openProjectView(x,e.target);
-    const saved=document.createElement("p"); saved.className="savednote"; saved.innerHTML='&#10003; Added to My projects with View and Download buttons. <a href="#profile">Go to My projects</a>'; log.appendChild(saved);
-    showProjectInline(x,xf);
+    xf.innerHTML=`<div class="xicon">XLSX</div><div class="xbody"><b>${esc(xname)}</b><span>${est?"Priced estimate":"Takeoff"} on the Buldee Estimate Template</span></div>`;
+    log.appendChild(xf); viewFirst(xf,x);
+    const saved=document.createElement("p"); saved.className="savednote"; saved.innerHTML='&#10003; Added to My projects. <a href="#profile">Go to My projects</a>'; log.appendChild(saved);
     $("#run").disabled=false;
   },onFail:reason=>fail(reason==="budget_reached"?"The run hit its spending cap before finishing. You were not charged.":"The run stopped before finishing ("+reason+"). You were not charged."),
     onPayFail:b=>{ payFail(runId,b,{pill,msg}); $("#run").disabled=false; }});
@@ -1862,8 +1855,7 @@ async function retryPay(runId,why){
   const pill=card.querySelector(".pill"), msg=card.querySelector("p");
   pollRun(runId,{
     onDone:x=>{ pill.className="pill rec"; pill.textContent="Paid"; msg.textContent=billText(x&&x.bill)+" ";
-      const d=document.createElement("button"); d.type="button"; d.className="primary"; d.textContent="Download"; msg.appendChild(d); d.onclick=e=>downloadProject(x,e.target);
-      const v=document.createElement("button"); v.type="button"; v.textContent="View"; msg.appendChild(v); v.onclick=e=>openProjectView(x,e.target); },
+      viewFirst(msg,x); },
     onPayFail:b=>payFail(runId,b,{pill,msg}),
     onFail:reason=>{ pill.className="pill off"; pill.textContent="Stopped"; msg.textContent="Couldn't finish ("+reason+")."; },
   });
