@@ -843,7 +843,64 @@ $("#picker").addEventListener("change",e=>{ addFiles(keepFiles([...e.target.file
 ["dragleave","drop"].forEach(t=>document.addEventListener(t,e=>{e.preventDefault();bb.classList.remove("over");}));
 document.addEventListener("drop",e=>{ if(!(e.dataTransfer&&e.dataTransfer.files.length)) return; if(view==="profile") pvStage([...e.dataTransfer.files]); else addFiles(keepFiles([...e.dataTransfer.files]).map(f=>[f.name,f.size])); });
 $("#home").onclick=()=>{$("#limitMsg").textContent="";$("#landMsg").textContent="";files=[];manual=false;$("#log").innerHTML="";render();};
-$("#sampleBid").onclick=e=>{ const job="Bridgewater-Raritan Middle School Classroom Interior Renovations"; saveXlsx("Sample Take Off - "+job+".xlsx",()=>buildWorkbook({job,sample:true,ids:["daskal-takeoff"]}),e.currentTarget); };
+const SAMPLE_JOB="Bridgewater-Raritan Middle School Classroom Interior Renovations";
+window.buldeeSampleXlsx=btn=>saveXlsx("Sample Take Off - "+SAMPLE_JOB+".xlsx",()=>buildWorkbook({job:SAMPLE_JOB,sample:true,ids:["daskal-takeoff"]}),btn);
+$("#sampleBid").onclick=()=>openSampleView();
+/* Web view of the sample take off, opened in a new tab, on the visitor's company letterhead (logo from My profile > Company template). */
+function openSampleView(){
+  const html=sampleViewHTML(profile,SAMPLE_JOB), url=URL.createObjectURL(new Blob([html],{type:"text/html"}));
+  const w=window.open(url,"_blank"); if(!w) location.href=url; setTimeout(()=>URL.revokeObjectURL(url),60000);
+}
+function sampleViewHTML(p,job){
+  p=p||{}; const e=esc, n=v=>Number(v).toLocaleString("en-US",{maximumFractionDigits:0});
+  const logo=p.logo&&/^data:image\/(png|jpe?g|gif|webp|svg\+xml);base64,/.test(p.logo)?`<img class="logo" src="${p.logo}" alt="${e(p.name||"Company")} logo">`:`<div class="logo none"><b>Buld<i>ee</i></b></div>`;
+  const contact=[p.tel&&"Tel "+p.tel,p.fax&&"Fax "+p.fax,p.email,p.web].filter(Boolean).map(e).join(" &nbsp;·&nbsp; ");
+  const info=BT_INFO.map((t,i)=>`<tr><th>${e(t)}</th><td>${e(SAMPLE_INFO[INFO_KEYS[i]]||"")}</td></tr>`).join("");
+  let sum="";
+  BT_DIVS.forEach(([no,name])=>{ const rows=BT_SAMPLE[no]||[]; if(!rows.length) return;
+    sum+=`<tr class="div"><td colspan="5">Division ${e(no)} - ${e(name)}</td></tr>`+rows.map(([it,tag,q,w,u,,link])=>`<tr><td>${e(it)}</td><td>${e(tag)}${link?` <a href="#${e(link)}" class="tab-link" data-tab="${e(link)}">${e(link)} tab</a>`:""}</td><td class="num">${n(q)}</td><td class="num">${n(q*(1+(w||0)))}</td><td>${e(u)}</td></tr>`).join(""); });
+  const trade=Object.entries(BT_TRADE_DATA).map(([name,blocks])=>`<section class="pane" id="p-${e(name)}" hidden><h2>${e(name)}</h2><div class="tw"><table><thead><tr><th>Component</th><th>Spec / size</th><th>Basis</th><th class="num">Net qty</th><th class="num">Waste</th><th class="num">Qty incl. waste</th><th>Unit</th></tr></thead><tbody>`+
+    blocks.map(([head,lines])=>`<tr class="div"><td colspan="7">${e(head)}</td></tr>`+lines.map(([c,sp,b,q,w,u])=>`<tr><td>${e(c)}</td><td>${e(sp)}</td><td>${e(b)}</td><td class="num">${n(q)}</td><td class="num">${Math.round((w||0)*100)}%</td><td class="num">${n(q*(1+(w||0)))}</td><td>${e(u)}</td></tr>`).join("")).join("")+`</tbody></table></div></section>`).join("");
+  const tabs=["Summary",...Object.keys(BT_TRADE_DATA)];
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sample Take Off - ${e(job)}</title>
+<style>
+:root{--ink:#14202e;--muted:#5b6676;--line:#d6dbe3;--navy:#1f3864;--band:#d9e1f2;--bg:#f4f5f8;--paper:#fff;--accent:${/^#[0-9a-f]{6}$/i.test(p.color||"")?p.color:"#1f4e9e"}}
+@media (prefers-color-scheme:dark){:root{--ink:#e6eaf0;--muted:#9aa5b4;--line:#2c3644;--navy:#2b4a7e;--band:#1f2b3d;--bg:#0f141b;--paper:#161d27}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 Arial,Helvetica,sans-serif}
+.bar{position:sticky;top:0;z-index:2;display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:10px 16px;background:var(--paper);border-bottom:1px solid var(--line)}
+.bar .tabs{display:flex;gap:4px;flex-wrap:wrap}.bar button{font:inherit;padding:7px 12px;border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:8px;cursor:pointer}
+.bar .tabs button[aria-selected="true"]{background:var(--navy);border-color:var(--navy);color:#fff}.bar .acts{display:flex;gap:8px}.bar .primary{background:var(--navy);border-color:var(--navy);color:#fff}
+.sheet{max-width:1100px;margin:20px auto;background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:28px 32px 36px}
+.head{display:grid;grid-template-columns:auto 1fr;gap:20px;align-items:center;border-bottom:2px solid var(--accent);padding-bottom:14px}
+.logo{max-width:150px;max-height:84px;object-fit:contain;display:block}.logo.none{font-size:30px;letter-spacing:-.02em}.logo.none i{font-style:normal;color:#c77d14}
+.co{text-align:right}.co .slogan{font-style:italic;color:var(--accent);font-weight:bold;text-transform:uppercase;letter-spacing:.06em}.co .nm{font-weight:bold;font-size:16px}.co .ad{color:var(--muted)}
+h1{font-size:22px;margin:18px 0 2px}.sub{color:var(--muted);margin:0 0 16px}.tag{display:inline-block;font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:#9a5b00;background:#fbf1e1;border:1px solid #efd3a6;border-radius:999px;padding:1px 8px;margin-left:6px;vertical-align:middle}
+h2{font-size:17px;margin:22px 0 8px}
+.tw{overflow-x:auto}table{border-collapse:collapse;width:100%;min-width:560px}th,td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+thead th{background:var(--navy);color:#fff;font-weight:bold}tr.div td{background:var(--band);font-weight:bold}.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+table.info{min-width:0;max-width:620px}table.info th{width:190px;background:var(--band);color:var(--ink)}
+a.tab-link{font-size:12px;color:var(--accent)}.notes{color:var(--muted);font-size:13px;margin-top:18px}.foot{margin-top:28px;padding-top:10px;border-top:1px solid var(--line);text-align:center;color:var(--accent);font-size:12.5px}
+@media (max-width:640px){.sheet{margin:0;border:0;border-radius:0;padding:18px 16px}.head{grid-template-columns:1fr}.co{text-align:left}}
+@media print{.bar{display:none}body{background:#fff}.sheet{border:0;margin:0;max-width:none}.pane{display:block!important}}
+</style></head><body>
+<div class="bar"><div class="tabs" role="tablist">${tabs.map((t,i)=>`<button role="tab" data-tab="${e(t)}" aria-selected="${i===0}">${e(t)}</button>`).join("")}</div>
+<div class="acts"><button type="button" id="print">Print</button><button type="button" class="primary" id="xlsx" hidden>Download Excel</button></div></div>
+<main class="sheet">
+<header class="head">${logo}<div class="co">${p.slogan?`<div class="slogan">${e(p.slogan)}</div>`:""}${p.name?`<div class="nm">${e(p.name)}</div>`:""}${p.addr?`<div class="ad">${e(p.addr)}</div>`:""}${!p.name&&!p.logo?`<div class="ad">Add your logo in My profile &gt; Company template to see it here.</div>`:""}</div></header>
+<h1>${e(job)} <span class="tag">Sample</span></h1><p class="sub">Quantity takeoff on the Buldee Estimate Template. Quantities only, no pricing.</p>
+<section class="pane" id="p-Summary"><h2>Project information</h2><div class="tw"><table class="info"><tbody>${info}</tbody></table></div>
+<h2>Quantities by CSI division</h2><div class="tw"><table><thead><tr><th>Item</th><th>Spec / tag</th><th class="num">Net qty</th><th class="num">Qty incl. waste</th><th>Unit</th></tr></thead><tbody>${sum}</tbody></table></div>
+<p class="notes">This is a sample: quantities are examples, not read from real drawings. Waste: ACT, LVT and base 10%; paint 5%; counted items 0%.</p></section>
+${trade}
+${contact?`<div class="foot">${contact}</div>`:""}
+</main>
+<script>
+const show=t=>{document.querySelectorAll(".pane").forEach(p=>p.hidden=p.id!=="p-"+t);document.querySelectorAll("[role=tab]").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.tab===t)));scrollTo(0,0);};
+document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",ev=>{ev.preventDefault();show(b.dataset.tab);}));
+document.getElementById("print").onclick=()=>print();
+const x=document.getElementById("xlsx");try{if(window.opener&&window.opener.buldeeSampleXlsx){x.hidden=false;x.onclick=()=>window.opener.buldeeSampleXlsx();}}catch(e){}
+<\/script></body></html>`;
+}
 document.querySelectorAll(".sso button, .lt-btns button").forEach(b=>b.onclick=()=>signIn(b.dataset.p));
 $("#emailSign").addEventListener("submit",async e=>{ e.preventDefault(); const em=$("#signEmail").value.trim(), p=getPend(), err=$("#signErr"); err.textContent="";
   const btn=$("#emailSign button.primary"); btn.disabled=true; const x=await acctApi("POST",{action:"login",email:em,password:$("#signPass").value}); btn.disabled=false;
@@ -1307,10 +1364,16 @@ function btList(wb,p,job,title,head,rows){
   rows.forEach((v,i)=>{ const row=ws.getRow(5+i); v.forEach((x,j)=>row.getCell(j+1).value=x); btStyleRow(row,1,head.length,{}); });
   const n=ws.getCell(`A${6+rows.length}`); n.value="Prototype: sample rows, not read from your files."; n.font={name:"Arial",size:10,color:{argb:"FF555555"}};
 }
+/* Trade tab lines, shared by the Excel file and the web view of the sample */
+const BT_TRADE_DATA={
+  "Walls":[["W1 - 3-5/8\" 20ga studs @ 16\" o.c., 5/8\" Type X GWB both sides (245 LF x 10'-0\" = 2,450 SF)",[["3-5/8\" 20ga studs","16\" o.c.","LF x 0.75 + 1 per run",185,0.05,"EA"],["3-5/8\" 20ga track","top & bottom","LF x 2",490,0.05,"LF"],["5/8\" Type X GWB","2 sides, 1 layer","SF x 2",4900,0.10,"SF"],["5/8\" Type X GWB sheets 4x10","","SF x 2 / 40",123,0.10,"EA"],["Acoustic insulation 3-1/2\"","","SF",2450,0.05,"SF"]]]],
+  "Flooring":[["LVT-1 - 09 65 19 (Rooms 101-108, 2,750 SF)",[["LVT-1 plank","09 65 19","Room schedule SF",2750,0.10,"SF"],["Rubber base 4\" RB-1","09 65 13","Perimeter LF",620,0.10,"LF"],["Installation labor - LVT-1","","SF",2750,0,"SF"]]]],
+  "ACT":[["ACT-1 2x2 lay-in - 09 51 13 (Rooms 101-108, 2,900 SF, 640 LF perimeter)",[["Ceiling tiles 2x2","ACT-1","SF / 4",725,0.05,"EA"],["Main tee","12' lengths","SF / 4 x 1",725,0.05,"LF"],["Cross tee 4'","","SF / 4",725,0.05,"EA"],["Wall angle","","Perimeter LF",640,0.10,"LF"],["Installation labor - ACT-1","","SF",2900,0,"SF"]]]]
+};
 const BT_TABS={
-  "Walls":(wb,p,j)=>btTrade(wb,p,j,"Walls",[["W1 - 3-5/8\" 20ga studs @ 16\" o.c., 5/8\" Type X GWB both sides (245 LF x 10'-0\" = 2,450 SF)",[["3-5/8\" 20ga studs","16\" o.c.","LF x 0.75 + 1 per run",185,0.05,"EA"],["3-5/8\" 20ga track","top & bottom","LF x 2",490,0.05,"LF"],["5/8\" Type X GWB","2 sides, 1 layer","SF x 2",4900,0.10,"SF"],["5/8\" Type X GWB sheets 4x10","","SF x 2 / 40",123,0.10,"EA"],["Acoustic insulation 3-1/2\"","","SF",2450,0.05,"SF"]]]]),
-  "Flooring":(wb,p,j)=>btTrade(wb,p,j,"Flooring",[["LVT-1 - 09 65 19 (Rooms 101-108, 2,750 SF)",[["LVT-1 plank","09 65 19","Room schedule SF",2750,0.10,"SF"],["Rubber base 4\" RB-1","09 65 13","Perimeter LF",620,0.10,"LF"],["Installation labor - LVT-1","","SF",2750,0,"SF"]]]]),
-  "ACT":(wb,p,j)=>btTrade(wb,p,j,"ACT",[["ACT-1 2x2 lay-in - 09 51 13 (Rooms 101-108, 2,900 SF, 640 LF perimeter)",[["Ceiling tiles 2x2","ACT-1","SF / 4",725,0.05,"EA"],["Main tee","12' lengths","SF / 4 x 1",725,0.05,"LF"],["Cross tee 4'","","SF / 4",725,0.05,"EA"],["Wall angle","","Perimeter LF",640,0.10,"LF"],["Installation labor - ACT-1","","SF",2900,0,"SF"]]]]),
+  "Walls":(wb,p,j)=>btTrade(wb,p,j,"Walls",BT_TRADE_DATA["Walls"]),
+  "Flooring":(wb,p,j)=>btTrade(wb,p,j,"Flooring",BT_TRADE_DATA["Flooring"]),
+  "ACT":(wb,p,j)=>btTrade(wb,p,j,"ACT",BT_TRADE_DATA["ACT"]),
   "Schedule":(wb,p,j)=>btList(wb,p,j,"Schedule",["Activity","Duration (days)","Start","Finish","Predecessors","Float"],[["Mobilization",5,"","","",0],["Demolition",10,"","","Mobilization",0],["Framing & GWB",15,"","","Demolition",0],["Ceilings",8,"","","Framing & GWB",0],["Flooring",6,"","","Ceilings",0],["Punch list & closeout",5,"","","Flooring",0]]),
   "Submittals":(wb,p,j)=>btList(wb,p,j,"Submittals",["Spec section","Item","Type","Required on site","Lead time (days)"],[["09 65 19","LVT-1","Product data / samples","",21],["09 51 13","ACT-1","Product data / samples","",28],["08 71 00","Door hardware","Hardware schedule","",42]]),
   "Daily Log":(wb,p,j)=>btList(wb,p,j,"Daily Log",["Field","Entry"],[["Date",""],["Weather",""],["Crew on site",""],["Work performed",""],["Deliveries",""],["Inspections / visitors",""],["Safety / incidents",""]]),
