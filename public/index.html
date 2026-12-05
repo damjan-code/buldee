@@ -1119,7 +1119,7 @@ async function excelReady(){ for(let i=0;i<60&&typeof ExcelJS==="undefined";i++)
 /* The finished file's bytes: from the run (live) or built here (prototype). */
 async function projectBytes(rec){
   if(rec.live){ const f=(rec.files||[])[0]; if(!f) throw new Error("not_ready");
-    const r=await liveFetch(`/api/run-file?id=${encodeURIComponent(rec.runId)}&file=${encodeURIComponent(f.id)}`); if(!r.ok) throw new Error("file_"+r.status); return await r.arrayBuffer(); }
+    const r=await liveFetch(`/api/run-file?id=${encodeURIComponent(rec.runId)}&file=${encodeURIComponent(f.id)}`); if(!r.ok) throw new Error("file_"+r.status); return await fixXlsxRels(await r.arrayBuffer()); }
   await excelReady(); return await makeWorkbook(rec).xlsx.writeBuffer();
 }
 async function projectViewHTML(rec){
@@ -1135,7 +1135,7 @@ async function openProjectView(rec,btn){
   dlSay(btn,"Opening…");
   try{ const html=await projectViewHTML(rec), url=URL.createObjectURL(new Blob([html],{type:"text/html"}));
     if(w) w.location.href=url; else location.href=url; setTimeout(()=>URL.revokeObjectURL(url),60000); dlSay(btn,""); }
-  catch(err){ if(w) w.close(); dlSay(btn,"Couldn't open the take off. Try Download instead."); }
+  catch(err){ console.error("Buldee view failed",err); if(w){ try{ w.document.body.innerHTML='<p style="font:15px Arial;padding:24px">Couldn\'t open the take off in the browser. Go back to Buldee and press Download Excel.</p>'; }catch(e){ w.close(); } } dlSay(btn,"Couldn't open the take off. Try Download instead."); }
 }
 /* Finished job: "View in Browser" first; the Download Excel button appears once the take off has been opened. */
 function viewFirst(box,rec){
@@ -1802,7 +1802,32 @@ function sheetImagesHTML(ws){
     const b64=im.base64?String(im.base64).replace(/^data:[^,]*,/,""):im.buffer?bytesB64(im.buffer):""; return b64?`<figure class="dwg"><img src="data:image/${ext};base64,${b64}" alt="Marked-up drawing" style="display:block;max-width:100%;height:auto;margin:0 auto"></figure>`:""; }).join("");
 }
 function reshapeBook(wb,keepEmpty){ const d=parseSummary(wb.getWorksheet("Summary")); if(!d) return false; writeWebSummary(wb,profile,d,keepEmpty||!d.divs.some(x=>x.items.length)); wb.eachSheet(ws=>{ if(ws.name==="Summary") return; moveImagesBelow(ws); ws.pageSetup=Object.assign({},ws.pageSetup,{orientation:"landscape",fitToPage:true,fitToWidth:1,fitToHeight:0}); }); return true; }
-async function reshapeBytes(bytes){ await excelReady(); const wb=new ExcelJS.Workbook(); await wb.xlsx.load(bytes); return reshapeBook(wb)?await wb.xlsx.writeBuffer():bytes; }
+/* Files saved by openpyxl (the take off agents) write their drawings without the "xdr:" prefix and
+   point relationships at absolute paths ("/xl/drawings/drawing1.xml"). Excel accepts both, but ExcelJS
+   can't read the drawings and fails ("reading 'anchors'"), so View and Download broke on real runs.
+   Rewrite both the way Excel itself saves them before ExcelJS opens the file. */
+let zipP=null;
+function loadJSZip(){ if(!zipP) zipP=new Promise((res,rej)=>{ if(window.JSZip) return res(window.JSZip); const sc=document.createElement("script"); sc.src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"; sc.onload=()=>res(window.JSZip); sc.onerror=rej; document.head.appendChild(sc); }); return zipP; }
+async function fixXlsxRels(bytes){
+  const JSZip=await loadJSZip(), zip=await JSZip.loadAsync(bytes); let changed=false;
+  for(const path of Object.keys(zip.files).filter(n=>/\.rels$/.test(n))){
+    const base=path.replace(/(^|\/)_rels\/[^/]+$/,"").split("/").filter(Boolean);
+    const xml=await zip.file(path).async("string");
+    const fixed=xml.replace(/Target="\/([^"]+)"/g,(m,abs)=>{ const t=abs.split("/"); let i=0; while(i<base.length&&i<t.length-1&&base[i]===t[i]) i++; changed=true; return `Target="${"../".repeat(base.length-i)+t.slice(i).join("/")}"`; });
+    if(fixed!==xml) zip.file(path,fixed);
+  }
+  for(const path of Object.keys(zip.files).filter(n=>/^xl\/drawings\/[^/]+\.xml$/.test(n))){
+    const xml=await zip.file(path).async("string");
+    if(!/<wsDr[\s>]/.test(xml)) continue;
+    zip.file(path,xml.replace(/<(\/?)([A-Za-z][\w.-]*)(?=[\s/>])/g,"<$1xdr:$2").replace('xmlns="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing"','xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing"')); changed=true;
+  }
+  return changed?await zip.generateAsync({type:"arraybuffer"}):bytes;
+}
+/* Reshape to the web layout; if anything fails, hand over the agent's file as it is. */
+async function reshapeBytes(bytes){ await excelReady();
+  try{ bytes=await fixXlsxRels(bytes); }catch(e){ console.warn("Buldee: couldn't fix the file's links",e); }
+  try{ const wb=new ExcelJS.Workbook(); await wb.xlsx.load(bytes); return reshapeBook(wb)?await wb.xlsx.writeBuffer():bytes; }
+  catch(e){ console.warn("Buldee: reshape failed, using the file as it is",e); return bytes; } }
 /* The same Summary as web HTML (used by the take off web view). */
 function summaryWebHTML(d){
   const e=esc, half=Math.ceil(d.info.length/2), irow=([k,v])=>`<tr><th>${e(k)}</th><td>${e(v)}</td></tr>`;
