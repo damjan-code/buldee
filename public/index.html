@@ -896,7 +896,7 @@ function viewCSS(p){ return `
 .ttl{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:18px}h1{font-size:22px;margin:0 0 2px}.dlx{font:inherit;font-weight:bold;padding:9px 16px;border-radius:8px;border:1px solid #1d6f42;background:#1d6f42;color:#fff;cursor:pointer}.dlmsg{color:var(--muted);font-size:13px;margin:4px 0 0}.dlmsg:empty{display:none}.sub{color:var(--muted);margin:0 0 16px}.tag{display:inline-block;font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:#9a5b00;background:#fbf1e1;border:1px solid #efd3a6;border-radius:999px;padding:1px 8px;margin-left:6px;vertical-align:middle}
 h2{font-size:17px;margin:22px 0 8px}
 .tw{overflow-x:auto}table{border-collapse:collapse;width:100%;min-width:560px}th,td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
-thead th{background:var(--navy);color:#fff;font-weight:bold}tr.div td{background:var(--band);font-weight:bold}.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+thead th{background:var(--navy);color:#fff;font-weight:bold;position:sticky;top:var(--barh,56px);z-index:1;box-shadow:inset 0 -1px 0 var(--line)}@media (min-width:700px){.tw{overflow:visible}}@media print{thead th{position:static}}tr.div td{background:var(--band);font-weight:bold}.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .infos{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}table.info{min-width:0}@media (max-width:800px){.infos{grid-template-columns:1fr}}table.info th{width:190px;background:var(--band);color:var(--ink)}
 tr.tot td{font-weight:bold}
 .dwg{margin:18px 0 28px;border:1px solid var(--line);border-radius:6px;overflow:hidden;background:var(--paper)}.dwg figcaption{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:10px 14px;background:var(--navy);color:#fff}.dwg figcaption span{opacity:.85;font-size:13px}
@@ -984,6 +984,7 @@ ${contact?`<div class="foot">${contact}</div>`:""}
 const show=t=>{document.querySelectorAll(".pane").forEach(p=>p.hidden=p.id!=="p-"+t);document.querySelectorAll("[role=tab]").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.tab===t)));scrollTo(0,0);};
 document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",ev=>{ev.preventDefault();show(b.dataset.tab);}));
 document.getElementById("print").onclick=()=>print();
+{const bh=()=>{const b=document.querySelector(".bar");if(b)document.documentElement.style.setProperty("--barh",b.offsetHeight+"px");};bh();addEventListener("resize",bh);}
 const dlx=()=>{const m=document.getElementById("dlmsg");try{if(window.opener&&window.opener.buldeeSampleXlsx){window.opener.buldeeSampleXlsx(${est?"true":"false"});m.textContent="Downloading the Excel file…";setTimeout(()=>m.textContent="",5000);return;}}catch(e){}m.textContent="Go back to the Buldee tab and click the sample again to download the Excel file.";};
 document.getElementById("xlsx").onclick=dlx;document.getElementById("xlsx2").onclick=dlx;
 <\/script></body></html>`;
@@ -1108,6 +1109,7 @@ ${contact?`<div class="foot">${contact}</div>`:""}
 const show=t=>{document.querySelectorAll(".pane").forEach(p=>p.hidden=p.id!=="p-"+t);document.querySelectorAll("[role=tab]").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.tab===t)));scrollTo(0,0);};
 document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",ev=>{ev.preventDefault();show(b.dataset.tab);}));
 document.getElementById("print").onclick=()=>print();
+{const bh=()=>{const b=document.querySelector(".bar");if(b)document.documentElement.style.setProperty("--barh",b.offsetHeight+"px");};bh();addEventListener("resize",bh);}
 const XLSX_B64="${bytesB64(bytes)}", XLSX_NAME=${JSON.stringify(filename).replace(/</g,"\\u003c")};
 const dlx=()=>{const m=document.getElementById("dlmsg");try{const s=atob(XLSX_B64),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);
 const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([u],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}));a.download=XLSX_NAME;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
@@ -1765,7 +1767,7 @@ function writeWebSummary(wb,p,data,keepEmpty){
   ws.mergeCells(`A${r}:G${r}`); ws.getCell("A"+r).value="Bond (1.85% of total)"; ws.getCell("H"+r).value={formula:`IF(${any},"",0.0185*(${sum}))`}; btStyleRow(ws.getRow(r),1,8,{font:{bold:true}}); ws.getCell("H"+r).numFmt=BT_MONEY; const bond=r; r++;
   ws.mergeCells(`A${r}:G${r}`); ws.getCell("A"+r).value="GRAND TOTAL - ALL DIVISIONS"; ws.getCell("H"+r).value={formula:`IF(${any},"",${sum}+H${bond})`}; btStyleRow(ws.getRow(r),1,8,{font:{bold:true},fill:BT_BAND}); ws.getCell("H"+r).numFmt=BT_MONEY; r+=2;
   data.notes.forEach(t=>{ const c=ws.getCell("A"+r); c.value=t; c.font=/^key assumptions/i.test(t)?{name:"Arial",size:10,bold:true}:{name:"Arial",size:10,color:{argb:"FF555555"}}; r++; });
-  ws.pageSetup={orientation:"landscape",fitToPage:true,fitToWidth:1,fitToHeight:0};
+  ws.pageSetup={orientation:"landscape",fitToPage:true,fitToWidth:1,fitToHeight:0,printTitlesRow:"15:15"};
   return ws;
 }
 /* Reshapes a workbook's Summary to the web layout; returns false when the file has no template Summary. */
@@ -1801,7 +1803,9 @@ function sheetImagesHTML(ws){
   return `<h2>Drawings: how the take off was done</h2>`+imgs.map(m=>{ const im=wb.getImage(m.imageId); if(!im) return ""; const ext=(im.extension||"png").replace("jpg","jpeg");
     const b64=im.base64?String(im.base64).replace(/^data:[^,]*,/,""):im.buffer?bytesB64(im.buffer):""; return b64?`<figure class="dwg"><img src="data:image/${ext};base64,${b64}" alt="Marked-up drawing" style="display:block;max-width:100%;height:auto;margin:0 auto"></figure>`:""; }).join("");
 }
-function reshapeBook(wb,keepEmpty){ const d=parseSummary(wb.getWorksheet("Summary")); if(!d) return false; writeWebSummary(wb,profile,d,keepEmpty||!d.divs.some(x=>x.items.length)); wb.eachSheet(ws=>{ if(ws.name==="Summary") return; moveImagesBelow(ws); ws.pageSetup=Object.assign({},ws.pageSetup,{orientation:"landscape",fitToPage:true,fitToWidth:1,fitToHeight:0}); }); return true; }
+/* Column header row (navy fill) of a tab, so it can stay on top while scrolling (Damjan 2026-12-05). */
+function navyHeaderRow(ws){ for(let r=1;r<=Math.min(ws.rowCount,40);r++){ const f=ws.getCell(r,1).fill, c=f&&f.fgColor&&f.fgColor.argb; if(c&&/1F3864$/i.test(c)&&ws.getCell(r,1).value) return r; } return 0; }
+function reshapeBook(wb,keepEmpty){ const d=parseSummary(wb.getWorksheet("Summary")); if(!d) return false; writeWebSummary(wb,profile,d,keepEmpty||!d.divs.some(x=>x.items.length)); wb.eachSheet(ws=>{ if(ws.name==="Summary") return; moveImagesBelow(ws); const h=navyHeaderRow(ws); ws.pageSetup=Object.assign({},ws.pageSetup,{orientation:"landscape",fitToPage:true,fitToWidth:1,fitToHeight:0},h?{printTitlesRow:h+":"+h}:{}); if(h) ws.views=[{state:"frozen",ySplit:h,topLeftCell:"A"+(h+1)}]; }); return true; }
 async function reshapeBytes(bytes){ await excelReady(); const wb=new ExcelJS.Workbook(); await wb.xlsx.load(bytes); return reshapeBook(wb)?await wb.xlsx.writeBuffer():bytes; }
 /* The same Summary as web HTML (used by the take off web view). */
 function summaryWebHTML(d){
@@ -1840,7 +1844,7 @@ async function addDrawingSheets(wb,p){
     f.querySelectorAll(".lg span").forEach(sp=>{ const st=sp.querySelector("i").getAttribute("style")||"", hx=st.match(/#([0-9a-f]{6})/i), bg=/url\(#lvt\)/.test(st)?["#3a6fd8"]:hx&&hx[1].toLowerCase()==="ffffff"?["#1d6f42"]:hx; const k=ws.getCell("B"+r); if(bg) k.fill=btFill("FF"+bg[0].slice(1).toUpperCase()); k.border=btThin; const t=ws.getCell("A"+r); t.value=sp.textContent; t.font={name:"Arial",size:10}; r++; });
     r++; btHeadRow(ws,r,["How it was calculated","Quantity"]); r++;
     f.querySelectorAll("table.calc tr").forEach(tr=>{ const td=tr.querySelectorAll("td"), row=ws.getRow(r); row.getCell(1).value=td[0].textContent; row.getCell(2).value=td[1].textContent; btStyleRow(row,1,2,tr.classList.contains("tot")?{font:{bold:true},fill:BT_BAND}:{}); row.getCell(2).alignment={horizontal:"right"}; r++; });
-    ws.pageSetup={orientation:"landscape",fitToPage:true,fitToWidth:1,fitToHeight:0};
+    ws.pageSetup=Object.assign({},ws.pageSetup,{orientation:"landscape",fitToPage:true,fitToWidth:1,fitToHeight:0});
   }
 }
 async function buildWorkbook(rec){ const wb=makeWorkbook(rec); reshapeBook(wb); if(rec.sample) await addDrawingSheets(wb,profile); return await wb.xlsx.writeBuffer(); }
