@@ -848,95 +848,60 @@ window.buldeeSampleXlsx=btn=>saveXlsx("Sample Take Off - "+SAMPLE_JOB+".xlsx",()
 $("#sampleBid").onclick=()=>openSampleView();
 /* Web view of the sample take off, opened in a new tab, on the visitor's company letterhead (logo from My profile > Company template). */
 function openSampleView(){
-  const w=window.open("","_blank");
-  if(w){ try{ w.document.write('<!doctype html><title>Opening sample…</title><p style="font:15px Arial;padding:24px">Opening the sample take off…</p>'); }catch(e){} }
-  (async()=>{
-    for(let i=0;i<60&&typeof ExcelJS==="undefined";i++) await new Promise(r=>setTimeout(r,250));
-    if(typeof ExcelJS==="undefined"){ if(w) w.document.body.innerHTML='<p style="font:15px Arial;padding:24px">The Excel viewer didn\'t load. Close this tab, reload Buldee and try again.</p>'; return; }
-    const wb=makeWorkbook({job:SAMPLE_JOB,sample:true,ids:["daskal-takeoff"]});
-    const html=xlsxViewerHTML(wb,"Sample Take Off - "+SAMPLE_JOB+".xlsx");
-    const url=URL.createObjectURL(new Blob([html],{type:"text/html"}));
-    if(w) w.location.replace(url); else location.href=url; setTimeout(()=>URL.revokeObjectURL(url),120000);
-  })();
+  const html=sampleViewHTML(profile,SAMPLE_JOB), url=URL.createObjectURL(new Blob([html],{type:"text/html"}));
+  const w=window.open(url,"_blank"); if(!w) location.href=url; setTimeout(()=>URL.revokeObjectURL(url),60000);
 }
-/* Excel-style viewer: renders the real workbook (cells, styles, column widths, logo, formulas evaluated) as a spreadsheet grid
-   with column letters, row numbers, a formula bar and sheet tabs. Landscape on screen and in print. */
-function colName(n){ let s=""; while(n>0){ const m=(n-1)%26; s=String.fromCharCode(65+m)+s; n=Math.floor((n-1)/26); } return s; }
-function colNum(s){ let n=0; for(const ch of s) n=n*26+ch.charCodeAt(0)-64; return n; }
-function wsEval(ws){
-  const memo={};
-  const val=(c,r,depth)=>{ const k=c+r; if(k in memo) return memo[k]; if(depth>50) return 0; const cell=ws.getCell(k); const v=cell.value;
-    let out=0; if(v&&typeof v==="object"&&"formula" in v) out=calc(v.formula,r,depth+1); else if(typeof v==="number") out=v; memo[k]=out; return out; };
-  const calc=(f,row,depth)=>{
-    let x=String(f).replace(/INDEX\(([A-Z]+):\1,ROW\(\)-1\)/g,(_,c)=>c+(row-1));
-    x=x.replace(/SUM\(([A-Z]+)(\d+):([A-Z]+)(\d+)\)/g,(_,c1,r1,c2,r2)=>{ let t=0; for(let r=+r1;r<=+r2;r++) for(let c=colNum(c1);c<=colNum(c2);c++) t+=Number(val(colName(c),r,depth))||0; return "("+t+")"; });
-    x=x.replace(/\b([A-Z]{1,2})(\d+)\b/g,(_,c,r)=>"("+(Number(val(c,+r,depth))||0)+")");
-    if(!/^[\d.+\-*/()eE ]+$/.test(x)) return 0;
-    try{ const n=Function("return ("+x+")")(); return isFinite(n)?n:0; }catch(e){ return 0; } };
-  return val;
-}
-function fmtNum(v,f){ if(typeof v!=="number") return v==null?"":String(v);
-  if(f&&f.includes("%")) return Math.round(v*100)+"%";
-  if(f&&f.includes("$")){ if(Math.abs(v)<0.005) return "-"; const s="$"+Math.round(Math.abs(v)).toLocaleString("en-US"); return v<0?"("+s+")":s; }
-  if(f&&f.includes("#,##0")) return Math.round(v).toLocaleString("en-US");
-  return Number.isInteger(v)?String(v):String(Math.round(v*100)/100); }
-const argb=c=>c&&c.argb&&/^[0-9A-F]{8}$/i.test(c.argb)?"#"+c.argb.slice(2):"";
-function xlsxViewerHTML(wb,filename){
-  const e=esc, sheets=[];
-  wb.eachSheet(ws=>{
-    const val=wsEval(ws), ncol=Math.max(ws.columnCount,8), nrow=Math.max(ws.rowCount+3,30);
-    const widths=[]; for(let c=1;c<=ncol;c++){ const w=(ws.getColumn(c).width)||9; widths.push(Math.round(w*7+5)); }
-    const imgs=(ws.getImages?ws.getImages():[]).map(im=>{ const m=wb.getImage(+im.imageId); if(!m||!m.base64) return ""; const tl=im.range&&im.range.tl||{col:0,row:0};
-      const ci=tl.nativeCol!=null?tl.nativeCol:Math.floor(tl.col||0), left=widths.slice(0,ci).reduce((a,b)=>a+b,0)+6, ext=im.range&&im.range.ext||{width:80,height:80};
-      const src=m.base64.startsWith("data:")?m.base64:"data:image/"+(m.extension||"png")+";base64,"+m.base64;
-      return /^data:image\/(png|jpe?g|gif);base64,/.test(src)?`<img class="pic" src="${src}" alt="Company logo" style="left:${left+46}px;top:${24+3}px;width:${ext.width}px;height:${ext.height}px">`:""; }).join("");
-    let rows="";
-    for(let r=1;r<=nrow;r++){ const row=ws.getRow(r), h=row.height?Math.round(row.height*1.33):20;
-      let tds=`<th class="rn">${r}</th>`;
-      for(let c=1;c<=ncol;c++){ const cell=row.getCell(c), v=cell.value, isF=v&&typeof v==="object"&&"formula" in v;
-        let raw=isF?val(colName(c),r):(v&&typeof v==="object"&&v.richText?v.richText.map(t=>t.text).join(""):v);
-        const num=typeof raw==="number", txt=fmtNum(raw,cell.numFmt);
-        const st=[], fo=cell.font||{}, fill=cell.fill&&cell.fill.fgColor&&argb(cell.fill.fgColor), al=cell.alignment||{};
-        if(fo.bold) st.push("font-weight:bold"); if(fo.italic) st.push("font-style:italic"); if(fo.size&&fo.size!==10) st.push("font-size:"+Math.round(fo.size*1.33)+"px");
-        const fc=argb(fo.color); if(fc) st.push("color:"+fc); if(fill) st.push("background:"+fill);
-        if(cell.border&&cell.border.top) st.push("border:1px solid #9aa3ad");
-        const ha=al.horizontal||(num?"right":"left"); st.push("text-align:"+ha); if(al.wrapText) st.push("white-space:normal"); if(al.vertical==="middle") st.push("vertical-align:middle"); if(al.indent) st.push("padding-left:"+(4+al.indent*21)+"px");
-        tds+=`<td data-ref="${colName(c)}${r}" data-f="${isF?e("="+v.formula):""}"${cell.note?` title="${e(typeof cell.note==="string"?cell.note:"")}"`:""} style="${st.join(";")}">${e(txt)}</td>`; }
-      rows+=`<tr style="height:${h}px">${tds}</tr>`; }
-    const head=`<tr class="ch"><th class="corner"></th>${widths.map((w,i)=>`<th style="width:${w}px">${colName(i+1)}</th>`).join("")}</tr>`;
-    sheets.push({name:ws.name, html:`<div class="grid" data-sheet="${e(ws.name)}" hidden><div class="gwrap">${imgs}<table><colgroup><col style="width:46px">${widths.map(w=>`<col style="width:${w}px">`).join("")}</colgroup><thead>${head}</thead><tbody>${rows}</tbody></table></div></div>`});
-  });
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${e(filename)}</title>
+function sampleViewHTML(p,job){
+  p=p||{}; const e=esc, n=v=>Number(v).toLocaleString("en-US",{maximumFractionDigits:0});
+  const logo=p.logo&&/^data:image\/(png|jpe?g|gif|webp|svg\+xml);base64,/.test(p.logo)?`<img class="logo" src="${p.logo}" alt="${e(p.name||"Company")} logo">`:`<div class="logo none"><b>Buld<i>ee</i></b></div>`;
+  const contact=[p.tel&&"Tel "+p.tel,p.fax&&"Fax "+p.fax,p.email,p.web].filter(Boolean).map(e).join(" &nbsp;·&nbsp; ");
+  const irow=(t,i)=>`<tr><th>${e(t)}</th><td>${e(SAMPLE_INFO[INFO_KEYS[i]]||"")}</td></tr>`;
+  const info=`<div class="infos"><table class="info"><tbody>${BT_INFO.slice(0,4).map((t,i)=>irow(t,i)).join("")}</tbody></table><table class="info"><tbody>${BT_INFO.slice(4).map((t,i)=>irow(t,i+4)).join("")}</tbody></table></div>`;
+  let sum="";
+  BT_DIVS.forEach(([no,name])=>{ const rows=BT_SAMPLE[no]||[]; if(!rows.length) return;
+    sum+=`<tr class="div"><td colspan="5">Division ${e(no)} - ${e(name)}</td></tr>`+rows.map(([it,tag,q,w,u,,link])=>`<tr><td>${e(it)}</td><td>${e(tag)}${link?` <a href="#${e(link)}" class="tab-link" data-tab="${e(link)}">${e(link)} tab</a>`:""}</td><td class="num">${n(q)}</td><td class="num">${n(q*(1+(w||0)))}</td><td>${e(u)}</td></tr>`).join(""); });
+  const trade=Object.entries(BT_TRADE_DATA).map(([name,blocks])=>`<section class="pane" id="p-${e(name)}" hidden><h2>${e(name)}</h2><div class="tw"><table><thead><tr><th>Component</th><th>Spec / size</th><th>Basis</th><th class="num">Net qty</th><th class="num">Waste</th><th class="num">Qty incl. waste</th><th>Unit</th></tr></thead><tbody>`+
+    blocks.map(([head,lines])=>`<tr class="div"><td colspan="7">${e(head)}</td></tr>`+lines.map(([c,sp,b,q,w,u])=>`<tr><td>${e(c)}</td><td>${e(sp)}</td><td>${e(b)}</td><td class="num">${n(q)}</td><td class="num">${Math.round((w||0)*100)}%</td><td class="num">${n(q*(1+(w||0)))}</td><td>${e(u)}</td></tr>`).join("")).join("")+`</tbody></table></div></section>`).join("");
+  const tabs=["Summary",...Object.keys(BT_TRADE_DATA)];
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sample Take Off - ${e(job)}</title>
 <style>
-@page{size:landscape;margin:10mm}
-*{box-sizing:border-box}html,body{height:100%}body{margin:0;display:flex;flex-direction:column;font:13px Arial,Helvetica,sans-serif;color:#1b1b1b;background:#fff}
-.top{background:#1d6f42;color:#fff;display:flex;align-items:center;gap:12px;padding:8px 14px}.top .xl{width:22px;height:22px;border-radius:3px;background:#fff;color:#1d6f42;font-weight:bold;display:grid;place-items:center;font-size:13px}
-.zm{display:flex;align-items:center;gap:4px}.zm span{min-width:44px;text-align:center;font-size:12px}.zm button{padding:3px 9px}
-.top .fn{flex:1;font-weight:bold;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.top button{font:inherit;border:1px solid rgba(255,255,255,.6);background:transparent;color:#fff;border-radius:4px;padding:5px 12px;cursor:pointer}.top button.dl{background:#fff;color:#1d6f42;border-color:#fff;font-weight:bold}
-.fx{display:flex;align-items:center;border-bottom:1px solid #d4d4d4;background:#fafafa}.fx .nb{width:80px;padding:5px 8px;border-right:1px solid #d4d4d4;font-size:12px}.fx .fi{padding:0 10px;color:#777;font-style:italic;border-right:1px solid #d4d4d4}.fx .fv{flex:1;padding:5px 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.body{flex:1;overflow:auto;background:#fff}.gwrap{position:relative;width:max-content}
-table{border-collapse:collapse;table-layout:fixed}td,th{border:1px solid #e1e1e1;padding:1px 4px;white-space:nowrap;overflow:hidden;text-overflow:clip;vertical-align:bottom;font-size:13px}
-thead th{position:sticky;top:0;z-index:2;background:#f3f3f3;color:#555;font-weight:normal;text-align:center;border-color:#d4d4d4;height:24px}
-th.rn{position:sticky;left:0;z-index:1;background:#f3f3f3;color:#555;font-weight:normal;text-align:center;border-color:#d4d4d4;width:46px}th.corner{position:sticky;left:0;z-index:3;background:#e9e9e9}
-td.sel{outline:2px solid #1d6f42;outline-offset:-2px}.pic{position:absolute;z-index:1;object-fit:contain;pointer-events:none}
-.tabs{display:flex;gap:2px;align-items:flex-end;background:#f3f3f3;border-top:1px solid #d4d4d4;padding:0 8px;overflow-x:auto}.tabs button{font:inherit;border:0;border-bottom:3px solid transparent;background:none;padding:8px 14px;cursor:pointer;color:#444;white-space:nowrap}
-.tabs button[aria-selected="true"]{background:#fff;color:#1d6f42;font-weight:bold;border-bottom-color:#1d6f42}
-@media print{.top,.fx,.tabs{display:none}.body{overflow:visible}.grid{display:block!important;break-after:page}thead th,th.rn{position:static}}
+:root{--ink:#14202e;--muted:#5b6676;--line:#d6dbe3;--navy:#1f3864;--band:#d9e1f2;--bg:#f4f5f8;--paper:#fff;--accent:${/^#[0-9a-f]{6}$/i.test(p.color||"")?p.color:"#1f4e9e"}}
+@media (prefers-color-scheme:dark){:root{--ink:#e6eaf0;--muted:#9aa5b4;--line:#2c3644;--navy:#2b4a7e;--band:#1f2b3d;--bg:#0f141b;--paper:#161d27}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 Arial,Helvetica,sans-serif}
+.bar{position:sticky;top:0;z-index:2;display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:10px 16px;background:var(--paper);border-bottom:1px solid var(--line)}
+.bar .tabs{display:flex;gap:4px;flex-wrap:wrap}.bar button{font:inherit;padding:7px 12px;border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:8px;cursor:pointer}
+.bar .tabs button[aria-selected="true"]{background:var(--navy);border-color:var(--navy);color:#fff}.bar .acts{display:flex;gap:8px}.bar .primary{background:var(--navy);border-color:var(--navy);color:#fff}
+@page{size:11in 8.5in;margin:.4in}
+.sheet{width:min(1400px,calc(100% - 32px));min-height:calc(min(1400px,100vw - 32px) * 8.5 / 11);margin:20px auto;background:var(--paper);border:1px solid var(--line);border-radius:4px;box-shadow:0 2px 10px rgba(15,23,42,.08);padding:32px 40px 36px}
+.head{display:grid;grid-template-columns:auto 1fr;gap:20px;align-items:center;border-bottom:2px solid var(--accent);padding-bottom:14px}
+.logo{max-width:150px;max-height:84px;object-fit:contain;display:block}.logo.none{font-size:30px;letter-spacing:-.02em}.logo.none i{font-style:normal;color:#c77d14}
+.co{text-align:right}.co .slogan{font-style:italic;color:var(--accent);font-weight:bold;text-transform:uppercase;letter-spacing:.06em}.co .nm{font-weight:bold;font-size:16px}.co .ad{color:var(--muted)}
+.ttl{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:18px}h1{font-size:22px;margin:0 0 2px}.dlx{font:inherit;font-weight:bold;padding:9px 16px;border-radius:8px;border:1px solid #1d6f42;background:#1d6f42;color:#fff;cursor:pointer}.dlmsg{color:var(--muted);font-size:13px;margin:4px 0 0}.dlmsg:empty{display:none}.sub{color:var(--muted);margin:0 0 16px}.tag{display:inline-block;font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:#9a5b00;background:#fbf1e1;border:1px solid #efd3a6;border-radius:999px;padding:1px 8px;margin-left:6px;vertical-align:middle}
+h2{font-size:17px;margin:22px 0 8px}
+.tw{overflow-x:auto}table{border-collapse:collapse;width:100%;min-width:560px}th,td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+thead th{background:var(--navy);color:#fff;font-weight:bold}tr.div td{background:var(--band);font-weight:bold}.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.infos{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}table.info{min-width:0}@media (max-width:800px){.infos{grid-template-columns:1fr}}table.info th{width:190px;background:var(--band);color:var(--ink)}
+a.tab-link{font-size:12px;color:var(--accent)}.notes{color:var(--muted);font-size:13px;margin-top:18px}.foot{margin-top:28px;padding-top:10px;border-top:1px solid var(--line);text-align:center;color:var(--accent);font-size:12.5px}
+@media (max-width:640px){.sheet{margin:0;border:0;border-radius:0;padding:18px 16px}.head{grid-template-columns:1fr}.co{text-align:left}}
+@media print{.bar{display:none}body{background:#fff}.sheet{border:0;margin:0;max-width:none}.pane{display:block!important}}
 </style></head><body>
-<div class="top"><span class="xl" aria-hidden="true">X</span><span class="fn">${e(filename)}</span><span class="zm"><button type="button" id="zo" aria-label="Zoom out">−</button><button type="button" id="zf" title="Fit the sheet to the window">Fit</button><span id="zv">100%</span><button type="button" id="zi" aria-label="Zoom in">+</button></span><button type="button" id="pr">Print</button><button type="button" class="dl" id="dl" hidden>Download Excel</button></div>
-<div class="fx"><div class="nb" id="nb">A1</div><div class="fi">fx</div><div class="fv" id="fv"></div></div>
-<div class="body" id="body">${sheets.map(s=>s.html).join("")}</div>
-<div class="tabs" role="tablist">${sheets.map((s,i)=>`<button role="tab" aria-selected="${i===0}" data-s="${e(s.name)}">${e(s.name)}</button>`).join("")}</div>
+<div class="bar"><div class="tabs" role="tablist">${tabs.map((t,i)=>`<button role="tab" data-tab="${e(t)}" aria-selected="${i===0}">${e(t)}</button>`).join("")}</div>
+<div class="acts"><button type="button" id="print">Print</button><button type="button" class="primary" id="xlsx">Download Excel</button></div></div>
+<main class="sheet">
+<header class="head">${logo}<div class="co">${p.slogan?`<div class="slogan">${e(p.slogan)}</div>`:""}${p.name?`<div class="nm">${e(p.name)}</div>`:""}${p.addr?`<div class="ad">${e(p.addr)}</div>`:""}${!p.name&&!p.logo?`<div class="ad">Add your logo in My profile &gt; Company template to see it here.</div>`:""}</div></header>
+<div class="ttl"><h1>${e(job)} <span class="tag">Sample</span></h1><button type="button" class="dlx" id="xlsx2">Download Excel file</button></div><p class="dlmsg" id="dlmsg" role="status"></p><p class="sub">Quantity takeoff on the Buldee Estimate Template. Quantities only, no pricing.</p>
+<section class="pane" id="p-Summary"><h2>Project information</h2>${info}
+<h2>Quantities by CSI division</h2><div class="tw"><table><thead><tr><th>Item</th><th>Spec / tag</th><th class="num">Net qty</th><th class="num">Qty incl. waste</th><th>Unit</th></tr></thead><tbody>${sum}</tbody></table></div>
+<p class="notes">This is a sample: quantities are examples, not read from real drawings. Waste: ACT, LVT and base 10%; paint 5%; counted items 0%.</p></section>
+${trade}
+${contact?`<div class="foot">${contact}</div>`:""}
+</main>
 <script>
-let z=1,cur="";const B=document.getElementById("body");
-const setZ=v=>{z=Math.max(.3,Math.min(2,v));document.querySelectorAll(".gwrap").forEach(g=>g.style.zoom=z);document.getElementById("zv").textContent=Math.round(z*100)+"%";};
-const fit=()=>{const g=document.querySelector('.grid[data-sheet="'+CSS.escape(cur)+'"] .gwrap');if(!g)return;g.style.zoom=1;setZ(Math.min(1,(B.clientWidth-4)/g.scrollWidth));};
-document.getElementById("zo").onclick=()=>setZ(z-.1);document.getElementById("zi").onclick=()=>setZ(z+.1);document.getElementById("zf").onclick=fit;
-const show=n=>{cur=n;document.querySelectorAll(".grid").forEach(g=>g.hidden=g.dataset.sheet!==n);document.querySelectorAll("[role=tab]").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.s===n)));B.scrollTo(0,0);fit();};
-document.querySelectorAll("[role=tab]").forEach(b=>b.onclick=()=>show(b.dataset.s)); show(document.querySelector("[role=tab]").dataset.s);
-let sel=null;document.getElementById("body").addEventListener("click",ev=>{const td=ev.target.closest("td");if(!td)return;if(sel)sel.classList.remove("sel");sel=td;td.classList.add("sel");document.getElementById("nb").textContent=td.dataset.ref;document.getElementById("fv").textContent=td.dataset.f||td.textContent;});
-document.getElementById("pr").onclick=()=>print();
-const d=document.getElementById("dl");try{if(window.opener&&window.opener.buldeeSampleXlsx){d.hidden=false;d.onclick=()=>window.opener.buldeeSampleXlsx();}}catch(e){}
+const show=t=>{document.querySelectorAll(".pane").forEach(p=>p.hidden=p.id!=="p-"+t);document.querySelectorAll("[role=tab]").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.tab===t)));scrollTo(0,0);};
+document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",ev=>{ev.preventDefault();show(b.dataset.tab);}));
+document.getElementById("print").onclick=()=>print();
+const dlx=()=>{const m=document.getElementById("dlmsg");try{if(window.opener&&window.opener.buldeeSampleXlsx){window.opener.buldeeSampleXlsx();m.textContent="Downloading the Excel file…";setTimeout(()=>m.textContent="",5000);return;}}catch(e){}m.textContent="Go back to the Buldee tab and click Take off again to download the Excel file.";};
+document.getElementById("xlsx").onclick=dlx;document.getElementById("xlsx2").onclick=dlx;
 <\/script></body></html>`;
 }
 document.querySelectorAll(".sso button, .lt-btns button").forEach(b=>b.onclick=()=>signIn(b.dataset.p));
