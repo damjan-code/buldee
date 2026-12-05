@@ -13,7 +13,7 @@ const obj = (v: unknown) => (v && typeof v === "object" && !Array.isArray(v) ? (
 const publicAcct = (a: Awaited<ReturnType<typeof getAccount>>) => (a ? { email: a.email, verified: a.verified, profile: a.profile, company: a.company, projects: a.projects } : null);
 
 function tooBig(b: Record<string, unknown>): string | null {
-  if (b.profile !== undefined && size(b.profile) > 20_000) return "profile";
+  if (b.profile !== undefined && size(b.profile) > 150_000) return "profile";
   if (b.company !== undefined && size(b.company) > 3_000_000) return "company";
   if (b.projects !== undefined && size(b.projects) > 300_000) return "projects";
   return null;
