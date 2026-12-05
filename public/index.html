@@ -1981,7 +1981,7 @@ async function ensureCard(){
   if(!d || !d.on || d.card || d.balanceCents>0) return true;
   return askCard(d.markupPercent);
 }
-const money=c=>"$"+((c||0)/100).toFixed(2);
+const money=c=>(c<0?"-$":"$")+(Math.abs(c||0)/100).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
 function askCard(pct,why){
   return new Promise(res=>{
     const log=$("#log"); log.innerHTML="";
@@ -2082,24 +2082,29 @@ async function runLive(job,tool,markup){
   },onFail:reason=>fail(reason==="stopped"?"You stopped this run. You weren't charged.":reason==="budget_reached"?"The run hit its spending cap before finishing. You were not charged.":"The run stopped before finishing ("+reason+"). You were not charged."),
     onPayFail:b=>{ stopB.disabled=true; payFail(runId,b,{pill,msg}); $("#run").disabled=false; }});
 }
-/* Payment and run costs (Damjan 2026-12-05): each run's AI cost, Buldee's service fee and how it was paid, in one table. */
+/* Payment and run costs (Damjan 2026-12-05): what each run cost on Buldee, what an estimator would have cost
+   for the same work, and what Buldee saved. Damjan: an estimator costs $120,000 a year (40-hour week) and does 3 to 5 job estimates a week; we use the middle, 4. */
+const ESTIMATOR={salary:120000,weeks:52,jobsPerWeek:4};
+function estimatorCents(){ return Math.round(ESTIMATOR.salary/ESTIMATOR.weeks/ESTIMATOR.jobsPerWeek*100); }
 function fillRunCosts(pr){
   const box=$("#pvCosts"); if(!box) return;
   const pct=BILLING?BILLING.markupPercent:30;
-  $("#pvCostTxt").textContent=`What each run cost: the AI cost of the run plus Buldee's ${pct}% service fee. It's paid from your prepaid balance first (money you add through Stripe with Add funds), then charged to your card through Stripe when the run finishes.`;
+  $("#pvCostTxt").textContent=`Buldee cost is what you paid for the run: its AI cost plus the ${pct}% service fee, paid from your prepaid balance first, then your card through Stripe. Actual estimator cost is what the same job costs with an estimator: about $120,000 a year at 40 hours a week and 3 to 5 job estimates a week, so about ${money(estimatorCents())} per job. Saves is the difference.`;
   const runs=pr.filter(x=>x.live&&!x.sample);
   if(!runs.length){ box.innerHTML='<p class="empty">No runs yet. Each take off or estimate you run shows up here with its cost.</p>'; return; }
-  let tAi=0,tFee=0,tTot=0;
-  const rows=runs.map(x=>{ const b=x.bill||{}, u=x.usage||{}; let ai="",fee="",tot="",how="";
-    if(b.state==="paid"){ const c=b.costCents||0, ch=b.chargeCents||0, fb=b.fromBalanceCents||0; ai=money(c); fee=money(ch-c); tot=money(ch); tAi+=c; tFee+=ch-c; tTot+=ch;
+  let tB=0,tE=0;
+  const rows=runs.map(x=>{ const b=x.bill||{}, u=x.usage||{}; let paid=null, cost="", how="";
+    if(b.state==="paid"){ const ch=b.chargeCents||0, fb=b.fromBalanceCents||0; paid=ch;
       how=fb>=ch?"Prepaid balance":fb>0?`${money(fb)} balance + ${money(ch-fb)} card`:"Card (Stripe)"; }
-    else if(b.state==="waived"){ ai=money(u.costCents||b.costCents||0); fee="$0.00"; tot="$0.00"; how="No charge (under $0.50)"; }
-    else if(x.free){ ai="$0.00"; fee="$0.00"; tot="$0.00"; how="Free take off"; }
-    else if(x.status==="payment_failed"){ ai=money(b.costCents||u.costCents||0); tot=money(b.chargeCents||0); how="Payment needed"; }
+    else if(b.state==="waived"){ paid=0; how="No charge (under $0.50)"; }
+    else if(x.free){ paid=0; how="Free take off"; }
+    else if(x.status==="payment_failed"){ cost=money(b.chargeCents||0); how="Payment needed"; }
     else if(x.status==="failed"){ how="Stopped, not charged"; }
-    else { ai=u.costCents?money(u.costCents)+" so far":""; how="Running"; }
-    return `<tr><td>${esc(x.job)}<div class="sub" style="margin:2px 0 0">${esc(x.date)} · ${(x.tools||[]).map(esc).join(", ")}</div></td><td class="num">${ai}</td><td class="num">${fee}</td><td class="num">${tot}</td><td>${how}</td></tr>`; }).join("");
-  box.innerHTML=`<div class="tw"><table class="proj costs"><thead><tr><th>Run</th><th class="num">AI cost</th><th class="num">Service fee (${pct}%)</th><th class="num">Total paid</th><th>Paid from</th></tr></thead><tbody>${rows}</tbody><tfoot><tr><td>Total spent</td><td class="num">${money(tAi)}</td><td class="num">${money(tFee)}</td><td class="num">${money(tTot)}</td><td></td></tr></tfoot></table></div>`;
+    else { cost=u.costCents?money(u.costCents)+" so far":""; how="Running"; }
+    let ec="", sv="";
+    if(paid!=null){ const e=estimatorCents(); cost=money(paid); ec=money(e); sv=money(e-paid); tB+=paid; tE+=e; }
+    return `<tr><td>${esc(x.job)}<div class="sub" style="margin:2px 0 0">${esc(x.date)} · ${(x.tools||[]).map(esc).join(", ")}</div></td><td class="num">${cost}</td><td class="num">${ec}</td><td class="num">${sv}</td><td>${how}</td></tr>`; }).join("");
+  box.innerHTML=`<div class="tw"><table class="proj costs"><thead><tr><th>Run</th><th class="num">Buldee cost</th><th class="num">Actual estimator cost</th><th class="num">Saves</th><th>Paid from</th></tr></thead><tbody>${rows}</tbody><tfoot><tr><td>Total</td><td class="num">${money(tB)}</td><td class="num">${money(tE)}</td><td class="num">${money(tE-tB)}</td><td></td></tr></tfoot></table></div>`;
 }
 function billText(b){
   if(!b||b.state==="none") return "";
