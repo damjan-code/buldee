@@ -1140,7 +1140,10 @@ async function projectViewHTML(rec){
   const wb=new ExcelJS.Workbook(); await wb.xlsx.load(bytes); const out=await reshapeBytes(bytes);
   const ids=rec.ids||[], kind=ids.includes("estimate")?"Priced estimate":ids.includes("daskal-takeoff")?"Quantity takeoff":"Buldee output";
   const name=(rec.outs&&rec.outs[0])||(rec.live&&rec.files&&rec.files[0]&&rec.files[0].name)||"Buldee Estimate Template.xlsx";
-  return bookViewHTML(profile,(rec.info&&rec.info.name)||rec.job||"Job",wb,out,name,kind);
+  // Title: the project name the take off read from the drawings (Summary A1), not the job/file name (Damjan 2026-12-05).
+  let sd=null; try{ sd=parseSummary(wb.getWorksheet("Summary")); }catch(e){}
+  const pname=sd&&sd.title&&sd.title.length<200&&!/^(buldee|daskal)\b/i.test(sd.title)?sd.title:"";
+  return bookViewHTML(profile,pname||(rec.info&&rec.info.name)||rec.job||"Job",wb,out,name,kind);
 }
 /* Opens the web view in a new tab. The tab is opened right away (inside the click) so popup blockers allow it. */
 async function openProjectView(rec,btn){
@@ -1721,7 +1724,7 @@ function cellPlain(ws,val,r,c){
 /* Owner and Architect: the name only, without address, contact or notes in brackets (Damjan 2026-12-05). */
 function ownerName(v){ const n=String(v).replace(/\s*[\[(][^\])]*[\])]/g,"").split(/,|;|\s+-\s+|\n/)[0].trim(); return n||String(v).trim(); }
 /* Bid date: just the date and time of the bid, no pre-bid meeting or source notes (Damjan 2026-12-05). */
-function bidDate(v){ const n=String(v).replace(/\s*[\[(][^\])]*[\])]/g,"").split(/;|\n|[,.]?\s*pre-?\s*bid/i)[0].replace(/[\s,;.]+$/,"").trim(); return n||String(v).trim(); }
+function bidDate(v){ const n=String(v).replace(/\s*[\[(][^\])]*[\])]/g,"").split(/;|\n|\s+[-\u2013\u2014]\s+|[,.]?\s*pre-?\s*bid/i)[0].replace(/[\s,;.]+$/,"").trim(); return n||String(v).trim(); }
 /* Start date: the date only; Finish date: the final (last) date only (Damjan 2026-12-05). Falls back to the text without notes when no date is written. */
 const MON="(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\\.?";
 const DATE_RE=new RegExp(`\\b(?:${MON}\\s+\\d{1,2}(?:st|nd|rd|th)?,?\\s+\\d{4}|\\d{1,2}\\s+${MON},?\\s+\\d{4}|\\d{1,2}/\\d{1,2}/\\d{2,4}|\\d{4}-\\d{2}-\\d{2})\\b`,"i");
@@ -1862,10 +1865,18 @@ async function fixXlsxRels(bytes){
   }
   return changed?await zip.generateAsync({type:"arraybuffer"}):bytes;
 }
+/* ExcelJS writes editAs on one-cell picture anchors, which Excel rejects and offers to repair. Strip it. */
+async function cleanXlsxOut(buf){
+  try{ const JSZip=await loadJSZip(), zip=await JSZip.loadAsync(buf); let changed=false;
+    for(const path of Object.keys(zip.files).filter(n=>/^xl\/drawings\/[^/]+\.xml$/.test(n))){
+      const xml=await zip.file(path).async("string"), fixed=xml.replace(/<xdr:oneCellAnchor\s+editAs="[^"]*"/g,"<xdr:oneCellAnchor");
+      if(fixed!==xml){ zip.file(path,fixed); changed=true; } }
+    return changed?await zip.generateAsync({type:"arraybuffer",compression:"DEFLATE"}):buf;
+  }catch(e){ console.warn("Buldee: couldn't tidy the file",e); return buf; } }
 /* Reshape to the web layout; if anything fails, hand over the agent's file as it is. */
 async function reshapeBytes(bytes){ await excelReady();
   try{ bytes=await fixXlsxRels(bytes); }catch(e){ console.warn("Buldee: couldn't fix the file's links",e); }
-  try{ const wb=new ExcelJS.Workbook(); await wb.xlsx.load(bytes); return reshapeBook(wb)?await wb.xlsx.writeBuffer():bytes; }
+  try{ const wb=new ExcelJS.Workbook(); await wb.xlsx.load(bytes); return reshapeBook(wb)?await cleanXlsxOut(await wb.xlsx.writeBuffer()):bytes; }
   catch(e){ console.warn("Buldee: reshape failed, using the file as it is",e); return bytes; } }
 /* The same Summary as web HTML (used by the take off web view). */
 function summaryWebHTML(d){
