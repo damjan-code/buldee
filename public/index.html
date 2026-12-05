@@ -205,8 +205,7 @@ table.proj td:nth-child(2){white-space:nowrap}
 .rg-lh h3{font-family:var(--display);font-size:15px;margin:0 0 2px}
 .rg-pay #rgCard{min-height:0}
 .rg-pay .cardok{color:var(--ok);font-weight:600}
-.uphead{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
-.uphead h2{margin-bottom:0}
+.hellorow{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
 .balchip{font-size:13px;color:var(--muted);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:3px 10px;white-space:nowrap}
 .balchip b{color:var(--ink)}
 .prepay{border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin:0 0 14px}
@@ -406,7 +405,7 @@ table.proj td:nth-child(2){white-space:nowrap}
       <div class="brand"><div><button class="mini" id="pvHome" aria-label="Back to start">Buld<i>ee</i></button><p>Your profile</p></div></div>
       <span class="who"><button class="primary" id="pvUpload">Upload a job</button><button id="pvOut">Sign out</button><button class="mebtn" id="meProf" type="button" aria-label="My profile (you are here)" aria-current="page" title="My profile" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></button></span>
     </header>
-    <div class="pv-hello"><h2 id="pvHello">Welcome</h2><p class="sub" id="pvVia"></p></div>
+    <div class="pv-hello"><div class="hellorow"><h2 id="pvHello">Welcome</h2><a class="balchip" id="pvBalTop" href="#rgPay" hidden>Balance <b>$0.00</b></a></div><p class="sub" id="pvVia"></p></div>
     <div class="pv-grid">
       <section class="panel" aria-labelledby="pvAccH">
         <h2 id="pvAccH">Profile</h2>
@@ -425,7 +424,7 @@ table.proj td:nth-child(2){white-space:nowrap}
         </form>
       </section>
       <section class="panel" aria-labelledby="pvPlanH" id="pvUpPanel" hidden>
-        <div class="uphead"><h2 id="pvPlanH">Upload project</h2><a class="balchip" id="pvBalTop" href="#rgPay" hidden>Balance <b>$0.00</b></a></div>
+        <h2 id="pvPlanH">Upload project</h2>
         <p class="sub">Drop the whole bid set: drawings, specs, addenda and site photos. Up to <b>500 MB</b> per file.</p>
         <div class="dropper" id="pvDrop" tabindex="0" role="button" aria-label="Upload project files">
           <span class="dz-text" id="pvDzText">Drag and drop your job files here</span>
