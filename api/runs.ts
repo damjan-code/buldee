@@ -13,7 +13,20 @@ type Body = { job?: string; files?: { fileId: string; name: string; sig: string 
 
 const safeName = (s: string) => s.replace(/[\\/:*?"<>|\u0000-\u001f]+/g, "_").slice(0, 120) || "file";
 
+// Anthropic errors (no credit, wrong agent ID, file expired...) come back as a short reason the page can show,
+// instead of a bare 500.
 export async function POST(req: Request): Promise<Response> {
+  try {
+    return await start(req);
+  } catch (e) {
+    const err = e as { status?: number; message?: string; error?: { error?: { message?: string } } };
+    const msg = String(err?.error?.error?.message || err?.message || "unknown error").replace(/\s+/g, " ").slice(0, 300);
+    console.error("runs: start failed", err?.status, msg);
+    return json({ error: "start_failed", status: err?.status ?? null, detail: msg }, 502);
+  }
+}
+
+async function start(req: Request): Promise<Response> {
   const body = (await req.json().catch(() => ({}))) as Body;
   const tool = body.tool === "estimate" ? "estimate" : "takeoff";
   const denied = checkAccess(req) ?? configured(tool);
