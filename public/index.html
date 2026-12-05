@@ -221,6 +221,7 @@ table.proj td:nth-child(2){white-space:nowrap}
 .prepay p{margin:0 0 4px}
 .prepay-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 table.costs td.num,table.costs th.num{text-align:right;white-space:nowrap}table.costs tfoot td{font-weight:600;border-bottom:0;border-top:2px solid var(--line)}
+.runcosts{border:1px solid var(--line);border-radius:8px;padding:0 14px}.runcosts summary{cursor:pointer;font-weight:600;padding:12px 0;list-style:none;display:flex;align-items:center;gap:8px}.runcosts summary::-webkit-details-marker{display:none}.runcosts summary::after{content:"";margin-left:auto;width:8px;height:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);transition:transform .15s}.runcosts[open] summary::after{transform:rotate(-135deg)}.runcosts[open]{padding-bottom:12px}
 .rg-pay .cardh{font-family:var(--display);font-size:14px;margin:0 0 6px}
 .rg-pay .payfree{margin:2px 0 6px;color:var(--ok);font-weight:600}
 .rg-lh-grid{display:grid;grid-template-columns:minmax(0,1fr) 230px;gap:16px;align-items:start}
@@ -500,9 +501,10 @@ table.costs td.num,table.costs th.num{text-align:right;white-space:nowrap}table.
         <h3 class="cardh">Card</h3>
         <div id="rgCard"></div>
         <p class="sub" id="rgCardMsg" style="margin:8px 0 14px"></p>
-        <h3 class="cardh">Cost per run</h3>
-        <p class="sub" style="margin:0 0 8px" id="pvCostTxt"></p>
-        <div id="pvCosts"></div>
+        <details class="runcosts" id="pvRunCosts"><summary>Run Costs</summary>
+          <p class="sub" style="margin:10px 0 8px" id="pvCostTxt"></p>
+          <div id="pvCosts"></div>
+        </details>
       </section>
     </div>
   </div>
