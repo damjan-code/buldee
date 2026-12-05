@@ -851,7 +851,7 @@ async function run(){
     info=await readProjectInfo(files,n=>{ note.textContent="Reading project information from "+n+"…"; });
     const n=INFO_KEYS.filter(k=>info[k]).length; note.textContent=(info.name?`Project: ${info.name}. `:"")+(n?`Found ${n} of 7 project info items (owner, architect, bid date and so on) in your files.`:"No project info (owner, architect, bid date) found in your files.");
   }
-  const ran=SKILLS.filter(s=>picked.has(s.id)); const xname=`${job} - Buldee Estimate Template.xlsx`;
+  const ran=SKILLS.filter(s=>picked.has(s.id)); const xname=outName(job,picked.has("estimate")&&!picked.has("daskal-takeoff"));
   const xf=document.createElement("div"); xf.className="xfile";
   xf.innerHTML=`<div class="xicon">XLSX</div><div class="xbody"><b>${esc(xname)}</b><span>One Excel file on the Buldee Estimate Template, ${new Set(ran.flatMap(s=>s.out)).size} tabs: ${esc([...new Set(ran.flatMap(s=>s.out))].join(", "))}${profile?` · ${esc(profile.name||"your")} letterhead on every tab`:""}</span></div>`;
   log.appendChild(xf);
@@ -1132,7 +1132,7 @@ async function projectViewHTML(rec){
   const bytes=await projectBytes(rec); await excelReady();
   const wb=new ExcelJS.Workbook(); await wb.xlsx.load(bytes); const out=await reshapeBytes(bytes);
   const ids=rec.ids||[], kind=ids.includes("estimate")?"Priced estimate":ids.includes("daskal-takeoff")?"Quantity takeoff":"Buldee output";
-  const name=(rec.live&&rec.files&&rec.files[0]&&rec.files[0].name)||(rec.outs&&rec.outs[0])||"Buldee Estimate Template.xlsx";
+  const name=(rec.outs&&rec.outs[0])||(rec.live&&rec.files&&rec.files[0]&&rec.files[0].name)||"Buldee Estimate Template.xlsx";
   return bookViewHTML(profile,(rec.info&&rec.info.name)||rec.job||"Job",wb,out,name,kind);
 }
 /* Opens the web view in a new tab. The tab is opened right away (inside the click) so popup blockers allow it. */
@@ -1868,6 +1868,8 @@ async function saveXlsx(filename,make,btn){
   try{ await d.save({filename,data:new Uint8Array(bytes)}); dlSay(btn,"Saved."); }
   catch(e){ const c=e&&e.code; dlSay(btn,c==="declined"?"Download cancelled.":c==="rate_limited"?"Another download is waiting. Try again in a moment.":"This view can't save files. Open the page in a browser."); }
 }
+/* Output file name (Damjan 2026-12-05): the job name plus TO for a take off (EST for an estimate). */
+function outName(job,est){ return `${String(job||"Job").trim()} - ${est?"EST":"TO"}.xlsx`; }
 function downloadProject(rec,btn){ if(rec&&rec.live) return liveDownload(rec,btn); if(rec) saveXlsx((rec.outs&&rec.outs[0])||"Buldee Estimate Template.xlsx",()=>buildWorkbook(rec),btn); }
 
 /* ---------- Live runs (real site only): Take Off runs the skill on Anthropic ---------- */
@@ -1956,7 +1958,7 @@ async function runLive(job,tool,markup){
   log.appendChild(card);
   const lis=card.querySelectorAll("li"), pill=card.querySelector(".pill"), msg=card.querySelector("#liveMsg");
   const fail=t=>{ pill.className="pill off"; pill.textContent="Stopped"; msg.textContent=t; $("#run").disabled=false; };
-  const xname=`${job} - Buldee Estimate Template.xlsx`;
+  const xname=outName(job,est);
   let blobs=[];
   try{
     msg.textContent="Checking the file storage…";
@@ -2084,7 +2086,7 @@ async function liveDownload(rec,btn){
   try{
     const r=await liveFetch(`/api/run-file?id=${encodeURIComponent(rec.runId)}&file=${encodeURIComponent(f.id)}`);
     if(!r.ok) throw new Error(r.status);
-    const blob=new Blob([await reshapeBytes(await r.arrayBuffer())],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}); const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=f.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+    const blob=new Blob([await reshapeBytes(await r.arrayBuffer())],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}); const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=(rec.outs&&rec.outs[0])||f.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),5000);
     dlSay(btn,"Saved.");
   }catch(e){ dlSay(btn,"Couldn't download the file. Try again."); }
 }
