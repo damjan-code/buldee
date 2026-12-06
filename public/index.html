@@ -1061,7 +1061,11 @@ function sheetWebHTML(ws,sheetNames,qOnly){
     if(last) rows.push({r,cells,last,head:navy>0,band:!!fill&&!navy,border,bold});
   });
   const firstHead=(rows.find(x=>x.head)||{}).r||0;
-  const list=firstHead&&firstHead<=6?rows.filter(x=>x.r>=firstHead):rows;
+  /* Trade tabs (Damjan 2026-12-05): the tab's summary first (its title and notes above the first table),
+     then its drawings, then the breakdown tables. */
+  const cut=qOnly?0:((rows.find(x=>x.head||x.band)||{}).r||0);
+  const intro=cut?rows.filter(x=>x.r<cut):[];
+  const list=cut?rows.filter(x=>x.r>=cut):firstHead&&firstHead<=6?rows.filter(x=>x.r>=firstHead):rows;
   /* Group rows into blocks: tables (started by a navy header row) and loose notes. */
   const blocks=[]; let cur=null;
   list.forEach(x=>{
@@ -1076,6 +1080,11 @@ function sheetWebHTML(ws,sheetNames,qOnly){
   const td=(x,c,tag)=>{ const k=x.cells[c]; if(!k) return `<${tag}></${tag}>`;
     const cl=[k.num&&"num",k.bold&&tag==="td"&&"b"].filter(Boolean).join(" "); return `<${tag}${cl?` class="${cl}"`:""}>${e(k.t)}${k.link?` <a href="#${e(k.link)}" class="tab-link" data-tab="${e(k.link)}">${e(k.link)} tab</a>`:""}</${tag}>`; };
   let out="", sawInfo=false;
+  if(cut){
+    intro.forEach((x,i)=>{ const t=x.cells.filter(k=>k&&k.t!=="").map(k=>k.t).join(" · "); if(!t) return;
+      out+=`<p class="notes${x.bold?" b":""}">${e(t)}</p>`; });
+    out+=sheetImagesHTML(ws);
+  }
   blocks.forEach(b=>{
     if(b.note){ const x=b.note; out+=x.bold?`<h2>${e(txt(x,1))}</h2>`:`<p class="notes">${e(txt(x,1))}</p>`; return; }
     const h=b.head;
@@ -1100,7 +1109,7 @@ function sheetWebHTML(ws,sheetNames,qOnly){
     });
     out+="</tbody></table></div>";
   });
-  out+=sheetImagesHTML(ws);
+  if(!cut) out+=sheetImagesHTML(ws);
   return out||'<p class="notes">This sheet is empty.</p>';
 }
 function bytesB64(bytes){ const u=new Uint8Array(bytes); let s=""; for(let i=0;i<u.length;i+=32768) s+=String.fromCharCode.apply(null,u.subarray(i,i+32768)); return btoa(s); }
@@ -1110,7 +1119,7 @@ function bookViewHTML(p,job,wb,bytes,filename,kind){
   const contact=[p.tel&&"Tel "+p.tel,p.fax&&"Fax "+p.fax,p.email,p.web].filter(Boolean).map(e).join(" &nbsp;·&nbsp; ");
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${e(kind)} - ${e(job)}</title>
 <style>${viewCSS(p)}
-td.b{font-weight:bold}.tw+.tw{margin-top:18px}td:empty{min-width:24px}
+td.b,p.notes.b{font-weight:bold}.tw+.tw{margin-top:18px}td:empty{min-width:24px}
 </style></head><body>
 <div class="bar"><div class="tabs" role="tablist">${names.map((t,i)=>`<button role="tab" data-tab="${e(t)}" aria-selected="${i===0}">${e(t)}</button>`).join("")}</div>
 <div class="acts"><button type="button" id="print">Print</button><button type="button" class="primary" id="xlsx">Download Excel</button></div></div>
@@ -1873,7 +1882,12 @@ function fitText(ws){
 }
 /* Column header row (navy fill) of a tab, so it can stay on top while scrolling (Damjan 2026-12-05). */
 function navyHeaderRow(ws){ for(let r=1;r<=Math.min(ws.rowCount,40);r++){ const f=ws.getCell(r,1).fill, c=f&&f.fgColor&&f.fgColor.argb; if(c&&/1F3864$/i.test(c)&&ws.getCell(r,1).value) return r; } return 0; }
-function reshapeBook(wb,keepEmpty,name){ const d=parseSummary(wb.getWorksheet("Summary")); if(!d) return false; if(name) d.title=name; writeWebSummary(wb,profile,d,keepEmpty||!d.divs.some(x=>x.items.length)); wb.eachSheet(ws=>{ if(ws.name==="Summary") return; moveImagesBelow(ws); const h=navyHeaderRow(ws); ws.pageSetup=Object.assign({},ws.pageSetup,{orientation:"landscape",fitToPage:true,fitToWidth:1,fitToHeight:0},h?{printTitlesRow:h+":"+h}:{}); if(h) ws.views=[{state:"frozen",ySplit:h,topLeftCell:"A"+(h+1)}]; }); wb.eachSheet(ws=>{ try{ fitText(ws); }catch(e){ console.warn("Buldee: fit text",ws.name,e); } }); return true; }
+function reshapeBook(wb,keepEmpty,name){ const d=parseSummary(wb.getWorksheet("Summary")); if(!d) return false; if(name) d.title=name; writeWebSummary(wb,profile,d,keepEmpty||!d.divs.some(x=>x.items.length)); wb.eachSheet(ws=>{ if(ws.name==="Summary") return; moveImagesBelow(ws); const h=navyHeaderRow(ws); ws.pageSetup=Object.assign({},ws.pageSetup,{orientation:"landscape",fitToPage:true,fitToWidth:1,fitToHeight:0},h?{printTitlesRow:h+":"+h}:{}); if(h) ws.views=[{state:"frozen",ySplit:h,topLeftCell:"A"+(h+1)}]; }); wb.eachSheet(ws=>{ try{ fitText(ws); }catch(e){ console.warn("Buldee: fit text",ws.name,e); } }); summaryFirst(wb); return true; }
+/* Summary is the first tab and the one Excel opens on (Damjan 2026-12-05). */
+function summaryFirst(wb){ const sum=wb.getWorksheet("Summary"); if(!sum) return; const rest=[]; wb.eachSheet(ws=>{ if(ws!==sum) rest.push(ws); });
+  rest.sort((a,b)=>a.orderNo-b.orderNo); sum.orderNo=0; rest.forEach((ws,i)=>{ ws.orderNo=i+1; });
+  wb.views=[Object.assign({},(wb.views&&wb.views[0])||{},{activeTab:0,firstSheet:0})];
+  wb.eachSheet(ws=>{ ws.views=(ws.views&&ws.views.length?ws.views:[{}]).map(v=>Object.assign({},v,{tabSelected:ws===sum})); }); }
 /* Files saved by openpyxl (the take off agents) write their drawings without the "xdr:" prefix and
    point relationships at absolute paths ("/xl/drawings/drawing1.xml"). Excel accepts both, but ExcelJS
    can't read the drawings and fails ("reading 'anchors'"), so View and Download broke on real runs.
