@@ -2050,7 +2050,7 @@ function saveProjects(fn){ let pr=[]; try{ pr=JSON.parse(localStorage.getItem("b
 function fmtWhen(iso){ const d=new Date(iso); if(isNaN(d)) return ""; return d.toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"})+", "+d.toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"}); }
 function fmtDur(sec){ sec=Math.round(sec); if(!(sec>0)) return ""; const h=Math.floor(sec/3600), m=Math.round(sec%3600/60); return h?`${h} h ${m} min`:m?`${m} min`:`${sec} sec`; }
 function runSeconds(x){ const t=x.timing||{}, a=Date.parse(t.startedAt||x.uploadedAt||""), b=Date.parse(t.endedAt||""); return a&&b&&b>a?(b-a)/1000:0; }
-function projWhen(x){ const up=x.uploadedAt?fmtWhen(x.uploadedAt):(x.timing&&x.timing.startedAt?fmtWhen(x.timing.startedAt):x.date||"");
+function projWhen(x){ const up=x.uploadedAt?fmtWhen(x.uploadedAt):(x.timing&&x.timing.startedAt?fmtWhen(x.timing.startedAt):x.date?new Date(x.date+"T12:00").toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"}):"");
   let out="Uploaded "+esc(up);
   if(x.live&&x.status==="done"){ const d=fmtDur(runSeconds(x)); if(d) out+=" · Ran "+d; }
   else if(x.live&&x.status==="running"&&x.uploadedAt){ const d=fmtDur((Date.now()-Date.parse(x.uploadedAt))/1000); if(d) out+=" · Running "+d; }
