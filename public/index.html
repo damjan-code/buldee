@@ -712,9 +712,17 @@ async function acctApi(method,body){ const h={"content-type":"application/json"}
   return {status:r?r.status:0,d:d||{}}; }
 function dbOff(x){ return x.status===0||x.status===404||x.status===405||(x.status===503&&x.d.error==="not_configured"); }
 function setSess(t){ sess=t||""; try{ if(sess) localStorage.setItem("buldee-session",sess); else localStorage.removeItem("buldee-session"); }catch(e){} }
+/* Loading the account must not drop a run that is still going on this browser, or one whose
+   status is further along here (Damjan 2026-12-05: running projects were not shown). */
+const RUN_RANK={running:0,finishing:0,payment_failed:1,failed:2,done:2};
+function mergeProjects(server){ let local=[]; try{ local=JSON.parse(localStorage.getItem("buldee-projects")||"[]"); }catch(e){}
+  const out=server.map(x=>{ const l=x&&x.runId&&local.find(y=>y.runId===x.runId); return l&&(RUN_RANK[l.status]||0)>(RUN_RANK[x.status]||0)?Object.assign({},x,l):x; });
+  local.filter(l=>l.live&&l.runId&&(l.status==="running"||l.status==="finishing")&&!out.some(x=>x&&x.runId===l.runId)).forEach(l=>out.push(l));
+  const t=x=>Date.parse((x&&(x.uploadedAt||x.date))||"")||0;
+  return out.sort((a,b)=>t(b)-t(a)).slice(0,50); }
 function applyAccount(a){ if(!a) return null;
   if(a.company){ profile=a.company; try{localStorage.setItem("conny-profile",JSON.stringify(profile));}catch(e){} showLogo(); }
-  if(Array.isArray(a.projects)) try{ projSent=JSON.stringify(a.projects); localStorage.setItem("buldee-projects",projSent); }catch(e){}
+  if(Array.isArray(a.projects)) try{ const m=mergeProjects(a.projects); projSent=JSON.stringify(a.projects); localStorage.setItem("buldee-projects",JSON.stringify(m)); if(JSON.stringify(m)!==projSent) syncProjects(); }catch(e){}
   const p=Object.assign({},a.profile||{},{email:a.email}); delete p.via;
   if(p.billing&&p.billing.token) try{ localStorage.setItem("buldee-billing",p.billing.token); localStorage.setItem("buldee-card",JSON.stringify(p.billing.card||null)); }catch(e){}
   return p; }
@@ -2104,7 +2112,7 @@ async function runLive(job,tool,markup){
   }catch(e){ console.error("Buldee upload failed",e); return fail("Upload failed: "+(e&&e.message||e)+". Press Run selected tools to try again."); }
   lis[0].className="done"; lis[1].className="active"; msg.textContent="Starting the run…";
   const company=profile?{name:profile.name,slogan:profile.slogan,addr:profile.addr,tel:profile.tel,fax:profile.fax,email:profile.email,web:profile.web,logo:(profile.logo&&profile.logo.length<1500000)?profile.logo:null}:null;
-  let r; try{ r=await liveFetch("/api/runs",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({job,files:blobs,company,tool,markup,free,split:!est&&SPLIT_TEST})}); }catch(e){ return fail("Couldn't reach Buldee. Check your connection."); }
+  let r; try{ r=await liveFetch("/api/runs",{method:"POST",headers:Object.assign({"content-type":"application/json"},sess?{authorization:"Bearer "+sess}:{}),body:JSON.stringify({job,files:blobs,company,tool,markup,free,split:!est&&SPLIT_TEST,project:{job:$("#jobName").value.trim(),named:true,uploadedAt:upAt,date:upAt.slice(0,10),ids:[est?"estimate":"daskal-takeoff"],markup,tools:[s.name+(!est&&SPLIT_TEST?" (split test)":"")],outs:[xname],free:!!free,split:!est&&SPLIT_TEST}})}); }catch(e){ return fail("Couldn't reach Buldee. Check your connection."); }
   if(!r.ok){ const d=await r.json().catch(()=>({})); return fail(d.error==="access_code"?"That access code didn't work.":d.error==="card_required"?"Add a card first, then press Run selected tools again.":"The run couldn't start ("+(d.detail?d.detail:(d.error||r.status))+"). You weren't charged."); }
   const {runId}=await r.json();
   const rec={job:$("#jobName").value.trim(),named:true,uploadedAt:upAt,date:new Date().toISOString().slice(0,10),sample:false,ids:[est?"estimate":"daskal-takeoff"],markup,tools:[s.name+(!est&&SPLIT_TEST?" (split test)":"")],outs:[xname],live:true,runId,status:"running",free:!!free,split:!est&&SPLIT_TEST};

@@ -7,9 +7,10 @@ import {
   checkAccess, client, configured, fileSigOk, json, splitAgentId,
 } from "../lib/anthropic.js";
 import { MARKUP_PERCENT, billingOn, customerFromReq } from "../lib/billing.js";
+import { readSession, sql } from "../lib/accounts.js";
 
 type Company = { name?: string; slogan?: string; addr?: string; tel?: string; fax?: string; email?: string; web?: string; logo?: string | null };
-type Body = { job?: string; files?: { fileId: string; name: string; sig: string }[]; company?: Company | null; tool?: string; markup?: number; free?: boolean; split?: boolean };
+type Body = { job?: string; files?: { fileId: string; name: string; sig: string }[]; company?: Company | null; tool?: string; markup?: number; free?: boolean; split?: boolean; project?: Record<string, unknown> };
 
 const safeName = (s: string) => s.replace(/[\\/:*?"<>|\u0000-\u001f]+/g, "_").slice(0, 120) || "file";
 
@@ -96,7 +97,22 @@ async function start(req: Request): Promise<Response> {
     ],
   });
 
+  await saveToAccount(req, body.project, session.id);
   return json({ runId: session.id, status: session.status });
+}
+
+// Put the new run in the person's My projects on the server right away, so it shows while it's
+// running on any browser, even if the page closes before it saves its own list.
+async function saveToAccount(req: Request, project: unknown, runId: string): Promise<void> {
+  try {
+    const email = readSession(req);
+    if (!email || !project || typeof project !== "object" || Array.isArray(project)) return;
+    const rec = { ...(project as Record<string, unknown>), live: true, runId, status: "running", sample: false };
+    if (JSON.stringify(rec).length > 20_000) return;
+    const { q, ready } = sql(); await ready;
+    await q`UPDATE buldee_accounts SET projects = ${JSON.stringify([rec])}::jsonb || COALESCE(projects, '[]'::jsonb), updated_at = now()
+            WHERE email = ${email} AND NOT EXISTS (SELECT 1 FROM jsonb_array_elements(COALESCE(projects, '[]'::jsonb)) p WHERE p->>'runId' = ${runId})`;
+  } catch (e) { console.error("saving the run to the account failed", e); }
 }
 
 // GET /api/runs - lets the page know whether live runs are switched on.
