@@ -49,7 +49,9 @@ export async function GET(req: Request): Promise<Response> {
   // released after the charge goes through (or right away when billing is off).
   const bill = meta.stripe_customer ? await chargeRun(id, usage.costCents, meta) : billFromMeta(meta, usage.costCents);
   if (bill.state === "declined") return out({ status: "payment_failed", bill });
-  return out({ status: "done", files, bill });
+  // When the run started and finished, so My projects can show how long it took.
+  const timing = { startedAt: session.created_at, endedAt: idle && "processed_at" in idle ? idle.processed_at : null };
+  return out({ status: "done", files, bill, timing });
 }
 
 // Split test runs: how many trade groups the lead has handed out and how many have finished.
