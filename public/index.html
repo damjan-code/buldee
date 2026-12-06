@@ -1903,7 +1903,11 @@ async function cleanXlsxOut(buf){
       if(fixed!==xml){ zip.file(path,fixed); changed=true; } }
     /* ExcelJS also writes page breaks with max="16838" (a typo for 16383, the last column), which Excel flags as bad content. */
     for(const path of Object.keys(zip.files).filter(n=>/^xl\/worksheets\/[^/]+\.xml$/.test(n))){
-      const xml=await zip.file(path).async("string"), fixed=xml.replace(/(<brk\b[^>]*\bmax=")16838"/g,(m,pre)=>pre+'16383"');
+      const xml=await zip.file(path).async("string"), fixed=xml.replace(/(<brk\b[^>]*\bmax=")16838"/g,(m,pre)=>pre+'16383"')
+        /* ...and puts <pageSetUpPr> before <outlinePr> inside <sheetPr>. Excel requires tabColor, outlinePr,
+           pageSetUpPr in that order and calls the whole file corrupt otherwise (found with the Office schema). */
+        .replace(/<sheetPr\b([^>]*)>([\s\S]*?)<\/sheetPr>/,(m,attrs,inner)=>{ const kids=inner.match(/<(\w+)\b[^>]*?(?:\/>|>[\s\S]*?<\/\1>)/g)||[], rank=k=>{ const t=k.match(/^<(\w+)/)[1]; const i=["tabColor","outlinePr","pageSetUpPr"].indexOf(t); return i<0?9:i; };
+          return `<sheetPr${attrs}>${kids.slice().sort((a,b)=>rank(a)-rank(b)).join("")}</sheetPr>`; });
       if(fixed!==xml){ zip.file(path,fixed); changed=true; } }
     return changed?await zip.generateAsync({type:"arraybuffer",compression:"DEFLATE"}):buf;
   }catch(e){ console.warn("Buldee: couldn't tidy the file",e); return buf; } }
