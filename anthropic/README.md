@@ -1,11 +1,13 @@
 # Anthropic setup for Buldee
 
-The Take Off button runs the `daskal-takeoff` skill and the Estimate button runs the `estimate` skill, on Anthropic Managed Agents.
+The Take Off button runs the `daskal-takeoff` skill, the Estimate button runs the `estimate` skill and the Daily Log button runs the `dailylog` skill, on Anthropic Managed Agents.
 
 - `skills/daskal-takeoff/` - Damjan's daskal-takeoff skill, word for word, with a "Running on Buldee" section 0 in place of the Dropbox download steps and `assets/Buldee Estimate Template.xlsx`.
 - `skills/estimate/` - Damjan's estimate skill, word for word, with a "Running on Buldee" section 0: markup from the page, takeoff first if none was uploaded, and prices from uploaded quotes, uploaded past bids, then market prices (Daskal's own past bids are not used on the site).
+- `skills/dailylog/` - Damjan's dailylog skill, word for word, with a "Running on Buldee" section 0 (answers come from the page, job files are optional, the log is one Excel file on the person's letterhead, no Dropbox filing). Two Daskal staff details (a name and an email address) are left out because this repo is public.
 - `agents/buldee-takeoff.md` - the Take Off agent (Claude Opus 5.5 in fast mode, daskal-takeoff, the xlsx skill, web tools off).
 - `agents/buldee-estimate.md` - the Estimate agent (Claude Opus 5.5 in fast mode; estimate + daskal-takeoff + xlsx, web search on for market prices).
+- `agents/buldee-dailylog.md` - the Daily Log agent (Claude Sonnet 5.5; dailylog + xlsx, web tools off). Created by setup.html with the others and found by name, so it needs no Vercel variable (`BULDEE_DAILYLOG_AGENT_ID` pins one).
 - `environments/buldee.yaml` - the cloud sandbox (limited network, package installs allowed).
 
 ## One-time setup
@@ -78,3 +80,13 @@ Charges show in the Stripe dashboard under Payments, each with the run id, the A
 `agents/buldee-takeoff-split.md` is a test version of the take off agent. The lead agent does the shared reading (page text, sheet map, scope), hands six trade groups to copies of itself that work at the same time, and merges their tabs into one Excel file. It is created by `setup.html` along with the other agents and found by name, so it needs no Vercel variable (set `BULDEE_SPLIT_AGENT_ID` to pin one).
 
 Only browsers that opened `buldee.ai/?test=split` use it (a yellow bar shows it's on; `?test=off` turns it off). Every other run uses the normal take off agent. Damjan's rule: it doesn't go live until it has been tested 3 times and he approves.
+
+## Daily Log
+
+The Daily Log button (start page, My profile tool grid, and the tools under an upload) opens the job page on a daily log form that follows the dailylog skill:
+
+1. **Project info and weather**, filled in and shown for corrections. Project info typed once is remembered in the browser for that job's next log. Weather comes from `api/weather.ts` (`lib/weather.ts`): the US Census geocoder finds the job address, then the National Weather Service gives the nearest station's observations for the day and its forecast, and the station is named as the source. NWS keeps about a week of observations, so older dates are typed in by hand.
+2. **The remaining fields, one at a time** (weather delays, crew, equipment, work performed, deliveries, inspections, safety, delays, RFIs / change orders, tomorrow, photos, notes), with None for empty answers, a follow-up when a crew has no headcount, and photos required when work was done.
+3. **Review**, then **Build daily log**: the answers, any photos and files and the company letterhead go to the Daily Log agent, which saves `Daily Log - <Job> - MM.DD.YYYY.xlsx` with a Daily Log sheet and a Supplementary Sheet (open RFIs, PCOs and bulletins). Daily logs are pay per run like Estimate (not one of the free take offs).
+
+After merging, open `buldee.ai/setup.html` once and press "Create the agents" so the Daily Log agent exists. Until then (or wherever live runs are off) the page builds the log in the browser from the answers.

@@ -1,18 +1,25 @@
-// POST /api/runs - start a Take Off or Estimate run.
-// Body: { job, files: [{fileId, name, sig}] (from /api/stage-file), company?: {name, slogan, addr, tel, email, web, logo?}, tool?: "takeoff" | "estimate", markup?: number }
+// POST /api/runs - start a Take Off, Estimate or Daily Log run.
+// Body: { job, files: [{fileId, name, sig}] (from /api/stage-file), company?: {name, slogan, addr, tel, email, web, logo?}, tool?: "takeoff" | "estimate" | "dailylog", markup?: number, log?: {...} }
+// A Daily Log run carries the answers the person gave on the page (log); its files (site photos, field notes) are optional.
 // The browser uploads each file to Vercel Blob (api/upload.ts), then /api/stage-file moves it into the Files API.
 import { toFile } from "@anthropic-ai/sdk";
 import {
-  AGENT_ID, ESTIMATE_AGENT_ID, ENVIRONMENT_ID, RUN_BUDGET_CENTS,
+  AGENT_ID, ESTIMATE_AGENT_ID, dailylogAgentId, ENVIRONMENT_ID, RUN_BUDGET_CENTS,
   checkAccess, client, configured, fileSigOk, json, splitAgentId,
 } from "../lib/anthropic.js";
 import { MARKUP_PERCENT, billingOn, customerFromReq } from "../lib/billing.js";
 import { readSession, sql } from "../lib/accounts.js";
 
 type Company = { name?: string; slogan?: string; addr?: string; tel?: string; fax?: string; email?: string; web?: string; logo?: string | null };
-type Body = { job?: string; files?: { fileId: string; name: string; sig: string }[]; company?: Company | null; tool?: string; markup?: number; free?: boolean; split?: boolean; project?: Record<string, unknown> };
+type Body = { job?: string; files?: { fileId: string; name: string; sig: string }[]; company?: Company | null; tool?: string; markup?: number; free?: boolean; split?: boolean; project?: Record<string, unknown>; log?: Record<string, unknown> };
 
 const safeName = (s: string) => s.replace(/[\\/:*?"<>|\u0000-\u001f]+/g, "_").slice(0, 120) || "file";
+
+// Daily log file name, as the dailylog skill names it: "Daily Log - <Job> - MM.DD.YYYY.xlsx".
+function dailyLogName(job: string, date: string): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
+  return `Daily Log - ${job} - ${m ? `${m[2]}.${m[3]}.${m[1]}` : date}.xlsx`;
+}
 
 // Anthropic errors (no credit, wrong agent ID, file expired...) come back as a short reason the page can show,
 // instead of a bare 500.
@@ -29,8 +36,8 @@ export async function POST(req: Request): Promise<Response> {
 
 async function start(req: Request): Promise<Response> {
   const body = (await req.json().catch(() => ({}))) as Body;
-  const tool = body.tool === "estimate" ? "estimate" : "takeoff";
-  const denied = checkAccess(req) ?? configured(tool);
+  const tool = body.tool === "estimate" ? "estimate" : body.tool === "dailylog" ? "dailylog" : "takeoff";
+  const denied = checkAccess(req) ?? configured(tool === "dailylog" ? "any" : tool);
   if (denied) return denied;
   // Pay per run: a saved card is needed before the run starts; it's charged after the run finishes.
   // New users' first 3 take offs are free (counted on the page until accounts have a database).
@@ -40,11 +47,21 @@ async function start(req: Request): Promise<Response> {
   const markup = Math.min(100, Math.max(0, Number(body.markup ?? 15) || 0));
   const job = safeName((body.job ?? "").trim() || "Job");
   const files = body.files ?? [];
-  if (!files.length) return json({ error: "no_files" }, 400);
+  const daily = tool === "dailylog";
+  if (!files.length && !daily) return json({ error: "no_files" }, 400);
+  const log = daily && body.log && typeof body.log === "object" && !Array.isArray(body.log) ? body.log : null;
+  if (daily && !log) return json({ error: "no_log" }, 400);
+  const logJson = log ? JSON.stringify(log, null, 2) : "";
+  if (logJson.length > 100_000) return json({ error: "too_large" }, 413);
+  const logDate = log && typeof log.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(log.date) ? log.date : new Date().toISOString().slice(0, 10);
   if (files.some((f) => !f.fileId || !fileSigOk(f.fileId, f.sig))) return json({ error: "bad_file" }, 400);
 
   // Test-only: the split take off (trade groups in parallel). Normal runs never use it.
   let agent = tool === "estimate" ? ESTIMATE_AGENT_ID : AGENT_ID;
+  if (daily) {
+    agent = await dailylogAgentId();
+    if (!agent) return json({ error: "not_configured", detail: "The Daily Log agent isn't set up yet. Run buldee.ai/setup.html once." }, 503);
+  }
   const split = tool === "takeoff" && body.split === true;
   if (split) {
     agent = await splitAgentId();
@@ -73,11 +90,18 @@ async function start(req: Request): Promise<Response> {
       }
     }
   }
+  if (log) {
+    const meta = await client.files.upload({
+      file: await toFile(Buffer.from(logJson), "daily-log.json", { type: "application/json" }),
+    });
+    resources.push({ type: "file", file_id: meta.id, mount_path: "/log/daily-log.json" });
+  }
+  const outFile = daily ? dailyLogName(job, logDate) : `${job} - Buldee Estimate Template.xlsx`;
 
   const session = await client.beta.sessions.create({
     agent,
     environment_id: ENVIRONMENT_ID,
-    title: `${tool === "estimate" ? "Estimate" : split ? "Take Off (split test)" : "Take Off"} - ${job}`,
+    title: `${tool === "estimate" ? "Estimate" : daily ? `Daily Log ${logDate}` : split ? "Take Off (split test)" : "Take Off"} - ${job}`,
     resources,
     metadata: { job, tool, ...(split ? { split: "1" } : {}), ...(free ? { free: "1" } : {}), ...(customer ? { stripe_customer: customer } : {}) },
     ...(RUN_BUDGET_CENTS ? { budget: { type: "limit" as const, max_list_cost: { amount: RUN_BUDGET_CENTS, currency: "USD" } } } : {}),
@@ -86,12 +110,16 @@ async function start(req: Request): Promise<Response> {
         type: "user.message",
         content: [{
           type: "text",
-          text: tool === "estimate"
+          text: daily
+            ? `Run the dailylog skill for the job "${job}" on ${logDate}, following its "Running on Buldee" section. ` +
+              `The answers from the page are in /mnt/session/uploads/log/daily-log.json; any site photos and field notes are in /mnt/session/uploads/job/. ` +
+              `Save the daily log as /mnt/session/outputs/${outFile}.`
+            : tool === "estimate"
             ? `Run the estimate skill for the job "${job}" with a markup of ${markup}%. The job files are in /mnt/session/uploads/job/. Use "${job}" as the project name on the Summary. ` +
               `If they include a takeoff (.xlsx), price it; otherwise run the daskal-takeoff skill first, then price it. ` +
-              `Save the result as /mnt/session/outputs/${job} - Buldee Estimate Template.xlsx.`
+              `Save the result as /mnt/session/outputs/${outFile}.`
             : `Run the daskal-takeoff skill for the job "${job}". The job files are in /mnt/session/uploads/job/. Use "${job}" as the project name on the Summary. ` +
-              `Save the result as /mnt/session/outputs/${job} - Buldee Estimate Template.xlsx.`,
+              `Save the result as /mnt/session/outputs/${outFile}.`,
         }],
       },
     ],
@@ -122,6 +150,7 @@ export async function GET(req: Request): Promise<Response> {
   return json({
     ready: configured("takeoff") === null,
     estimate: configured("estimate") === null,
+    dailylog: configured("any") === null && !!(await dailylogAgentId()),
     needsCode: !!process.env.BULDEE_ACCESS_CODE,
     billing: billingOn() ? { markupPercent: MARKUP_PERCENT } : null,
     codeOk: checkAccess(req) === null,

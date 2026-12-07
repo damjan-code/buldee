@@ -14,6 +14,9 @@
     "api/setup.ts": {
       "maxDuration": 300,
       "includeFiles": "anthropic/**"
+    },
+    "api/weather.ts": {
+      "maxDuration": 30
     }
   },
   "rewrites": [
