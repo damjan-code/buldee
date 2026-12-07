@@ -5,6 +5,18 @@ export const AGENT_ID = process.env.BULDEE_TAKEOFF_AGENT_ID ?? "";
 export const ESTIMATE_AGENT_ID = process.env.BULDEE_ESTIMATE_AGENT_ID ?? "";
 export const ENVIRONMENT_ID = process.env.BULDEE_ENVIRONMENT_ID ?? "";
 
+// Test-only split take off (trades worked in parallel). Created by setup.html; found by name unless
+// BULDEE_SPLIT_AGENT_ID is set. Only runs that ask for it (the page's ?test=split switch) use it.
+export const SPLIT_AGENT_NAME = "Buldee Takeoff Split";
+let splitId = process.env.BULDEE_SPLIT_AGENT_ID ?? "";
+export async function splitAgentId(): Promise<string> {
+  if (splitId) return splitId;
+  for await (const a of client.beta.agents.list()) {
+    if (a.name === SPLIT_AGENT_NAME && !a.archived_at) { splitId = a.id; break; }
+  }
+  return splitId;
+}
+
 // Optional hard cap per run, in US cents (list price). No cap unless BULDEE_RUN_BUDGET_CENTS is set.
 export const RUN_BUDGET_CENTS = /^[1-9]\d*$/.test(process.env.BULDEE_RUN_BUDGET_CENTS ?? "") ? process.env.BULDEE_RUN_BUDGET_CENTS! : "";
 

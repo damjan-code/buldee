@@ -40,6 +40,8 @@ header.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:spac
 .brand p{margin:2px 0 0;color:var(--muted);font-size:13px;text-transform:uppercase;letter-spacing:.08em}
 .proto{font-family:var(--mono);font-size:12px;background:var(--amber-soft);color:var(--warn);padding:4px 10px;border-radius:4px}
 .job{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:16px}
+.job.need input{border-color:#c0392b;box-shadow:0 0 0 3px rgba(192,57,43,.15)}
+.job .jobhint{flex-basis:100%;font-size:13px;color:#c0392b;margin:0}
 .job label{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
 .job input{font:inherit;font-weight:600;border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:6px 10px;border-radius:6px;min-width:0;flex:1 1 320px}
 .grid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:20px}
@@ -101,6 +103,11 @@ select.kind{font:inherit;font-size:12px;border:1px solid var(--line);border-radi
 .log{margin-top:16px;display:flex;flex-direction:column;gap:12px}
 .job-run{border:1px solid var(--line);border-radius:8px;padding:12px 14px}
 .job-run h4{margin:0 0 6px;font-family:var(--display);font-size:14px;display:flex;justify-content:space-between;gap:8px}
+.testbar{background:#fff4ce;color:#5c4400;border-bottom:1px solid #e6c65c;padding:8px 16px;font-size:13px;text-align:center}
+.testbar a{color:inherit;font-weight:600}
+.runctl{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+.stopbtn{font:600 12px var(--body,inherit);padding:4px 14px;border-radius:999px;border:1px solid #c0392b;background:#c0392b;color:#fff;cursor:pointer}
+.stopbtn:disabled{background:transparent;border-color:var(--line);color:var(--muted,#999);cursor:default;opacity:.7}
 .steps{list-style:none;margin:0;padding:0;font-size:13px;display:flex;flex-direction:column;gap:3px}
 .steps li{display:flex;gap:8px}
 .steps li::before{content:"○";color:var(--off);width:14px;flex:none}
@@ -220,6 +227,8 @@ table.proj td:nth-child(2){white-space:nowrap}
 .prepay{border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin:0 0 14px}
 .prepay p{margin:0 0 4px}
 .prepay-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+table.costs td.num,table.costs th.num{text-align:right;white-space:nowrap}table.costs tfoot td{font-weight:600;border-bottom:0;border-top:2px solid var(--line)}
+.runcosts{border:1px solid var(--line);border-radius:8px;padding:0 14px}.runcosts summary{cursor:pointer;font-weight:600;padding:12px 0;list-style:none;display:flex;align-items:center;gap:8px}.runcosts summary::-webkit-details-marker{display:none}.runcosts summary::after{content:"";margin-left:auto;width:8px;height:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);transition:transform .15s}.runcosts[open] summary::after{transform:rotate(-135deg)}.runcosts[open]{padding-bottom:12px}
 .rg-pay .cardh{font-family:var(--display);font-size:14px;margin:0 0 6px}
 .rg-pay .payfree{margin:2px 0 6px;color:var(--ok);font-weight:600}
 .rg-lh-grid{display:grid;grid-template-columns:minmax(0,1fr) 230px;gap:16px;align-items:start}
@@ -391,7 +400,8 @@ table.proj td:nth-child(2){white-space:nowrap}
 
   <div class="job">
     <label for="jobName">Job</label>
-    <input id="jobName" value="12-03-2026 Bridgewater-Raritan Middle School Classroom Interior Renovations" placeholder="Job name">
+    <input id="jobName" value="12-03-2026 Bridgewater-Raritan Middle School Classroom Interior Renovations" placeholder="Enter the job name, e.g. Art Room Alterations at Randolph High School">
+    <p class="jobhint" id="jobHint" hidden>Enter the job name here. It goes on the Excel file and its Summary.</p>
   </div>
 
   <div class="grid">
@@ -422,9 +432,9 @@ table.proj td:nth-child(2){white-space:nowrap}
     <h2 id="howH">How the real site would work</h2>
     <ol>
       <li><b>Upload.</b> Drop the whole bid set, or paste a Google Drive or Dropbox link.</li>
-      <li><b>Sort.</b> Claude reads each file's title block, first pages and sheet names and labels it: drawings, specs, addenda, bid form, takeoff, estimate, schedule, photos or field notes. Labels can be corrected.</li>
+      <li><b>Sort.</b> Buldee reads each file's title block, first pages and sheet names and labels it: drawings, specs, addenda, bid form, takeoff, estimate, schedule, photos or field notes. Labels can be corrected.</li>
       <li><b>Pick tools.</b> Rules decide which of your skills can run on what's there, and in what order (takeoff → estimate → schedule). You confirm or override.</li>
-      <li><b>Run and download.</b> Each chosen tool runs as a Claude session with your files. Its questions (markup %, start date, crew counts) show up on the page. Buldee then makes one Excel file for the project, with a tab for each tool and your letterhead at the top, ready to download.</li>
+      <li><b>Run and download.</b> Each chosen tool runs as a Buldee session with your files. Its questions (markup %, start date, crew counts) show up on the page. Buldee then makes one Excel file for the project, with a tab for each tool and your letterhead at the top, ready to download.</li>
     </ol>
   </section>
   </div>
@@ -469,9 +479,6 @@ table.proj td:nth-child(2){white-space:nowrap}
           <p class="sub" style="margin:12px 0 8px">What should Buldee do with this project?</p>
           <div class="toolrow left">
             <button data-tool="daskal-takeoff">Take Off</button>
-            <button data-tool="scheduling">Schedule</button>
-            <button data-tool="dailylog">Daily Log</button>
-            <button data-tool="estimate">Estimate</button>
           </div>
         </div>
         <span class="pill" id="pvPlanPill" hidden></span>
@@ -488,7 +495,7 @@ table.proj td:nth-child(2){white-space:nowrap}
         <div id="pvProjects"></div>
       </section>
       <section class="panel pv-wide rg-pay" id="rgPay" aria-labelledby="pvPayH" hidden>
-        <h2 id="pvPayH">Payment</h2>
+        <h2 id="pvPayH">Payment and run costs</h2>
         <p class="payfree" id="rgPayFree" hidden>Payment Not Required for free trials</p>
         <p class="sub" id="rgPayTxt" style="margin:0 0 10px"></p>
         <div class="prepay" id="pvPrepay">
@@ -498,7 +505,11 @@ table.proj td:nth-child(2){white-space:nowrap}
         </div>
         <h3 class="cardh">Card</h3>
         <div id="rgCard"></div>
-        <p class="sub" id="rgCardMsg" style="margin:8px 0 0"></p>
+        <p class="sub" id="rgCardMsg" style="margin:8px 0 14px"></p>
+        <details class="runcosts" id="pvRunCosts"><summary>Run Costs</summary>
+          <p class="sub" style="margin:10px 0 8px" id="pvCostTxt"></p>
+          <div id="pvCosts"></div>
+        </details>
       </section>
     </div>
   </div>
@@ -701,9 +712,17 @@ async function acctApi(method,body){ const h={"content-type":"application/json"}
   return {status:r?r.status:0,d:d||{}}; }
 function dbOff(x){ return x.status===0||x.status===404||x.status===405||(x.status===503&&x.d.error==="not_configured"); }
 function setSess(t){ sess=t||""; try{ if(sess) localStorage.setItem("buldee-session",sess); else localStorage.removeItem("buldee-session"); }catch(e){} }
+/* Loading the account must not drop a run that is still going on this browser, or one whose
+   status is further along here (Damjan 2026-12-05: running projects were not shown). */
+const RUN_RANK={running:0,finishing:0,payment_failed:1,failed:2,done:2};
+function mergeProjects(server){ let local=[]; try{ local=JSON.parse(localStorage.getItem("buldee-projects")||"[]"); }catch(e){}
+  const out=server.map(x=>{ const l=x&&x.runId&&local.find(y=>y.runId===x.runId); return l&&(RUN_RANK[l.status]||0)>(RUN_RANK[x.status]||0)?Object.assign({},x,l):x; });
+  local.filter(l=>l.live&&l.runId&&(l.status==="running"||l.status==="finishing")&&!out.some(x=>x&&x.runId===l.runId)).forEach(l=>out.push(l));
+  const t=x=>Date.parse((x&&(x.uploadedAt||x.date))||"")||0;
+  return out.sort((a,b)=>t(b)-t(a)).slice(0,50); }
 function applyAccount(a){ if(!a) return null;
   if(a.company){ profile=a.company; try{localStorage.setItem("conny-profile",JSON.stringify(profile));}catch(e){} showLogo(); }
-  if(Array.isArray(a.projects)) try{ projSent=JSON.stringify(a.projects); localStorage.setItem("buldee-projects",projSent); }catch(e){}
+  if(Array.isArray(a.projects)) try{ const m=mergeProjects(a.projects); projSent=JSON.stringify(a.projects); localStorage.setItem("buldee-projects",JSON.stringify(m)); if(JSON.stringify(m)!==projSent) syncProjects(); }catch(e){}
   const p=Object.assign({},a.profile||{},{email:a.email}); delete p.via;
   if(p.billing&&p.billing.token) try{ localStorage.setItem("buldee-billing",p.billing.token); localStorage.setItem("buldee-card",JSON.stringify(p.billing.card||null)); }catch(e){}
   return p; }
@@ -725,7 +744,7 @@ async function loadAccount(){ if(!sess) return; const x=await acctApi("GET");
   else if(x.status===401){ setSess(""); user=null; try{localStorage.removeItem("buldee-user");}catch(e){} showUser(); if(view==="profile") closeProfile(); } }
 function signIn(via,name,details){ const d=details||{}, known=findAcct(d.email); user=Object.assign({}, known||{}, {via}, name?{name}:{}, d, known&&known.email?{email:known.email}:{}); saveAcct(user); $("#regModal").hidden=true; try{localStorage.setItem("buldee-user",JSON.stringify(user));}catch(e){} $("#signModal").hidden=true; showUser(); if(pending){ const p=pending; pending=null; addFiles(p,false); } else openProfile(); }
 function updateBadge(){ $("#demoBadge").textContent = isSample ? "Sample project · free" : !demoUsed ? "Free · "+leftTxt() : BILLING ? "Pay per run" : "Free take offs used"; }
-function addFiles(list, sample){ if(view==="profile"){ view=null; try{ if(location.hash) history.replaceState(null,"",location.pathname+location.search); }catch(e){} } if(!files.length){ if(!sample && !user){ pending=list; $("#signH").textContent="Sign in to start your free take off"; $("#signModal").hidden=false; return; } if(!sample && demoUsed && !BILLING){ wireGate($("#gateBox2")); $("#gateModal").hidden=false; return; } isSample=!!sample; if(!sample&&list.length){ const n=String(list[0][0]||"").replace(/\.[a-z0-9]{2,5}$/i,"").split(/\s[-–]\s/)[0].replace(/[_]+/g," ").trim(); $("#jobName").value=n||"New job"; } }
+function addFiles(list, sample){ if(view==="profile"){ view=null; try{ if(location.hash) history.replaceState(null,"",location.pathname+location.search); }catch(e){} } if(!files.length){ if(!sample && !user){ pending=list; $("#signH").textContent="Sign in to start your free take off"; $("#signModal").hidden=false; return; } if(!sample && demoUsed && !BILLING){ wireGate($("#gateBox2")); $("#gateModal").hidden=false; return; } isSample=!!sample; if(!sample&&list.length){ $("#jobName").value=""; askJobName(); } }
   const first=!files.length; const notes=[];
   const big=list.filter(([n,sz])=>sz>MAX_BYTES); if(big.length) notes.push(`${big.map(b=>b[0]).join(", ")} ${big.length>1?"are":"is"} over 500 MB and ${big.length>1?"were":"was"} not added.`);
   let ok=list.filter(([n,sz])=>sz<=MAX_BYTES); const room=MAX_FILES-files.length;
@@ -816,8 +835,12 @@ function askMarkup(){
     box.querySelector("#mkCancel").onclick=()=>{ box.remove(); res(null); };
   });
 }
+/* Damjan 2026-12-05: ask the user for the job name in the Job bar (not the file name) and use it on the Excel file. */
+function askJobName(){ const b=$(".job"), i=$("#jobName"); b.classList.add("need"); $("#jobHint").hidden=false; setTimeout(()=>{ try{ i.focus(); }catch(e){} },50); }
+$("#jobName").addEventListener("input",()=>{ if($("#jobName").value.trim()){ $(".job").classList.remove("need"); $("#jobHint").hidden=true; } });
 async function run(){
-  const job = $("#jobName").value.replace(/^\d{2}-\d{2}-\d{4}\s*/,"") || "Job";
+  if(!isSample&&!$("#jobName").value.trim()){ askJobName(); $(".job").scrollIntoView({block:"center",behavior:"smooth"}); return; }
+  const job = $("#jobName").value.trim().replace(/^\d{2}-\d{2}-\d{4}\s*/,"") || "Job";
   let markup=null;
   if(picked.has("estimate")){ markup=await askMarkup(); if(markup===null) return; }
   const tool=picked.has("estimate")?"estimate":picked.has("daskal-takeoff")?"takeoff":null;
@@ -845,7 +868,7 @@ async function run(){
     info=await readProjectInfo(files,n=>{ note.textContent="Reading project information from "+n+"…"; });
     const n=INFO_KEYS.filter(k=>info[k]).length; note.textContent=(info.name?`Project: ${info.name}. `:"")+(n?`Found ${n} of 7 project info items (owner, architect, bid date and so on) in your files.`:"No project info (owner, architect, bid date) found in your files.");
   }
-  const ran=SKILLS.filter(s=>picked.has(s.id)); const xname=`${job} - Buldee Estimate Template.xlsx`;
+  const ran=SKILLS.filter(s=>picked.has(s.id)); const xname=outName(job,picked.has("estimate")&&!picked.has("daskal-takeoff"));
   const xf=document.createElement("div"); xf.className="xfile";
   xf.innerHTML=`<div class="xicon">XLSX</div><div class="xbody"><b>${esc(xname)}</b><span>One Excel file on the Buldee Estimate Template, ${new Set(ran.flatMap(s=>s.out)).size} tabs: ${esc([...new Set(ran.flatMap(s=>s.out))].join(", "))}${profile?` · ${esc(profile.name||"your")} letterhead on every tab`:""}</span></div>`;
   log.appendChild(xf);
@@ -896,7 +919,7 @@ function viewCSS(p){ return `
 .ttl{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:18px}h1{font-size:22px;margin:0 0 2px}.dlx{font:inherit;font-weight:bold;padding:9px 16px;border-radius:8px;border:1px solid #1d6f42;background:#1d6f42;color:#fff;cursor:pointer}.dlmsg{color:var(--muted);font-size:13px;margin:4px 0 0}.dlmsg:empty{display:none}.sub{color:var(--muted);margin:0 0 16px}.tag{display:inline-block;font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:#9a5b00;background:#fbf1e1;border:1px solid #efd3a6;border-radius:999px;padding:1px 8px;margin-left:6px;vertical-align:middle}
 h2{font-size:17px;margin:22px 0 8px}
 .tw{overflow-x:auto}table{border-collapse:collapse;width:100%;min-width:560px}th,td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
-thead th{background:var(--navy);color:#fff;font-weight:bold}tr.div td{background:var(--band);font-weight:bold}.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+thead th{background:var(--navy);color:#fff;font-weight:bold;position:sticky;top:var(--barh,56px);z-index:1;box-shadow:inset 0 -1px 0 var(--line)}@media (min-width:700px){.tw{overflow:visible}}@media print{thead th{position:static}}tr.div td{background:var(--band);font-weight:bold}.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .infos{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}table.info{min-width:0}@media (max-width:800px){.infos{grid-template-columns:1fr}}table.info th{width:190px;background:var(--band);color:var(--ink)}
 tr.tot td{font-weight:bold}
 .dwg{margin:18px 0 28px;border:1px solid var(--line);border-radius:6px;overflow:hidden;background:var(--paper)}.dwg figcaption{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:10px 14px;background:var(--navy);color:#fff}.dwg figcaption span{opacity:.85;font-size:13px}
@@ -984,6 +1007,7 @@ ${contact?`<div class="foot">${contact}</div>`:""}
 const show=t=>{document.querySelectorAll(".pane").forEach(p=>p.hidden=p.id!=="p-"+t);document.querySelectorAll("[role=tab]").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.tab===t)));scrollTo(0,0);};
 document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",ev=>{ev.preventDefault();show(b.dataset.tab);}));
 document.getElementById("print").onclick=()=>print();
+{const bh=()=>{const b=document.querySelector(".bar");if(b)document.documentElement.style.setProperty("--barh",b.offsetHeight+"px");};bh();addEventListener("resize",bh);}
 const dlx=()=>{const m=document.getElementById("dlmsg");try{if(window.opener&&window.opener.buldeeSampleXlsx){window.opener.buldeeSampleXlsx(${est?"true":"false"});m.textContent="Downloading the Excel file…";setTimeout(()=>m.textContent="",5000);return;}}catch(e){}m.textContent="Go back to the Buldee tab and click the sample again to download the Excel file.";};
 document.getElementById("xlsx").onclick=dlx;document.getElementById("xlsx2").onclick=dlx;
 <\/script></body></html>`;
@@ -1108,6 +1132,7 @@ ${contact?`<div class="foot">${contact}</div>`:""}
 const show=t=>{document.querySelectorAll(".pane").forEach(p=>p.hidden=p.id!=="p-"+t);document.querySelectorAll("[role=tab]").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.tab===t)));scrollTo(0,0);};
 document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",ev=>{ev.preventDefault();show(b.dataset.tab);}));
 document.getElementById("print").onclick=()=>print();
+{const bh=()=>{const b=document.querySelector(".bar");if(b)document.documentElement.style.setProperty("--barh",b.offsetHeight+"px");};bh();addEventListener("resize",bh);}
 const XLSX_B64="${bytesB64(bytes)}", XLSX_NAME=${JSON.stringify(filename).replace(/</g,"\\u003c")};
 const dlx=()=>{const m=document.getElementById("dlmsg");try{const s=atob(XLSX_B64),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);
 const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([u],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}));a.download=XLSX_NAME;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
@@ -1119,15 +1144,20 @@ async function excelReady(){ for(let i=0;i<60&&typeof ExcelJS==="undefined";i++)
 /* The finished file's bytes: from the run (live) or built here (prototype). */
 async function projectBytes(rec){
   if(rec.live){ const f=(rec.files||[])[0]; if(!f) throw new Error("not_ready");
-    const r=await liveFetch(`/api/run-file?id=${encodeURIComponent(rec.runId)}&file=${encodeURIComponent(f.id)}`); if(!r.ok) throw new Error("file_"+r.status); return await r.arrayBuffer(); }
+    const r=await liveFetch(`/api/run-file?id=${encodeURIComponent(rec.runId)}&file=${encodeURIComponent(f.id)}`); if(!r.ok) throw new Error("file_"+r.status); return await fixXlsxRels(await r.arrayBuffer()); }
   await excelReady(); return await makeWorkbook(rec).xlsx.writeBuffer();
 }
+/* The job name the user typed in the Job bar (runs from before Dec 5 used the file name, so skip those). */
+function jobTitle(rec){ return rec&&rec.named&&rec.job?String(rec.job).trim():""; }
 async function projectViewHTML(rec){
   const bytes=await projectBytes(rec); await excelReady();
-  const wb=new ExcelJS.Workbook(); await wb.xlsx.load(bytes); const out=await reshapeBytes(bytes);
+  const wb=new ExcelJS.Workbook(); await wb.xlsx.load(bytes); const out=await reshapeBytes(bytes,jobTitle(rec));
   const ids=rec.ids||[], kind=ids.includes("estimate")?"Priced estimate":ids.includes("daskal-takeoff")?"Quantity takeoff":"Buldee output";
-  const name=(rec.live&&rec.files&&rec.files[0]&&rec.files[0].name)||(rec.outs&&rec.outs[0])||"Buldee Estimate Template.xlsx";
-  return bookViewHTML(profile,(rec.info&&rec.info.name)||rec.job||"Job",wb,out,name,kind);
+  const name=(rec.outs&&rec.outs[0])||(rec.live&&rec.files&&rec.files[0]&&rec.files[0].name)||"Buldee Estimate Template.xlsx";
+  // Title: the project name the take off read from the drawings (Summary A1), not the job/file name (Damjan 2026-12-05).
+  let sd=null; try{ sd=parseSummary(wb.getWorksheet("Summary")); }catch(e){}
+  const pname=sd&&sd.title&&sd.title.length<200&&!/^(buldee|daskal)\b/i.test(sd.title)?sd.title:"";
+  return bookViewHTML(profile,jobTitle(rec)||pname||(rec.info&&rec.info.name)||rec.job||"Job",wb,out,name,kind);
 }
 /* Opens the web view in a new tab. The tab is opened right away (inside the click) so popup blockers allow it. */
 async function openProjectView(rec,btn){
@@ -1135,7 +1165,7 @@ async function openProjectView(rec,btn){
   dlSay(btn,"Opening…");
   try{ const html=await projectViewHTML(rec), url=URL.createObjectURL(new Blob([html],{type:"text/html"}));
     if(w) w.location.href=url; else location.href=url; setTimeout(()=>URL.revokeObjectURL(url),60000); dlSay(btn,""); }
-  catch(err){ if(w) w.close(); dlSay(btn,"Couldn't open the take off. Try Download instead."); }
+  catch(err){ console.error("Buldee view failed",err); if(w){ try{ w.document.body.innerHTML='<p style="font:15px Arial;padding:24px">Couldn\'t open the take off in the browser. Go back to Buldee and press Download Excel.</p>'; }catch(e){ w.close(); } } dlSay(btn,"Couldn't open the take off. Try Download instead."); }
 }
 /* Finished job: "View in Browser" first; the Download Excel button appears once the take off has been opened. */
 function viewFirst(box,rec){
@@ -1228,6 +1258,10 @@ async function addFunds(){
   m.textContent="Finish the payment in the Stripe tab. Your balance updates here when it's done.";
   const t=setInterval(async()=>{ let at=""; try{ at=localStorage.getItem("buldee-card-at")||""; }catch(e){} if(at!==before){ clearInterval(t); const d=await showBalance(); m.textContent=`Added. Your balance is ${money(d&&d.balanceCents)}.`; if(d&&d.card) rgCardDone(d.card,true); } },1500);
 }
+/* When Stripe finishes in another tab (card saved or funds added), refresh the balance here and keep the
+   billing token on the account, even if this tab missed the moment (popup blocked, tab asleep). */
+addEventListener("storage",e=>{ if(e.key==="buldee-billing"||e.key==="buldee-card-at"){ keepBilling(); if(view==="profile") showBalance(); } });
+addEventListener("focus",()=>{ if(BILLING&&view==="profile"){ keepBilling(); showBalance(); } });
 async function setupRegPay(){
   if(!BILLING) return;
   $("#pvTopBtn").onclick=addFunds;
@@ -1414,11 +1448,13 @@ function fillProfile(){
   $("#pvTplTxt").textContent = profile ? `Saved for ${profile.name||"your company"}.` : "Not set up yet. Add your logo and contact details so they go on your outputs.";
   $("#pvTplEdit").textContent = profile ? "Edit company template" : "Set up company template";
   let pr=[]; try{ pr=JSON.parse(localStorage.getItem("buldee-projects")||"[]"); }catch(e){}
-  $("#pvProjects").innerHTML = pr.length ? `<div class="tw"><table class="proj"><thead><tr><th>Job name</th><th>Excel file</th></tr></thead><tbody>${pr.map((x,i)=>`<tr><td>${esc(x.job)}${x.sample?' <span class="pill off">Sample</span>':""}<div class="sub" style="margin:2px 0 0">${esc(x.date)} · ${(x.tools||[]).map(esc).join(", ")}${x.bill&&x.bill.state==="paid"?` · Charged ${money(x.bill.chargeCents)}`:""}</div></td><td><div class="xrow"><span class="mono">${esc((x.outs||[])[0]||"")}</span>${x.live&&x.status==="payment_failed"?`<span class="pill off">Payment needed</span><button class="primary ppay" data-i="${i}" type="button">Pay</button>`:x.live&&x.status!=="done"?`<span class="pill ${x.status==="failed"?"off":"next"}">${x.status==="failed"?"Failed":"Running"}</span>`:`<button class="vwp" data-i="${i}" type="button">View</button><button class="primary dlp" data-i="${i}" type="button">Download</button>`}<button class="xdel pdel" data-i="${i}" type="button" aria-label="Delete ${esc(x.job)}" title="Delete project">&times;</button></div></td></tr>`).join("")}</tbody></table></div>`
+  fillRunCosts(pr); backfillTiming(pr);
+  $("#pvProjects").innerHTML = pr.length ? `<div class="tw"><table class="proj"><thead><tr><th>Job name</th><th>Excel file</th></tr></thead><tbody>${pr.map((x,i)=>`<tr><td>${esc(x.job)}${x.sample?' <span class="pill off">Sample</span>':""}<div class="sub" style="margin:2px 0 0">${projWhen(x)} · ${(x.tools||[]).map(esc).join(", ")}</div></td><td><div class="xrow"><span class="mono">${esc((x.outs||[])[0]||"")}</span>${x.live&&x.status==="payment_failed"?`<span class="pill off">Payment needed</span><button class="primary ppay" data-i="${i}" type="button">Pay</button>`:x.live&&x.status!=="done"?`<span class="pill ${x.status==="failed"?"off":"next"}">${x.status==="failed"?(x.reason==="stopped"?"Stopped":"Failed"):"Running"}</span><button class="stopbtn pstop" data-i="${i}" type="button"${x.status==="running"?"":" disabled"}>Stop</button>`:`<button class="vwp" data-i="${i}" type="button">View</button><button class="primary dlp" data-i="${i}" type="button">Download</button>`}<button class="xdel pdel" data-i="${i}" type="button" aria-label="Delete ${esc(x.job)}" title="Delete project">&times;</button></div></td></tr>`).join("")}</tbody></table></div>`
     : '<p class="empty">No projects yet. Upload a job and it will show up here with its Excel file.</p>';
   $("#pvProjects").querySelectorAll(".dlp").forEach(b=>b.onclick=e=>downloadProject(pr[+b.dataset.i],e.target));
   $("#pvProjects").querySelectorAll(".vwp").forEach(b=>b.onclick=e=>openProjectView(pr[+b.dataset.i],e.target));
   pr.filter(x=>x.live&&x.runId&&x.status!=="done"&&x.status!=="failed"&&x.status!=="payment_failed").forEach(x=>pollRun(x.runId));
+  $("#pvProjects").querySelectorAll(".pstop").forEach(b=>b.onclick=async()=>{ const x=pr[+b.dataset.i]; b.disabled=true; b.textContent="Stopping…"; if(!(await stopRun(x.runId))){ b.textContent="Stop"; b.disabled=false; } });
   $("#pvProjects").querySelectorAll(".ppay").forEach(b=>b.onclick=()=>{ const x=pr[+b.dataset.i]; closeProfile(); retryPay(x.runId,`Your card wasn't charged for ${x.job} (${money(x.bill&&x.bill.chargeCents)}): ${String((x.bill&&x.bill.message)||"it was declined").replace(/\.+$/,"")}.`); });
   $("#pvProjects").querySelectorAll(".pdel").forEach(b=>b.onclick=()=>{ const box=b.parentElement; const i=+b.dataset.i;
     box.innerHTML='<div class="delask"><span>Delete this project and its Excel file?</span><button type="button" class="danger">Delete</button><button type="button">Cancel</button></div>';
@@ -1708,12 +1744,30 @@ function cellPlain(ws,val,r,c){
   }
   return v;
 }
+/* Owner and Architect: the name only, without address, contact or notes in brackets (Damjan 2026-12-05). */
+function ownerName(v){ const n=String(v).replace(/\s*[\[(][^\])]*[\])]/g,"").split(/,|;|\s+-\s+|\n/)[0].trim(); return n||String(v).trim(); }
+/* Bid date: just the date and time of the bid, no pre-bid meeting or source notes (Damjan 2026-12-05). */
+function bidDate(v){ const n=String(v).replace(/\s*[\[(][^\])]*[\])]/g,"").split(/;|\n|\s+[-\u2013\u2014]\s+|[,.]?\s*pre-?\s*bid/i)[0].replace(/[\s,;.]+$/,"").trim(); return n||String(v).trim(); }
+/* Start date: the date only; Finish date: the final (last) date only (Damjan 2026-12-05). Falls back to the text without notes when no date is written. */
+const MON="(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\\.?";
+const DATE_RE=new RegExp(`\\b(?:${MON}\\s+\\d{1,2}(?:st|nd|rd|th)?,?\\s+\\d{4}|\\d{1,2}\\s+${MON},?\\s+\\d{4}|\\d{1,2}/\\d{1,2}/\\d{2,4}|\\d{4}-\\d{2}-\\d{2})\\b`,"i");
+function dateOnly(v,last){ const t=String(v), all=t.match(new RegExp(DATE_RE.source,"gi")); return all?all[last?all.length-1:0]:t.replace(/\s*[\[(][^\])]*[\])]/g,"").trim(); }
+/* Duration: the calendar days from the start date to the finish date (Damjan 2026-12-05). */
+function dateVal(t){ t=String(t||""); let m=t.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/); if(m) return Date.UTC(+m[3]<100?2000+ +m[3]:+m[3],+m[1]-1,+m[2]);
+  m=t.match(/^(\d{4})-(\d{2})-(\d{2})$/); if(m) return Date.UTC(+m[1],+m[2]-1,+m[3]);
+  const mi=["jan","feb","mar","apr","may","jun","jul","aug","sep","oct","nov","dec"].findIndex(x=>new RegExp("\\b"+x,"i").test(t)), y=t.match(/\b(\d{4})\b/), d=t.replace(/\b\d{4}\b/,"").match(/\b(\d{1,2})\b/);
+  return mi>=0&&y&&d?Date.UTC(+y[1],mi,+d[1]):null; }
+function durationDays(info){ const g=k=>(info.find(([a])=>new RegExp("^"+k,"i").test(a))||[])[1];
+  const s=dateVal(g("start date")), f=dateVal(g("finish date")); if(s==null||f==null||f<s) return null; return Math.round((f-s)/864e5)+" calendar days"; }
+/* Liquidated damages: the dollar value only (Damjan 2026-12-05). */
+function dollars(v){ const m=String(v).match(/\$\s?\d[\d,]*(?:\.\d+)?/); return m?m[0].replace(/\s/g,""):String(v).replace(/\s*[\[(][^\])]*[\])]/g,"").trim(); }
 function parseSummary(ws){
   if(!ws) return null;
   const val=wsEval(ws), T=(r,c)=>{ const v=cellPlain(ws,val,r,c); return v==null?"":String(v).trim(); }, N=(r,c)=>{ const v=cellPlain(ws,val,r,c); return typeof v==="number"&&isFinite(v)?v:null; };
   let hdr=0; for(let r=1;r<=Math.min(ws.rowCount,60);r++){ if(/^item$/i.test(T(r,1))&&/^spec/i.test(T(r,2))){ hdr=r; break; } }
   if(!hdr) return null;
-  const info=[]; for(let r=2;r<hdr;r++){ const a=T(r,1), b=T(r,2); if(a&&!/^item$/i.test(a)&&b&&!/^info$/i.test(b)&&a.length<40) info.push([a,b]); }
+  const info=[]; for(let r=2;r<hdr;r++){ const a=T(r,1), b=T(r,2); if(a&&!/^item$/i.test(a)&&b&&!/^info$/i.test(b)&&a.length<40) info.push([a,/^(owner|architect)\b/i.test(a)?ownerName(b):/^bid date/i.test(a)?bidDate(b):/^start date/i.test(a)?dateOnly(b):/^finish date/i.test(a)?dateOnly(b,true):/^liquidated/i.test(a)?dollars(b):b]); }
+  { const dd=durationDays(info), di=info.findIndex(([a])=>/^duration/i.test(a)); if(dd&&di>=0) info[di][1]=dd; }
   const divs=[], notes=[]; let cur=null, done=false;
   for(let r=hdr+1;r<=ws.rowCount;r++){
     const a=T(r,1); if(!a) continue;
@@ -1774,7 +1828,7 @@ function writeWebSummary(wb,p,data,keepEmpty){
   ws.mergeCells(`A${r}:G${r}`); ws.getCell("A"+r).value="Bond (1.85% of total)"; ws.getCell("H"+r).value={formula:`IF(${any},"",0.0185*(${sum}))`}; btStyleRow(ws.getRow(r),1,8,{font:{bold:true}}); ws.getCell("H"+r).numFmt=BT_MONEY; const bond=r; r++;
   ws.mergeCells(`A${r}:G${r}`); ws.getCell("A"+r).value="GRAND TOTAL - ALL DIVISIONS"; ws.getCell("H"+r).value={formula:`IF(${any},"",${sum}+H${bond})`}; btStyleRow(ws.getRow(r),1,8,{font:{bold:true},fill:BT_BAND}); ws.getCell("H"+r).numFmt=BT_MONEY; r+=2;
   data.notes.forEach(t=>{ const c=ws.getCell("A"+r); c.value=t; c.font=/^key assumptions/i.test(t)?{name:"Arial",size:10,bold:true}:{name:"Arial",size:10,color:{argb:"FF555555"}}; r++; });
-  ws.pageSetup={orientation:"landscape",fitToPage:true,fitToWidth:1,fitToHeight:0};
+  ws.pageSetup={orientation:"landscape",fitToPage:true,fitToWidth:1,fitToHeight:0,printTitlesRow:"15:15"};
   return ws;
 }
 /* Reshapes a workbook's Summary to the web layout; returns false when the file has no template Summary. */
@@ -1810,8 +1864,75 @@ function sheetImagesHTML(ws){
   return `<h2>Drawings: how the take off was done</h2>`+imgs.map(m=>{ const im=wb.getImage(m.imageId); if(!im) return ""; const ext=(im.extension||"png").replace("jpg","jpeg");
     const b64=im.base64?String(im.base64).replace(/^data:[^,]*,/,""):im.buffer?bytesB64(im.buffer):""; return b64?`<figure class="dwg"><img src="data:image/${ext};base64,${b64}" alt="Marked-up drawing" style="display:block;max-width:100%;height:auto;margin:0 auto"></figure>`:""; }).join("");
 }
-function reshapeBook(wb,keepEmpty){ const d=parseSummary(wb.getWorksheet("Summary")); if(!d) return false; writeWebSummary(wb,profile,d,keepEmpty||!d.divs.some(x=>x.items.length)); wb.eachSheet(ws=>{ if(ws.name==="Summary") return; moveImagesBelow(ws); ws.pageSetup=Object.assign({},ws.pageSetup,{orientation:"landscape",fitToPage:true,fitToWidth:1,fitToHeight:0}); }); return true; }
-async function reshapeBytes(bytes){ await excelReady(); const wb=new ExcelJS.Workbook(); await wb.xlsx.load(bytes); return reshapeBook(wb)?await wb.xlsx.writeBuffer():bytes; }
+/* Damjan 2026-12-05: "make sure all text fits into all cells". Wrap any text wider than its cell
+   (merged cells count their full width) and make the row tall enough; widen a column when a number
+   would show as ####. Excel doesn't resize rows by itself when it opens a file, so it's done here. */
+function cellText(v){ if(v==null) return ""; if(typeof v==="object"){ if(v.richText) return v.richText.map(t=>t.text).join(""); if("result" in v||"formula" in v||"sharedFormula" in v) return v.result==null||typeof v.result==="object"?"":cellText(v.result); if(v.text!=null) return String(v.text); if(v instanceof Date) return "00/00/0000"; return ""; } return String(v); }
+function fitText(ws){
+  const colPx=c=>Math.round((ws.getColumn(c).width||8.43)*7+5), merges={};
+  Object.values(ws._merges||{}).forEach(m=>{ const mm=m.model||m; if(mm&&mm.top) merges[mm.top+":"+mm.left]=mm; });
+  const need={};
+  ws.eachRow({includeEmpty:false},(row,r)=>{
+    row.eachCell({includeEmpty:false},(cell,c)=>{
+      if(cell.isMerged&&cell.master!==cell) return;
+      const t=cellText(cell.value); if(!t) return;
+      const m=merges[r+":"+c]; let px=0; for(let k=c;k<=(m?m.right:c);k++) px+=colPx(k);
+      const font=cell.font||{}, sz=font.size||11, charPx=sz*96/72*(font.bold?0.56:0.52), lineH=sz*1.3, avail=Math.max(1,px-8);
+      const isNum=typeof cell.value==="number"||(cell.value&&typeof cell.value.result==="number");
+      if(isNum){ if(!m){ const s=String(Math.abs(Math.round(typeof cell.value==="number"?cell.value:cell.value.result))).replace(/\B(?=(\d{3})+(?!\d))/g,",").length+4; if(s*charPx>avail){ const col=ws.getColumn(c); col.width=Math.min(40,Math.ceil((s*charPx+8-5)/7)+1); } } return; }
+      let lines=0; t.split(/\r?\n/).forEach(par=>{ let w=0, l=1; par.split(/(\s+)/).forEach(tok=>{ const tw=tok.length*charPx; if(!tok.trim()){ w+=tw; return; }
+          if(w+tw>avail&&w>0){ l++; w=0; } if(tw>avail){ l+=Math.floor(tw/avail); w=tw%avail; } else w+=tw; }); lines+=l; });
+      if(lines>1||t.length*charPx>avail){ cell.alignment=Object.assign({},cell.alignment||{},{wrapText:true,vertical:(cell.alignment&&cell.alignment.vertical)||"top"});
+        if(!m||m.top===m.bottom){ const hpt=Math.min(409,Math.ceil(Math.max(lines,1)*lineH+4)); need[r]=Math.max(need[r]||0,hpt); } }
+    });
+  });
+  Object.entries(need).forEach(([r,hpt])=>{ const row=ws.getRow(+r); if(!row.height||row.height<hpt) row.height=hpt; });
+}
+/* Column header row (navy fill) of a tab, so it can stay on top while scrolling (Damjan 2026-12-05). */
+function navyHeaderRow(ws){ for(let r=1;r<=Math.min(ws.rowCount,40);r++){ const f=ws.getCell(r,1).fill, c=f&&f.fgColor&&f.fgColor.argb; if(c&&/1F3864$/i.test(c)&&ws.getCell(r,1).value) return r; } return 0; }
+function reshapeBook(wb,keepEmpty,name){ const d=parseSummary(wb.getWorksheet("Summary")); if(!d) return false; if(name) d.title=name; writeWebSummary(wb,profile,d,keepEmpty||!d.divs.some(x=>x.items.length)); wb.eachSheet(ws=>{ if(ws.name==="Summary") return; moveImagesBelow(ws); const h=navyHeaderRow(ws); ws.pageSetup=Object.assign({},ws.pageSetup,{orientation:"landscape",fitToPage:true,fitToWidth:1,fitToHeight:0},h?{printTitlesRow:h+":"+h}:{}); if(h) ws.views=[{state:"frozen",ySplit:h,topLeftCell:"A"+(h+1)}]; }); wb.eachSheet(ws=>{ try{ fitText(ws); }catch(e){ console.warn("Buldee: fit text",ws.name,e); } }); return true; }
+/* Files saved by openpyxl (the take off agents) write their drawings without the "xdr:" prefix and
+   point relationships at absolute paths ("/xl/drawings/drawing1.xml"). Excel accepts both, but ExcelJS
+   can't read the drawings and fails ("reading 'anchors'"), so View and Download broke on real runs.
+   Rewrite both the way Excel itself saves them before ExcelJS opens the file. */
+let zipP=null;
+function loadJSZip(){ if(!zipP) zipP=new Promise((res,rej)=>{ if(window.JSZip) return res(window.JSZip); const sc=document.createElement("script"); sc.src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"; sc.onload=()=>res(window.JSZip); sc.onerror=rej; document.head.appendChild(sc); }); return zipP; }
+async function fixXlsxRels(bytes){
+  const JSZip=await loadJSZip(), zip=await JSZip.loadAsync(bytes); let changed=false;
+  for(const path of Object.keys(zip.files).filter(n=>/\.rels$/.test(n))){
+    const base=path.replace(/(^|\/)_rels\/[^/]+$/,"").split("/").filter(Boolean);
+    const xml=await zip.file(path).async("string");
+    const fixed=xml.replace(/Target="\/([^"]+)"/g,(m,abs)=>{ const t=abs.split("/"); let i=0; while(i<base.length&&i<t.length-1&&base[i]===t[i]) i++; changed=true; return `Target="${"../".repeat(base.length-i)+t.slice(i).join("/")}"`; });
+    if(fixed!==xml) zip.file(path,fixed);
+  }
+  for(const path of Object.keys(zip.files).filter(n=>/^xl\/drawings\/[^/]+\.xml$/.test(n))){
+    const xml=await zip.file(path).async("string");
+    if(!/<wsDr[\s>]/.test(xml)) continue;
+    zip.file(path,xml.replace(/<(\/?)([A-Za-z][\w.-]*)(?=[\s/>])/g,"<$1xdr:$2").replace('xmlns="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing"','xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing"')); changed=true;
+  }
+  return changed?await zip.generateAsync({type:"arraybuffer"}):bytes;
+}
+/* ExcelJS writes editAs on one-cell picture anchors, which Excel rejects and offers to repair. Strip it. */
+async function cleanXlsxOut(buf){
+  try{ const JSZip=await loadJSZip(), zip=await JSZip.loadAsync(buf); let changed=false;
+    for(const path of Object.keys(zip.files).filter(n=>/^xl\/drawings\/[^/]+\.xml$/.test(n))){
+      const xml=await zip.file(path).async("string"), fixed=xml.replace(/<xdr:oneCellAnchor\s+editAs="[^"]*"/g,"<xdr:oneCellAnchor");
+      if(fixed!==xml){ zip.file(path,fixed); changed=true; } }
+    /* ExcelJS also writes page breaks with max="16838" (a typo for 16383, the last column), which Excel flags as bad content. */
+    for(const path of Object.keys(zip.files).filter(n=>/^xl\/worksheets\/[^/]+\.xml$/.test(n))){
+      const xml=await zip.file(path).async("string"), fixed=xml.replace(/(<brk\b[^>]*\bmax=")16838"/g,(m,pre)=>pre+'16383"')
+        /* ...and puts <pageSetUpPr> before <outlinePr> inside <sheetPr>. Excel requires tabColor, outlinePr,
+           pageSetUpPr in that order and calls the whole file corrupt otherwise (found with the Office schema). */
+        .replace(/<sheetPr\b([^>]*)>([\s\S]*?)<\/sheetPr>/,(m,attrs,inner)=>{ const kids=inner.match(/<(\w+)\b[^>]*?(?:\/>|>[\s\S]*?<\/\1>)/g)||[], rank=k=>{ const t=k.match(/^<(\w+)/)[1]; const i=["tabColor","outlinePr","pageSetUpPr"].indexOf(t); return i<0?9:i; };
+          return `<sheetPr${attrs}>${kids.slice().sort((a,b)=>rank(a)-rank(b)).join("")}</sheetPr>`; });
+      if(fixed!==xml){ zip.file(path,fixed); changed=true; } }
+    return changed?await zip.generateAsync({type:"arraybuffer",compression:"DEFLATE"}):buf;
+  }catch(e){ console.warn("Buldee: couldn't tidy the file",e); return buf; } }
+/* Reshape to the web layout; if anything fails, hand over the agent's file as it is. */
+async function reshapeBytes(bytes,name){ await excelReady();
+  try{ bytes=await fixXlsxRels(bytes); }catch(e){ console.warn("Buldee: couldn't fix the file's links",e); }
+  try{ const wb=new ExcelJS.Workbook(); await wb.xlsx.load(bytes); return reshapeBook(wb,false,name)?await cleanXlsxOut(await wb.xlsx.writeBuffer()):bytes; }
+  catch(e){ console.warn("Buldee: reshape failed, using the file as it is",e); return bytes; } }
 /* The same Summary as web HTML (used by the take off web view). */
 function summaryWebHTML(d){
   const e=esc, half=Math.ceil(d.info.length/2), irow=([k,v])=>`<tr><th>${e(k)}</th><td>${e(v)}</td></tr>`;
@@ -1849,7 +1970,7 @@ async function addDrawingSheets(wb,p){
     f.querySelectorAll(".lg span").forEach(sp=>{ const st=sp.querySelector("i").getAttribute("style")||"", hx=st.match(/#([0-9a-f]{6})/i), bg=/url\(#lvt\)/.test(st)?["#3a6fd8"]:hx&&hx[1].toLowerCase()==="ffffff"?["#1d6f42"]:hx; const k=ws.getCell("B"+r); if(bg) k.fill=btFill("FF"+bg[0].slice(1).toUpperCase()); k.border=btThin; const t=ws.getCell("A"+r); t.value=sp.textContent; t.font={name:"Arial",size:10}; r++; });
     r++; btHeadRow(ws,r,["How it was calculated","Quantity"]); r++;
     f.querySelectorAll("table.calc tr").forEach(tr=>{ const td=tr.querySelectorAll("td"), row=ws.getRow(r); row.getCell(1).value=td[0].textContent; row.getCell(2).value=td[1].textContent; btStyleRow(row,1,2,tr.classList.contains("tot")?{font:{bold:true},fill:BT_BAND}:{}); row.getCell(2).alignment={horizontal:"right"}; r++; });
-    ws.pageSetup={orientation:"landscape",fitToPage:true,fitToWidth:1,fitToHeight:0};
+    ws.pageSetup=Object.assign({},ws.pageSetup,{orientation:"landscape",fitToPage:true,fitToWidth:1,fitToHeight:0});
   }
 }
 async function buildWorkbook(rec){ const wb=makeWorkbook(rec); reshapeBook(wb); if(rec.sample) await addDrawingSheets(wb,profile); return await wb.xlsx.writeBuffer(); }
@@ -1866,6 +1987,8 @@ async function saveXlsx(filename,make,btn){
   try{ await d.save({filename,data:new Uint8Array(bytes)}); dlSay(btn,"Saved."); }
   catch(e){ const c=e&&e.code; dlSay(btn,c==="declined"?"Download cancelled.":c==="rate_limited"?"Another download is waiting. Try again in a moment.":"This view can't save files. Open the page in a browser."); }
 }
+/* Output file name (Damjan 2026-12-05): the job name plus TO for a take off (EST for an estimate). */
+function outName(job,est){ return `${String(job||"Job").trim()} - ${est?"EST":"TO"}.xlsx`; }
 function downloadProject(rec,btn){ if(rec&&rec.live) return liveDownload(rec,btn); if(rec) saveXlsx((rec.outs&&rec.outs[0])||"Buldee Estimate Template.xlsx",()=>buildWorkbook(rec),btn); }
 
 /* ---------- Live runs (real site only): Take Off runs the skill on Anthropic ---------- */
@@ -1904,7 +2027,7 @@ async function ensureCard(){
   if(!d || !d.on || d.card || d.balanceCents>0) return true;
   return askCard(d.markupPercent);
 }
-const money=c=>"$"+((c||0)/100).toFixed(2);
+const money=c=>(c<0?"-$":"$")+(Math.abs(c||0)/100).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
 function askCard(pct,why){
   return new Promise(res=>{
     const log=$("#log"); log.innerHTML="";
@@ -1940,6 +2063,20 @@ async function liveFetch(url,opts){
   return fetch(url,Object.assign({},opts,{headers:Object.assign({},(opts&&opts.headers)||{},codeHeader())}));
 }
 function saveProjects(fn){ let pr=[]; try{ pr=JSON.parse(localStorage.getItem("buldee-projects")||"[]"); }catch(e){} fn(pr); try{ localStorage.setItem("buldee-projects",JSON.stringify(pr.slice(0,50))); }catch(e){} syncProjects(); return pr; }
+/* My projects: when the files were uploaded and how long the run took (Damjan 2026-12-05). */
+function fmtWhen(iso){ const d=new Date(iso); if(isNaN(d)) return ""; return d.toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"})+", "+d.toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"}); }
+function fmtDur(sec){ sec=Math.round(sec); if(!(sec>0)) return ""; const h=Math.floor(sec/3600), m=Math.round(sec%3600/60); return h?`${h} h ${m} min`:m?`${m} min`:`${sec} sec`; }
+function runSeconds(x){ const t=x.timing||{}, a=Date.parse(t.startedAt||x.uploadedAt||""), b=Date.parse(t.endedAt||""); return a&&b&&b>a?(b-a)/1000:0; }
+function projWhen(x){ const up=x.uploadedAt?fmtWhen(x.uploadedAt):(x.timing&&x.timing.startedAt?fmtWhen(x.timing.startedAt):x.date?new Date(x.date+"T12:00").toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"}):"");
+  let out="Uploaded "+esc(up);
+  if(x.live&&x.status==="done"){ const d=fmtDur(runSeconds(x)); if(d) out+=" · Ran "+d; }
+  else if(x.live&&x.status==="running"&&x.uploadedAt){ const d=fmtDur((Date.now()-Date.parse(x.uploadedAt))/1000); if(d) out+=" · Running "+d; }
+  return out; }
+/* Runs finished before times were saved: ask the server once for the start and finish. */
+const TIMING_ASKED=new Set();
+function backfillTiming(pr){ pr.filter(x=>x.live&&x.status==="done"&&x.runId&&!x.timing&&!TIMING_ASKED.has(x.runId)).slice(0,10).forEach(async x=>{
+  TIMING_ASKED.add(x.runId);
+  try{ const r=await fetch("/api/run-status?id="+encodeURIComponent(x.runId),{cache:"no-store",headers:codeHeader()}); if(!r.ok) return; const d=await r.json(); if(d&&d.timing) updateRun(x.runId,{timing:d.timing}); }catch(e){} }); }
 function updateRun(runId,patch){ saveProjects(pr=>{ const x=pr.find(p=>p.runId===runId); if(x) Object.assign(x,patch); }); if(view==="profile") fillProfile(); }
 
 async function runLive(job,tool,markup){
@@ -1950,11 +2087,12 @@ async function runLive(job,tool,markup){
   const log=$("#log"); log.innerHTML=""; $("#run").disabled=true;
   const s=SKILLS.find(k=>k.id===(est?"estimate":"daskal-takeoff"));
   const card=document.createElement("div"); card.className="job-run";
-  card.innerHTML=`<h4><span>${s.name} <code class="skilltag">${est?"/estimate":"/daskal-takeoff"}</code></span><span class="pill next">Running</span></h4><ul class="steps"><li class="active">Uploading ${files.length} file${files.length>1?"s":""}</li><li>${est?`Pricing the job at ${markup}% markup (runs the takeoff first if you didn't upload one; often 30 to 90 minutes)`:"Running the takeoff on Anthropic (often 20 to 60 minutes)"}</li><li>Saving the Excel file on the Buldee Estimate Template</li></ul><p class="sub" id="liveMsg" style="margin:8px 0 0"></p>`;
+  card.innerHTML=`<h4><span>${s.name} <code class="skilltag">${est?"/estimate":"/daskal-takeoff"}</code></span><span class="runctl"><span class="pill next">Running</span><button class="stopbtn" type="button" disabled title="Stop is available while the run is working">Stop</button></span></h4><ul class="steps"><li class="active">Uploading ${files.length} file${files.length>1?"s":""}</li><li>${est?`Pricing the job at ${markup}% markup (runs the takeoff first if you didn't upload one; often 30 to 90 minutes)`:SPLIT_TEST?"Split take off (test): the lead agent reads the set, then trade agents work in parallel and their tabs are merged":"Running the takeoff on Anthropic (often 20 to 60 minutes)"}</li><li>Saving the Excel file on the Buldee Estimate Template</li></ul><p class="sub" id="liveMsg" style="margin:8px 0 0"></p>`;
   log.appendChild(card);
-  const lis=card.querySelectorAll("li"), pill=card.querySelector(".pill"), msg=card.querySelector("#liveMsg");
-  const fail=t=>{ pill.className="pill off"; pill.textContent="Stopped"; msg.textContent=t; $("#run").disabled=false; };
-  const xname=`${job} - Buldee Estimate Template.xlsx`;
+  const lis=card.querySelectorAll("li"), pill=card.querySelector(".pill"), msg=card.querySelector("#liveMsg"), stopB=card.querySelector(".stopbtn");
+  const fail=t=>{ stopB.disabled=true; pill.className="pill off"; pill.textContent="Stopped"; msg.textContent=t; $("#run").disabled=false; };
+  const xname=outName(job,est);
+  const upAt=new Date().toISOString();
   let blobs=[];
   try{
     msg.textContent="Checking the file storage…";
@@ -1983,24 +2121,54 @@ async function runLive(job,tool,markup){
   }catch(e){ console.error("Buldee upload failed",e); return fail("Upload failed: "+(e&&e.message||e)+". Press Run selected tools to try again."); }
   lis[0].className="done"; lis[1].className="active"; msg.textContent="Starting the run…";
   const company=profile?{name:profile.name,slogan:profile.slogan,addr:profile.addr,tel:profile.tel,fax:profile.fax,email:profile.email,web:profile.web,logo:(profile.logo&&profile.logo.length<1500000)?profile.logo:null}:null;
-  let r; try{ r=await liveFetch("/api/runs",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({job,files:blobs,company,tool,markup,free})}); }catch(e){ return fail("Couldn't reach Buldee. Check your connection."); }
-  if(!r.ok){ const d=await r.json().catch(()=>({})); return fail(d.error==="access_code"?"That access code didn't work.":d.error==="card_required"?"Add a card first, then press Run selected tools again.":"The run couldn't start ("+(d.error||r.status)+")."); }
+  let r; try{ r=await liveFetch("/api/runs",{method:"POST",headers:Object.assign({"content-type":"application/json"},sess?{authorization:"Bearer "+sess}:{}),body:JSON.stringify({job,files:blobs,company,tool,markup,free,split:!est&&SPLIT_TEST,project:{job:$("#jobName").value.trim(),named:true,uploadedAt:upAt,date:upAt.slice(0,10),ids:[est?"estimate":"daskal-takeoff"],markup,tools:[s.name+(!est&&SPLIT_TEST?" (split test)":"")],outs:[xname],free:!!free,split:!est&&SPLIT_TEST}})}); }catch(e){ return fail("Couldn't reach Buldee. Check your connection."); }
+  if(!r.ok){ const d=await r.json().catch(()=>({})); return fail(d.error==="access_code"?"That access code didn't work.":d.error==="card_required"?"Add a card first, then press Run selected tools again.":"The run couldn't start ("+(d.detail?d.detail:(d.error||r.status))+"). You weren't charged."); }
   const {runId}=await r.json();
-  const rec={job:$("#jobName").value,date:new Date().toISOString().slice(0,10),sample:false,ids:[est?"estimate":"daskal-takeoff"],markup,tools:[s.name],outs:[xname],live:true,runId,status:"running"};
+  const rec={job:$("#jobName").value.trim(),named:true,uploadedAt:upAt,date:new Date().toISOString().slice(0,10),sample:false,ids:[est?"estimate":"daskal-takeoff"],markup,tools:[s.name+(!est&&SPLIT_TEST?" (split test)":"")],outs:[xname],live:true,runId,status:"running",free:!!free,split:!est&&SPLIT_TEST};
   saveProjects(pr=>pr.unshift(rec));
   if(free) useFree();
   updateBadge();
   msg.innerHTML='Running. You can leave this page: the job is in <a href="#profile">My projects</a> and its Excel file appears there when it\'s done.';
+  // Stop is live only while the run is working (Damjan 2026-12-05).
+  stopB.disabled=false; stopB.title="Stop this run";
+  stopB.onclick=async()=>{ stopB.disabled=true; stopB.textContent="Stopping…"; if(await stopRun(runId)){ stopB.textContent="Stop"; fail("You stopped this run. You weren't charged."); } else { stopB.textContent="Stop"; stopB.disabled=false; msg.textContent="Couldn't stop the run. Try again."; } };
   pollRun(runId,{onDone:x=>{
-    lis[1].className="done"; lis[2].className="done"; pill.className="pill rec"; pill.textContent="Done";
+    stopB.disabled=true; lis[1].className="done"; lis[2].className="done"; pill.className="pill rec"; pill.textContent="Done";
     msg.textContent=free?`Free take off (${freeLeft()} left).`:billText(x&&x.bill);
     const xf=document.createElement("div"); xf.className="xfile";
     xf.innerHTML=`<div class="xicon">XLSX</div><div class="xbody"><b>${esc(xname)}</b><span>${est?"Priced estimate":"Takeoff"} on the Buldee Estimate Template</span></div>`;
     log.appendChild(xf); viewFirst(xf,x);
     const saved=document.createElement("p"); saved.className="savednote"; saved.innerHTML='&#10003; Added to My projects. <a href="#profile">Go to My projects</a>'; log.appendChild(saved);
     $("#run").disabled=false;
-  },onFail:reason=>fail(reason==="budget_reached"?"The run hit its spending cap before finishing. You were not charged.":"The run stopped before finishing ("+reason+"). You were not charged."),
-    onPayFail:b=>{ payFail(runId,b,{pill,msg}); $("#run").disabled=false; }});
+  },onFail:reason=>fail(reason==="stopped"?"You stopped this run. You weren't charged.":reason==="budget_reached"?"The run hit its spending cap before finishing. You were not charged.":"The run stopped before finishing ("+reason+"). You were not charged."),
+    onPayFail:b=>{ stopB.disabled=true; payFail(runId,b,{pill,msg}); $("#run").disabled=false; }});
+}
+/* Payment and run costs (Damjan 2026-12-05): what each run cost on Buldee, what an estimator would have cost
+   for the same work, and what Buldee saved. Damjan: an estimator costs $120,000 a year (40-hour week) and does 3 to 5 job estimates a week; we use the middle, 4. */
+const ESTIMATOR={salary:120000,weeks:52,jobsPerWeek:4};
+function estimatorCents(){ return Math.round(ESTIMATOR.salary/ESTIMATOR.weeks/ESTIMATOR.jobsPerWeek*100); }
+/* Damjan 2026-12-05: an outsourced estimator costs 50% of the in-house estimator. */
+const OUTSOURCED_SHARE=0.5;
+function outsourcedCents(){ return Math.round(estimatorCents()*OUTSOURCED_SHARE); }
+function fillRunCosts(pr){
+  const box=$("#pvCosts"); if(!box) return;
+  const pct=BILLING?BILLING.markupPercent:30;
+  $("#pvCostTxt").textContent=`Buldee cost is what you paid for the run: its AI cost plus the ${pct}% service fee, paid from your prepaid balance first, then your card through Stripe. Actual estimator cost is what the same job costs with an estimator: about $120,000 a year at 40 hours a week and 3 to 5 job estimates a week, so about ${money(estimatorCents())} per job. Outsourced estimator cost is half of that, about ${money(outsourcedCents())} per job. Saves is the actual estimator cost minus the Buldee cost.`;
+  const runs=pr.filter(x=>x.live&&!x.sample);
+  if(!runs.length){ box.innerHTML='<p class="empty">No runs yet. Each take off or estimate you run shows up here with its cost.</p>'; return; }
+  let tB=0,tE=0,tO=0;
+  const rows=runs.map(x=>{ const b=x.bill||{}, u=x.usage||{}; let paid=null, cost="", how="";
+    if(b.state==="paid"){ const ch=b.chargeCents||0, fb=b.fromBalanceCents||0; paid=ch;
+      how=fb>=ch?"Prepaid balance":fb>0?`${money(fb)} balance + ${money(ch-fb)} card`:"Card (Stripe)"; }
+    else if(b.state==="waived"){ paid=0; how="No charge (under $0.50)"; }
+    else if(x.free){ paid=0; how="Free take off"; }
+    else if(x.status==="payment_failed"){ cost=money(b.chargeCents||0); how="Payment needed"; }
+    else if(x.status==="failed"){ how="Stopped, not charged"; }
+    else { cost=u.costCents?money(u.costCents)+" so far":""; how="Running"; }
+    let ec="", oc="", sv="";
+    if(paid!=null){ const e=estimatorCents(), o=outsourcedCents(); cost=money(paid); ec=money(e); oc=money(o); sv=money(e-paid); tB+=paid; tE+=e; tO+=o; }
+    return `<tr><td>${esc(x.job)}<div class="sub" style="margin:2px 0 0">${esc(x.date)} · ${(x.tools||[]).map(esc).join(", ")}</div></td><td class="num">${cost}</td><td class="num">${ec}</td><td class="num">${oc}</td><td class="num">${sv}</td><td>${how}</td></tr>`; }).join("");
+  box.innerHTML=`<div class="tw"><table class="proj costs"><thead><tr><th>Run</th><th class="num">Buldee cost</th><th class="num">Actual estimator cost</th><th class="num">Outsourced estimator cost</th><th class="num">Saves</th><th>Paid from</th></tr></thead><tbody>${rows}</tbody><tfoot><tr><td>Total</td><td class="num">${money(tB)}</td><td class="num">${money(tE)}</td><td class="num">${money(tO)}</td><td class="num">${money(tE-tB)}</td><td></td></tr></tfoot></table></div>`;
 }
 function billText(b){
   if(!b||b.state==="none") return "";
@@ -2040,6 +2208,11 @@ async function retryPay(runId,why){
   });
 }
 
+/* Stop button: mark the run stopped on the server and interrupt it. No Excel file, no charge. */
+async function stopRun(runId){
+  try{ const r=await liveFetch("/api/run-status?id="+encodeURIComponent(runId),{method:"POST"}); if(!r.ok) return false; }catch(e){ return false; }
+  updateRun(runId,{status:"failed",reason:"stopped"}); return true;
+}
 const POLLING=new Set();
 async function pollRun(runId,cb){
   if(POLLING.has(runId)&&!cb) return; POLLING.add(runId);
@@ -2049,10 +2222,11 @@ async function pollRun(runId,cb){
     let d=null; try{ const r=await liveFetch("/api/run-status?id="+encodeURIComponent(runId)); d=r.ok?await r.json():null; }catch(e){}
     if(!d) continue;
     if(d.status==="payment_failed"){ updateRun(runId,{status:"payment_failed",bill:d.bill,usage:d.usage}); POLLING.delete(runId); if(cb&&cb.onPayFail) cb.onPayFail(d.bill); return; }
-    if(d.status==="done"){ updateRun(runId,{status:"done",files:d.files,usage:d.usage,bill:d.bill}); POLLING.delete(runId); let x=null; saveProjects(pr=>{ x=pr.find(p=>p.runId===runId); }); if(cb&&cb.onDone) cb.onDone(x); return; }
+    if(d.status==="done"){ updateRun(runId,{status:"done",files:d.files,usage:d.usage,bill:d.bill,timing:d.timing||{endedAt:new Date().toISOString()}}); POLLING.delete(runId); let x=null; saveProjects(pr=>{ x=pr.find(p=>p.runId===runId); }); if(cb&&cb.onDone) cb.onDone(x); return; }
     if(d.status==="failed"){ updateRun(runId,{status:"failed",reason:d.reason}); POLLING.delete(runId); if(cb&&cb.onFail) cb.onFail(d.reason); return; }
     const m=document.getElementById("liveMsg"); const used=d.usage&&d.usage.costCents?` · $${(d.usage.costCents/100).toFixed(2)} used so far`+(BILLING?` (charged when done, plus ${BILLING.markupPercent}%)`:""):"";
-    if(cb&&m) m.innerHTML=`Running for ${Math.round((Date.now()-t0)/60000)} min${used}. You can leave this page: the job is in <a href="#profile">My projects</a>.`;
+    const wk=d.workers&&d.workers.total?` · Trade agents: ${d.workers.done} of ${d.workers.total} done`:"";
+    if(cb&&m) m.innerHTML=`Running for ${Math.round((Date.now()-t0)/60000)} min${wk}${used}. You can leave this page: the job is in <a href="#profile">My projects</a>.`;
   }
 }
 
@@ -2063,11 +2237,22 @@ async function liveDownload(rec,btn){
   try{
     const r=await liveFetch(`/api/run-file?id=${encodeURIComponent(rec.runId)}&file=${encodeURIComponent(f.id)}`);
     if(!r.ok) throw new Error(r.status);
-    const blob=new Blob([await reshapeBytes(await r.arrayBuffer())],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}); const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=f.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+    const blob=new Blob([await reshapeBytes(await r.arrayBuffer(),jobTitle(rec))],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}); const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=(rec.outs&&rec.outs[0])||f.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),5000);
     dlSay(btn,"Saved.");
   }catch(e){ dlSay(btn,"Couldn't download the file. Try again."); }
 }
 
+/* Test-only split take off (Damjan 2026-12-05: not live until tested 3 times and approved).
+   Open buldee.ai/?test=split to turn it on in this browser, ?test=off to turn it off. */
+let SPLIT_TEST=false;
+(function(){
+  const q=new URLSearchParams(location.search).get("test");
+  try{ if(q==="split") localStorage.setItem("buldee-split-test","1"); if(q==="off") localStorage.removeItem("buldee-split-test"); SPLIT_TEST=localStorage.getItem("buldee-split-test")==="1"; }catch(e){}
+  if(!SPLIT_TEST) return;
+  const b=document.createElement("div"); b.className="testbar";
+  b.innerHTML='Split take off test is on in this browser: Take Off runs split the trades across several agents. Not live for anyone else. <a href="?test=off">Turn off</a>';
+  document.body.prepend(b);
+})();
 drawRgSheet();
 checkConfirmLink(); googleReturn().then(done=>{ if(!done) loadAccount(); });
 hashRoute();
