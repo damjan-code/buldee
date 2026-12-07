@@ -739,7 +739,7 @@ function syncProjects(){ if(!sess) return; clearTimeout(projTimer); projTimer=se
   if(j===projSent) return; projSent=j; let pr=[]; try{ pr=JSON.parse(j); }catch(e){} acctApi("PUT",{projects:pr}); },800); }
 function endSession(){ if(!sess) return; setSess(""); profile=null; try{ ["conny-profile","buldee-projects","buldee-billing","buldee-card","buldee-card-at"].forEach(k=>localStorage.removeItem(k)); }catch(e){} showLogo(); }
 async function loadAccount(){ if(!sess) return; const x=await acctApi("GET");
-  if(x.d.ok&&x.d.account){ const p=applyAccount(x.d.account); user=Object.assign({},user||{},p,{via:"email"}); user.name=[user.first,user.last].filter(Boolean).join(" ")||user.name||user.email;
+  if(x.d.ok&&x.d.account){ const p=applyAccount(x.d.account); user=Object.assign({},user||{},p,{via:(user&&user.via==="Google")?"Google":"email"}); user.name=[user.first,user.last].filter(Boolean).join(" ")||user.name||user.email;
     try{localStorage.setItem("buldee-user",JSON.stringify(user));}catch(e){} saveAcct(user); showUser(); if(view==="profile") fillProfile(); }
   else if(x.status===401){ setSess(""); user=null; try{localStorage.removeItem("buldee-user");}catch(e){} showUser(); if(view==="profile") closeProfile(); } }
 function signIn(via,name,details){ const d=details||{}, known=findAcct(d.email); user=Object.assign({}, known||{}, {via}, name?{name}:{}, d, known&&known.email?{email:known.email}:{}); saveAcct(user); $("#regModal").hidden=true; try{localStorage.setItem("buldee-user",JSON.stringify(user));}catch(e){} $("#signModal").hidden=true; showUser(); if(pending){ const p=pending; pending=null; addFiles(p,false); } else openProfile(); }
@@ -1175,7 +1175,16 @@ function viewFirst(box,rec){
   d.onclick=e=>downloadProject(rec,e.target);
   box.appendChild(v); box.appendChild(d);
 }
-document.querySelectorAll(".sso button, .lt-btns button").forEach(b=>b.onclick=()=>signIn(b.dataset.p));
+/* Google: Google's own sign-in page (Damjan 2026-12-07, rebuilt from PR 14). The others are still placeholders. */
+document.querySelectorAll(".sso button, .lt-btns button").forEach(b=>b.onclick=()=>{ if(b.dataset.p==="Google"){ location.href="/api/auth/google"; return; } signIn(b.dataset.p); });
+async function googleReturn(){ const h=location.hash; if(!/^#(signed-in|signin-error=)/.test(h)) return false;
+  try{ history.replaceState(null,"",location.pathname+location.search); }catch(e){}
+  if(h==="#signed-in"){ let g=null; try{ g=JSON.parse(localStorage.getItem("buldee-user")||"null"); }catch(e){}
+    if(sess){ const x=await acctApi("GET"); if(x.d.ok&&x.d.account){ const p=applyAccount(x.d.account); signIn("Google",[p.first,p.last].filter(Boolean).join(" ")||p.name||(g&&g.name)||p.email,p); return true; } }
+    if(g&&g.email){ signIn("Google",g.name,g); return true; }
+    return true; }
+  const why={google_not_configured:"Google sign-in isn't switched on yet. Use Register or Login for now.",google_cancelled:"Google sign-in was cancelled.",google_state:"Google sign-in expired. Please try again.",google_unverified:"That Google account's email isn't verified, so it can't be used to sign in.",google_failed:"Google sign-in didn't work. Please try again."}[h.slice(14)]||"Sign-in didn't work. Please try again.";
+  const m=$("#landMsg"); if(m) m.textContent=why; else toast(why); return true; }
 $("#emailSign").addEventListener("submit",async e=>{ e.preventDefault(); const em=$("#signEmail").value.trim(), p=getPend(), err=$("#signErr"); err.textContent="";
   const btn=$("#emailSign button.primary"); btn.disabled=true; const x=await acctApi("POST",{action:"login",email:em,password:$("#signPass").value}); btn.disabled=false;
   if(!dbOff(x)){
@@ -2245,7 +2254,7 @@ let SPLIT_TEST=false;
   document.body.prepend(b);
 })();
 drawRgSheet();
-checkConfirmLink(); loadAccount();
+checkConfirmLink(); googleReturn().then(done=>{ if(!done) loadAccount(); });
 hashRoute();
 </script>
 

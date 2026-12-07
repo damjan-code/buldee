@@ -82,3 +82,16 @@ export async function markVerified(email: string): Promise<void> {
   await q`INSERT INTO buldee_accounts (email, verified, profile) VALUES (${email}, true, ${JSON.stringify({ email })}::jsonb)
           ON CONFLICT (email) DO UPDATE SET verified = true, updated_at = now()`;
 }
+
+// Google sign-in: Google has already checked the email, so the account is created (or marked
+// confirmed) without a password. Name details from Google only fill fields the person hasn't set.
+export async function googleAccount(email: string, g: { first?: string; last?: string; name?: string; picture?: string | null }): Promise<void> {
+  const fromGoogle: Record<string, unknown> = { email };
+  if (g.first) fromGoogle.first = g.first;
+  if (g.last) fromGoogle.last = g.last;
+  if (g.name) fromGoogle.name = g.name;
+  if (g.picture) fromGoogle.picture = g.picture;
+  const { q, ready } = sql(); await ready;
+  await q`INSERT INTO buldee_accounts (email, verified, profile) VALUES (${email}, true, ${JSON.stringify(fromGoogle)}::jsonb)
+          ON CONFLICT (email) DO UPDATE SET verified = true, profile = ${JSON.stringify(fromGoogle)}::jsonb || buldee_accounts.profile, updated_at = now()`;
+}
