@@ -2383,9 +2383,9 @@ async function liveDownload(rec,btn,idx){
 /* ---------- Daily Log (Damjan 2026-12-07: his /dailylog skill on the site) ----------
    Like the skill: project info and weather are filled in first and shown for corrections, then each
    remaining field is asked one at a time, then the whole log is shown for review. The answers go to the
-   Daily Log agent (anthropic/skills/dailylog), which writes the Excel file with the supplementary sheet.
+   Daily Log agent (anthropic/skills/dailylog), which builds the 5-page Word + PDF log with the supplementary sheet.
    Weather comes from the National Weather Service through /api/weather. */
-const DL_HEADER=[["number","Job number"],["address","Job address"],["owner","Owner / client"],["gc","General contractor"],["super","Superintendent"],["architect","Architect / engineer"],["scope","Contract or scope summary"]];
+const DL_HEADER=[["number","Job number"],["address","Job address"],["owner","Owner / client"],["gc","General contractor"],["super","Superintendent"],["architect","Architect / engineer"],["scope","Contract or scope summary"],["report","Report No."]];
 const DL_WEATHER=[["conditions","Conditions"],["highF","High (°F)"],["lowF","Low (°F)"],["precip","Precipitation"],["wind","Wind"]];
 const DL_QS=[
   {k:"weatherDelays",l:"Weather delays or impacts",q:"Any weather delays or impacts today?",hint:"For example: rain stopped the masons at 1 PM."},
