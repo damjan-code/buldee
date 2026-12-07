@@ -225,6 +225,10 @@ table.dl-rev .warn{color:var(--amber)}
 table.proj{width:100%;border-collapse:collapse;font-size:13.5px}
 table.proj th{text-align:left;font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:500;padding:6px 8px;border-bottom:1px solid var(--line)}
 table.proj td{padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+table.proj tr.pgrp td{background:var(--surface-2,#f6f8fb);border-bottom:1px solid var(--line)}
+.ptog{border:0;background:none;padding:0;font:inherit;color:inherit;cursor:pointer;display:inline-flex;align-items:center;gap:8px;text-align:left}
+.ptog .caret{width:14px;color:var(--muted)}.ptypes{display:inline-flex;flex-wrap:wrap;gap:6px;margin-left:10px;vertical-align:middle}
+.pill.rtype{background:#e8eef8;color:#1F477B}table.proj tr.prun td:first-child{padding-left:30px}.rlabel{font-weight:600}
 table.proj td.mono{font-family:var(--mono);font-size:12px;color:var(--muted)}
 table.proj td:nth-child(2){white-space:nowrap}
 .tw{overflow-x:auto}
@@ -1477,22 +1481,37 @@ function fillProfile(){
   $("#pvTplEdit").textContent = profile ? "Edit company template" : "Set up company template";
   let pr=[]; try{ pr=JSON.parse(localStorage.getItem("buldee-projects")||"[]"); }catch(e){}
   fillRunCosts(pr); backfillTiming(pr);
-  $("#pvProjects").innerHTML = pr.length ? `<div class="tw"><table class="proj"><thead><tr><th>Job name</th><th>Files</th></tr></thead><tbody>${pr.map((x,i)=>`<tr><td>${esc(x.job)}${x.sample?' <span class="pill off">Sample</span>':""}<div class="sub" style="margin:2px 0 0">${projWhen(x)} · ${(x.tools||[]).map(esc).join(", ")}</div></td><td><div class="xrow"><span class="mono">${esc((x.outs||[])[0]||"")}</span>${x.live&&x.status==="payment_failed"?`<span class="pill off">Payment needed</span><button class="primary ppay" data-i="${i}" type="button">Pay</button>`:x.live&&x.status!=="done"?`<span class="pill ${x.status==="failed"?"off":"next"}">${x.status==="failed"?(x.reason==="stopped"?"Stopped":"Failed"):"Running"}</span><button class="stopbtn pstop" data-i="${i}" type="button"${x.status==="running"?"":" disabled"}>Stop</button>`:(x.live&&!isXlsxRun(x)?`<button class="primary vwl" data-i="${i}" type="button">View</button>`:`<button class="vwp" data-i="${i}" type="button">View</button><button class="primary dlp" data-i="${i}" type="button">Download</button>`)}${x.live&&x.inputs&&x.inputs.length&&!(x.ids||[]).includes("dailylog")?`<button class="pdl" data-i="${i}" type="button" title="Fill in a daily log for this job with the same files">Daily Log</button>`:""}<button class="xdel pdel" data-i="${i}" type="button" aria-label="Delete ${esc(x.job)}" title="Delete project">&times;</button></div></td></tr>`).join("")}</tbody></table></div>`
+  /* Damjan 2026-12-07: one collapsible project per job, showing the types of runs made for it. */
+  const groups=[], byKey=new Map();
+  pr.forEach((x,i)=>{ const k=projKey(x.job)||"(no job name)"; let g=byKey.get(k); if(!g){ g={k,job:x.job||"Untitled job",runs:[]}; byKey.set(k,g); groups.push(g); } g.runs.push(i); });
+  const open=projOpen();
+  $("#pvProjects").innerHTML = pr.length ? `<div class="tw"><table class="proj"><thead><tr><th>Job name</th><th>Files</th></tr></thead><tbody>${groups.map((g,gi)=>{ const isOpen=open[g.k]!==undefined?open[g.k]:gi===0;
+    const types=runTypes(g.runs.map(i=>pr[i])), last=pr[g.runs[0]];
+    return `<tr class="pgrp"><td colspan="2"><button type="button" class="ptog" data-g="${esc(g.k)}" aria-expanded="${isOpen}"><span class="caret" aria-hidden="true">${isOpen?"&#9662;":"&#9656;"}</span><b>${esc(g.job)}</b></button><span class="ptypes">${types.map(([t,n])=>`<span class="pill rtype">${esc(t)}${n>1?` &times;${n}`:""}</span>`).join("")}</span><div class="sub" style="margin:2px 0 0 22px">${g.runs.length} run${g.runs.length>1?"s":""} · last ${projWhen(last).replace(/^Uploaded /,"")}</div></td></tr>`+
+    g.runs.map(i=>{ const x=pr[i]; return `<tr class="prun"${isOpen?"":" hidden"} data-g="${esc(g.k)}"><td><span class="rlabel">${esc(runTypes([x]).map(t=>t[0]).join(", ")||"Run")}</span>${x.sample?' <span class="pill off">Sample</span>':""}<div class="sub" style="margin:2px 0 0">${projWhen(x)}${(x.tools||[]).some(t=>/split/.test(t))?" · split test":""}</div></td><td><div class="xrow"><span class="mono">${esc((x.outs||[])[0]||"")}</span>${x.live&&x.status==="payment_failed"?`<span class="pill off">Payment needed</span><button class="primary ppay" data-i="${i}" type="button">Pay</button>`:x.live&&x.status!=="done"?`<span class="pill ${x.status==="failed"?"off":"next"}">${x.status==="failed"?(x.reason==="stopped"?"Stopped":"Failed"):"Running"}</span><button class="stopbtn pstop" data-i="${i}" type="button"${x.status==="running"?"":" disabled"}>Stop</button>`:(x.live&&!isXlsxRun(x)?`<button class="primary vwl" data-i="${i}" type="button">View</button>`:`<button class="vwp" data-i="${i}" type="button">View</button><button class="primary dlp" data-i="${i}" type="button">Download</button>`)}<button class="xdel pdel" data-i="${i}" type="button" aria-label="Delete this ${esc(x.job)} run" title="Delete this run">&times;</button></div></td></tr>`; }).join(""); }).join("")}</tbody></table></div>`
     : '<p class="empty">No projects yet. Upload a job and it will show up here with its Excel file.</p>';
   $("#pvProjects").querySelectorAll(".dlp").forEach(b=>b.onclick=e=>downloadProject(pr[+b.dataset.i],e.target));
-  $("#pvProjects").querySelectorAll(".pdl").forEach(b=>b.onclick=()=>dlForProject(pr[+b.dataset.i]));
+  $("#pvProjects").querySelectorAll(".ptog").forEach(b=>b.onclick=()=>{ const k=b.dataset.g, on=b.getAttribute("aria-expanded")!=="true";
+    b.setAttribute("aria-expanded",on); b.querySelector(".caret").innerHTML=on?"&#9662;":"&#9656;";
+    $("#pvProjects").querySelectorAll("tr.prun").forEach(r=>{ if(r.dataset.g===k) r.hidden=!on; });
+    const o=projOpen(); o[k]=on; try{ localStorage.setItem("buldee-proj-open",JSON.stringify(o)); }catch(e){} });
   $("#pvProjects").querySelectorAll(".vwl").forEach(b=>b.onclick=e=>openLogView(pr[+b.dataset.i],e.target));
   $("#pvProjects").querySelectorAll(".vwp").forEach(b=>b.onclick=e=>openProjectView(pr[+b.dataset.i],e.target));
   pr.filter(x=>x.live&&x.runId&&x.status!=="done"&&x.status!=="failed"&&x.status!=="payment_failed").forEach(x=>pollRun(x.runId));
   $("#pvProjects").querySelectorAll(".pstop").forEach(b=>b.onclick=async()=>{ const x=pr[+b.dataset.i]; b.disabled=true; b.textContent="Stopping…"; if(!(await stopRun(x.runId))){ b.textContent="Stop"; b.disabled=false; } });
   $("#pvProjects").querySelectorAll(".ppay").forEach(b=>b.onclick=()=>{ const x=pr[+b.dataset.i]; closeProfile(); retryPay(x.runId,`Your card wasn't charged for ${x.job} (${money(x.bill&&x.bill.chargeCents)}): ${String((x.bill&&x.bill.message)||"it was declined").replace(/\.+$/,"")}.`); });
   $("#pvProjects").querySelectorAll(".pdel").forEach(b=>b.onclick=()=>{ const box=b.parentElement; const i=+b.dataset.i;
-    box.innerHTML='<div class="delask"><span>Delete this project and its Excel file?</span><button type="button" class="danger">Delete</button><button type="button">Cancel</button></div>';
+    box.innerHTML='<div class="delask"><span>Delete this run and its files?</span><button type="button" class="danger">Delete</button><button type="button">Cancel</button></div>';
     const [yes,no]=box.querySelectorAll("button");
     yes.onclick=()=>{ pr.splice(i,1); try{localStorage.setItem("buldee-projects",JSON.stringify(pr));}catch(e){} syncProjects(); fillProfile(); };
     no.onclick=()=>fillProfile(); no.focus(); });
 }
 function openProfile(){ $("#pvDone").textContent=""; if(!user){ $("#regModal").hidden=false; return; } view="profile"; fillProfile(); render(); try{ if(location.hash!=="#profile") history.replaceState(null,"","#profile"); }catch(e){} window.scrollTo(0,0); }
+/* My projects groups runs by job name (a date in front of the name is ignored). */
+function projKey(j){ return String(j||"").replace(/^\d{2}-\d{2}-\d{4}\s*/,"").trim().toLowerCase(); }
+function projOpen(){ try{ return JSON.parse(localStorage.getItem("buldee-proj-open")||"{}")||{}; }catch(e){ return {}; } }
+const RUN_TYPE={"daskal-takeoff":"Take Off",takeoff:"Take Off",estimate:"Estimate",dailylog:"Daily Log",scheduling:"Schedule",schedule:"Schedule",purchase:"Purchase"};
+function runTypes(runs){ const m=new Map(); runs.forEach(x=>{ const ids=(x.ids&&x.ids.length)?x.ids:(x.tools||[]); new Set(ids.map(id=>RUN_TYPE[id]||String(id).replace(/ \(split test\)$/,""))).forEach(t=>m.set(t,(m.get(t)||0)+1)); }); return [...m]; }
 function closeProfile(){ view=null; try{ if(location.hash) history.replaceState(null,"",location.pathname+location.search); }catch(e){} render(); }
 document.querySelectorAll("#toolRow button").forEach(b=>b.onclick=()=>{ if(b.dataset.tool==="dailylog") return startDailyLog(); preTool=b.dataset.tool; $("#picker").click(); });
 $("#ltProfile").onclick=openProfile; $("#meLand").onclick=$("#meWork").onclick=openProfile; $("#meProf").onclick=()=>window.scrollTo(0,0); $("#whoProfile").onclick=openProfile;
@@ -2282,6 +2301,36 @@ async function pollRun(runId,cb){
 function fileExt(n){ const m=/\.([a-z0-9]+)$/i.exec(n||""); const e=m?m[1].toLowerCase():""; return e==="docx"?"Word":e==="pdf"?"PDF":e==="xlsx"?"Excel":e.toUpperCase(); }
 function isXlsxRun(x){ const f=x&&x.files&&x.files[0]; return !f||/\.xlsx$/i.test(f.name); }
 function logViewBtn(box,rec){ const b=document.createElement("button"); b.type="button"; b.className="primary vwx"; b.textContent="View"; b.onclick=e=>openLogView(rec,e.target); box.appendChild(b); }
+/* Email button on the daily log tab (Damjan 2026-12-07): the person picks their own email (Gmail, Outlook, Yahoo
+   or their email app), which opens signed in to their account with the email filled in; the file is saved so they
+   can attach it. Where the browser can share files (phones, Safari, Edge), "Share" attaches the PDF directly. */
+function logEmail(w,title,file){
+  const d=w.document, $w=id=>d.getElementById(id), box=$w("emBox"), em=$w("em");
+  if(!file||!file.buf){ em.remove(); return; }
+  em.removeAttribute("aria-disabled");
+  const who=(profile&&profile.name)||(user&&user.company)||"";
+  $w("emSu").value=title; $w("emBody").value=`Hello,\n\nAttached is the ${title}.\n\nThank you${user&&user.name?",\n"+user.name:""}${who?"\n"+who:""}`;
+  em.onclick=()=>{ box.hidden=false; $w("emTo").focus(); };
+  $w("emX").onclick=()=>{ box.hidden=true; };
+  box.addEventListener("click",e=>{ if(e.target===box) box.hidden=true; });
+  d.addEventListener("keydown",e=>{ if(e.key==="Escape") box.hidden=true; });
+  const fileObj=()=>new w.File([file.buf],file.name,{type:file.type});
+  const sh=$w("emShare");
+  try{ if(w.navigator.canShare&&w.navigator.canShare({files:[fileObj()]})) sh.hidden=false; }catch(e){}
+  sh.onclick=async()=>{ try{ await w.navigator.share({files:[fileObj()],title:$w("emSu").value,text:$w("emBody").value}); $w("emNote").textContent="Shared."; }catch(e){ if(e&&e.name!=="AbortError") $w("emNote").textContent="Couldn't share from this browser. Pick your email below instead."; } };
+  const save=()=>{ const a=d.createElement("a"); a.href=w.URL.createObjectURL(new w.Blob([file.buf],{type:file.type})); a.download=file.name; d.body.appendChild(a); a.click(); a.remove(); };
+  d.querySelectorAll(".prov button[data-p]").forEach(b=>b.onclick=()=>{
+    const to=$w("emTo").value.trim(), su=$w("emSu").value, body=$w("emBody").value+`\n\n(Attach ${file.name}: it was just saved to your Downloads folder.)`, e=encodeURIComponent;
+    const url={gmail:`https://mail.google.com/mail/?view=cm&fs=1&to=${e(to)}&su=${e(su)}&body=${e(body)}`,
+      outlook:`https://outlook.office.com/mail/deeplink/compose?to=${e(to)}&subject=${e(su)}&body=${e(body)}`,
+      outlookcom:`https://outlook.live.com/mail/0/deeplink/compose?to=${e(to)}&subject=${e(su)}&body=${e(body)}`,
+      yahoo:`https://compose.mail.yahoo.com/?to=${e(to)}&subject=${e(su)}&body=${e(body)}`,
+      app:`mailto:${to.split(/[,;\s]+/).filter(Boolean).map(e).join(",")}?subject=${e(su)}&body=${e(body)}`}[b.dataset.p];
+    save();
+    if(b.dataset.p==="app") w.location.href=url; else w.open(url,"_blank","noopener");
+    $w("emNote").textContent=`${file.name} was saved to your Downloads. Attach it to the email${b.dataset.p==="app"?" in your email app":` in ${b.querySelector("span").textContent}`}, then press Send.`;
+  });
+}
 async function openLogView(rec,btn){
   const fs=rec.files||[], pdf=fs.find(f=>/\.pdf$/i.test(f.name)), word=fs.find(f=>/\.docx$/i.test(f.name));
   if(!pdf&&!word){ dlSay(btn,"Not ready yet."); return; }
@@ -2294,8 +2343,18 @@ async function openLogView(rec,btn){
     header{display:flex;align-items:center;gap:10px;padding:10px 16px;background:#fff;border-bottom:1px solid #d9dee6;flex-wrap:wrap}
     header b{font-size:15px;flex:1;min-width:200px}a.btn{display:inline-block;padding:8px 14px;border-radius:999px;border:1px solid #1F477B;color:#1F477B;text-decoration:none;font-weight:600}
     a.btn.primary{background:#1F477B;color:#fff}a.btn[aria-disabled=true]{opacity:.45;pointer-events:none}
-    main{flex:1;display:flex}iframe{flex:1;border:0;width:100%;background:#525659}#msg{margin:auto;color:#5a6575}</style></head>
-    <body><header><b>${esc(title)}</b><a class="btn primary" id="dw" aria-disabled="true">Download Word</a><a class="btn" id="dp" aria-disabled="true">Download PDF</a></header><main><p id="msg">Opening the daily log…</p></main></body></html>`);
+    main{flex:1;display:flex}iframe{flex:1;border:0;width:100%;background:#525659}#msg{margin:auto;color:#5a6575}
+    #em{cursor:pointer}#emBox{position:fixed;inset:0;background:rgba(20,30,45,.45);display:flex;align-items:flex-start;justify-content:center;padding-top:8vh}#emBox[hidden]{display:none}
+    .card{background:#fff;border-radius:14px;padding:20px 22px;width:min(460px,92vw);box-shadow:0 12px 40px rgba(0,0,0,.25)}.card h2{margin:0 0 4px;font-size:18px}.card p{margin:0 0 12px;color:#5a6575;font-size:13px}
+    .card label{display:block;font-size:12px;font-weight:600;margin:8px 0 3px}.card input,.card textarea{width:100%;padding:8px 10px;border:1px solid #c9d1dc;border-radius:8px;font:inherit}.card textarea{height:84px;resize:vertical}
+    .prov{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}.prov button{padding:10px;border-radius:10px;border:1px solid #c9d1dc;background:#f6f8fb;font:inherit;font-weight:600;cursor:pointer}.prov button:hover{border-color:#1F477B;color:#1F477B}.prov button[data-p]{display:flex;align-items:center;gap:10px;text-align:left}.prov svg{width:24px;height:24px;flex:none}
+    .prov button.share{grid-column:1/-1;background:#1F477B;color:#fff;border-color:#1F477B}.x{float:right;border:0;background:none;font-size:22px;line-height:1;cursor:pointer;color:#5a6575}#emNote{margin-top:10px;font-size:12px;color:#1F477B}</style></head>
+    <body><header><b>${esc(title)}</b><a class="btn primary" id="dw" aria-disabled="true">Download Word</a><a class="btn" id="dp" aria-disabled="true">Download PDF</a><a class="btn" id="em" aria-disabled="true">Email</a></header><main><p id="msg">Opening the daily log…</p></main>
+    <div id="emBox" hidden><div class="card" role="dialog" aria-label="Email the daily log"><button class="x" id="emX" type="button" aria-label="Close">&times;</button><h2>Email the daily log</h2>
+    <p>Pick your email. It opens signed in to your own account (sign in if it asks) with the email filled in. The PDF is saved to your computer so you can attach it.</p>
+    <label for="emTo">To</label><input id="emTo" type="email" multiple placeholder="name@company.com">
+    <label for="emSu">Subject</label><input id="emSu"><label for="emBody">Message</label><textarea id="emBody"></textarea>
+    <div class="prov"><button type="button" class="share" id="emShare" hidden>Share with the PDF attached</button><button type="button" data-p="gmail"><svg viewBox="0 0 48 36" aria-hidden="true"><path fill="#4285f4" d="M3 36h8V17L0 9v24c0 1.7 1.3 3 3 3z"/><path fill="#34a853" d="M37 36h8c1.7 0 3-1.3 3-3V9l-11 8z"/><path fill="#fbbc04" d="M37 3v14l11-8V5c0-4-4.6-6.3-7.8-3.9z"/><path fill="#ea4335" d="M11 17V3l13 9.8L37 3v14l-13 9.8z"/><path fill="#c5221f" d="M0 5v4l11 8V3L7.8 1.1C4.6-1.3 0 1 0 5z"/></svg><span>Gmail</span></button><button type="button" data-p="outlook"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="18" y="8" width="28" height="32" rx="3" fill="#28a8ea"/><path fill="#0078d4" d="M18 22l14 9 14-9v15a3 3 0 0 1-3 3H21a3 3 0 0 1-3-3z"/><rect x="2" y="11" width="26" height="26" rx="3" fill="#0364b8"/><ellipse cx="15" cy="24" rx="6.2" ry="7.6" fill="none" stroke="#fff" stroke-width="3.2"/></svg><span>Outlook (work / school)</span></button><button type="button" data-p="outlookcom"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="18" y="8" width="28" height="32" rx="3" fill="#28a8ea"/><path fill="#0078d4" d="M18 22l14 9 14-9v15a3 3 0 0 1-3 3H21a3 3 0 0 1-3-3z"/><rect x="2" y="11" width="26" height="26" rx="3" fill="#0364b8"/><ellipse cx="15" cy="24" rx="6.2" ry="7.6" fill="none" stroke="#fff" stroke-width="3.2"/></svg><span>Outlook.com / Hotmail</span></button><button type="button" data-p="yahoo"><svg viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="10" fill="#6001d2"/><path fill="#fff" d="M9 15h7l5 12 5-12h7l-9 20v7h-6v-7zM35 12h6l-2 17h-4zM35 32h5v5h-5z"/></svg><span>Yahoo Mail</span></button><button type="button" data-p="app"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="4" y="10" width="40" height="28" rx="4" fill="#fff" stroke="#1F477B" stroke-width="3"/><path d="M6 13l18 13 18-13" fill="none" stroke="#1F477B" stroke-width="3" stroke-linejoin="round"/></svg><span>Email app on this computer</span></button></div><p id="emNote" role="status"></p></div></div></body></html>`);
   w.document.close();
   const get=async f=>{ const r=await liveFetch(`/api/run-file?id=${encodeURIComponent(rec.runId)}&file=${encodeURIComponent(f.id)}`); if(!r.ok) throw new Error(r.status===402?"This run isn't paid yet. Pay for it in My profile, then press View again.":"Couldn't load "+f.name+" ("+r.status+")."); return r.arrayBuffer(); };
   try{
@@ -2305,6 +2364,7 @@ async function openLogView(rec,btn){
     if(pb){ const u=mk(pb,"application/pdf"), a=doc.getElementById("dp"); a.href=u; a.download=pdf.name; a.removeAttribute("aria-disabled");
       const f=doc.createElement("iframe"); f.title=title; f.src=u; const m=doc.querySelector("main"); m.innerHTML=""; m.appendChild(f); }
     else { doc.getElementById("dp").remove(); doc.getElementById("msg").textContent="The PDF isn't there, so it can't be shown here. Download the Word file to open it."; }
+    logEmail(w,title,pb?{buf:pb,name:pdf.name,type:"application/pdf"}:{buf:wb,name:word.name,type:"application/vnd.openxmlformats-officedocument.wordprocessingml.document"});
   }catch(e){ try{ w.document.getElementById("msg").textContent=e&&e.message||"Couldn't open the daily log. Try again."; }catch(_){} }
 }
 async function liveDownload(rec,btn,idx){
