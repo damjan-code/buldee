@@ -1,4 +1,5 @@
-// GET /api/admin-users - the list of registered Buldee accounts for buldee.ai/admin.
+// GET /api/admin-users - the list of registered Buldee accounts, and every job they ran
+// (from each account's My projects), for buldee.ai/admin.
 // Locked behind BULDEE_ACCESS_CODE (sent as x-buldee-code), like /api/setup, and refuses to
 // answer when that code isn't set. Passwords, logos and company templates are never sent.
 import { timingSafeEqual } from "node:crypto";
@@ -12,13 +13,25 @@ function codeOk(given: string, want: string): boolean {
 const str = (v: unknown) => (typeof v === "string" ? v.slice(0, 300) : "");
 
 type Proj = Record<string, unknown>;
-const run = (p: Proj) => ({
+const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : null);
+const run = (p: Proj) => {
+  const bill = (p.bill && typeof p.bill === "object" ? p.bill : {}) as Record<string, unknown>;
+  const usage = (p.usage && typeof p.usage === "object" ? p.usage : {}) as Record<string, unknown>;
+  const files = (Array.isArray(p.files) ? p.files : []) as Record<string, unknown>[];
+  return {
   job: str(p.job),
+  runId: /^sesn_[A-Za-z0-9]+$/.test(str(p.runId)) ? str(p.runId) : "",
   date: str(p.uploadedAt) || str(p.date),
   tools: Array.isArray(p.tools) ? p.tools.filter((t) => typeof t === "string").slice(0, 10) : [],
   status: p.sample ? "sample" : str(p.status) || (p.live ? "running" : "done"),
   free: !!p.free,
-});
+  costCents: num(bill.costCents) ?? num(usage.costCents),
+  chargeCents: num(bill.chargeCents),
+  billState: str(bill.state),
+  files: files.filter((f) => f && /^file_[A-Za-z0-9]+$/.test(str(f.id))).map((f) => ({ id: str(f.id), name: str(f.name) })).slice(0, 10),
+  outs: Array.isArray(p.outs) ? p.outs.filter((o) => typeof o === "string").slice(0, 10) : [],
+  };
+};
 
 export async function GET(req: Request): Promise<Response> {
   const want = process.env.BULDEE_ACCESS_CODE ?? "";
