@@ -118,6 +118,7 @@ select.kind{font:inherit;font-size:12px;border:1px solid var(--line);border-radi
 .dl-photos{margin:6px 0;padding-left:18px;font-size:13px}
 table.dl-rev th{text-align:left;vertical-align:top;width:30%;font-weight:600}
 table.dl-rev td.pre{white-space:pre-wrap}
+table.dl-rev input{font:inherit;font-size:14px;width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:6px;padding:5px 8px;background:var(--surface);color:var(--ink)}
 table.dl-rev .warn{color:var(--amber)}
 .job-run h4{margin:0 0 6px;font-family:var(--display);font-size:14px;display:flex;justify-content:space-between;gap:8px}
 .testbar{background:#fff4ce;color:#5c4400;border-bottom:1px solid #e6c65c;padding:8px 16px;font-size:13px;text-align:center}
@@ -2281,7 +2282,7 @@ async function liveDownload(rec,btn){
    remaining field is asked one at a time, then the whole log is shown for review. The answers go to the
    Daily Log agent (anthropic/skills/dailylog), which writes the Excel file with the supplementary sheet.
    Weather comes from the National Weather Service through /api/weather. */
-const DL_HEADER=[["number","Job number"],["address","Job address"],["owner","Owner / client"],["gc","General contractor / superintendent"],["architect","Architect / engineer"],["scope","Contract or scope summary"]];
+const DL_HEADER=[["number","Job number"],["address","Job address"],["owner","Owner / client"],["gc","General contractor"],["super","Superintendent"],["architect","Architect / engineer"],["scope","Contract or scope summary"]];
 const DL_WEATHER=[["conditions","Conditions"],["highF","High (°F)"],["lowF","Low (°F)"],["precip","Precipitation"],["wind","Wind"]];
 const DL_QS=[
   {k:"weatherDelays",l:"Weather delays or impacts",q:"Any weather delays or impacts today?",hint:"For example: rain stopped the masons at 1 PM."},
@@ -2331,39 +2332,70 @@ function dlCard(){ let c=$("#dlCard"); if(!c){ $("#log").innerHTML=""; c=documen
 function dlRefresh(){ if(dly&&$("#dlCard")&&DL_QS[dly.step]&&DL_QS[dly.step].photos) dlShow(); }
 function dlShow(){ if(!dly) return; const c=dlCard(); if(dly.step<0) return dlHeader(c); if(dly.step>=DL_QS.length) return dlReview(c); dlAsk(c); }
 const dlHead=t=>`<h4><span>Daily log <code class="skilltag">/dailylog</code></span><span class="pill next">${t}</span></h4>`;
-/* Step 1: project info and weather, filled in, for the user to correct (skill steps 2 to 4). */
+/* Step 1 (Damjan 2026-12-07): project info and weather are filled in from the job address (saved info for
+   this job, the National Weather Service, and an online lookup of the project), and the user only confirms
+   them. Anything not found shows as a box to fill in; Edit opens every field. */
 function dlHeader(c){
   const inp=(id,v,ph)=>`<input id="${id}" value="${esc(v==null?"":String(v))}"${ph?` placeholder="${esc(ph)}"`:""}>`;
-  c.innerHTML=dlHead("Project info and weather")+`<p class="sub">Check the project info and weather. Anything you fix here is kept for this job's next log.</p>
-  <div class="dl-grid">
-    <label>Date<input id="dl-date" type="date" value="${esc(dly.date)}"></label>
-    <label>Prepared by${inp("dl-prep",dly.preparedBy)}</label>
-    ${DL_HEADER.map(([k,l])=>`<label${k==="address"||k==="scope"?' class="wide"':""}>${l}${inp("dl-h-"+k,dly.header[k],k==="address"?"Street, town, state (used for the weather)":"")}</label>`).join("")}
-  </div>
-  <h5 class="dl-h5">Weather <button type="button" id="dl-wx">Get weather</button></h5>
-  <div class="dl-grid">${DL_WEATHER.map(([k,l])=>`<label${k==="conditions"?' class="wide"':""}>${l}${inp("dl-w-"+k,dly.weather[k])}</label>`).join("")}</div>
-  <p class="sub dl-src" id="dl-wxmsg">${esc(dly.weather.source||"")}</p>
-  <div class="dl-nav"><span></span><button class="primary" type="button" id="dl-next">Looks right, next</button></div><p class="sub dl-err" id="dl-err" role="status"></p>`;
-  const read=()=>{ dly.date=$("#dl-date").value||dlToday(); dly.preparedBy=$("#dl-prep").value.trim(); DL_HEADER.forEach(([k])=>dly.header[k]=$("#dl-h-"+k).value.trim());
-    DL_WEATHER.forEach(([k])=>{ const v=$("#dl-w-"+k).value.trim(); dly.weather[k]=/F$/.test(k)&&v!==""&&!isNaN(+v)?+v:v; }); dly.job=$("#jobName").value.trim(); dlSave(); };
-  $("#dl-wx").onclick=()=>{ read(); dlWeather(true); };
-  $("#dl-h-address").addEventListener("change",()=>{ read(); dlWeather(false); });
-  $("#dl-date").addEventListener("change",()=>{ read(); dly.weather={}; dlWeather(false); });
-  $("#dl-next").onclick=()=>{ read();
+  const h=dly.header;
+  if(!h.address||dly.headerEdit==="address"){
+    c.innerHTML=dlHead("Project info")+`<p class="dl-q"><b>What's the job address?</b></p><p class="sub">Buldee fills in the weather and looks up the owner, architect and contractor from it.</p>
+    <div class="dl-grid"><label class="wide">Job address${inp("dl-h-address",h.address,"Street, town, state")}</label></div>
+    <div class="dl-nav"><span></span><button class="primary" type="button" id="dl-next">Continue</button></div><p class="sub dl-err" id="dl-err" role="status"></p>`;
+    const go=()=>{ const a=$("#dl-h-address").value.trim(); dly.job=$("#jobName").value.trim();
+      if(!dly.job){ askJobName(); $(".job").scrollIntoView({block:"center",behavior:"smooth"}); $("#dl-err").textContent="Enter the job name in the Job bar first."; return; }
+      if(!a){ $("#dl-err").textContent="Add the job address: the weather and the log need it."; return; }
+      if(a!==h.address){ h.address=a; dly.weather={}; dly.lookedUp=""; } dly.headerEdit=false; dlSave(); dlShow(); };
+    $("#dl-next").onclick=go; $("#dl-h-address").addEventListener("keydown",e=>{ if(e.key==="Enter") go(); }); $("#dl-h-address").focus();
+    return;
+  }
+  if(dly.headerEdit){
+    c.innerHTML=dlHead("Edit project info")+`<div class="dl-grid">
+      <label>Date<input id="dl-date" type="date" value="${esc(dly.date)}"></label>
+      <label>Prepared by${inp("dl-prep",dly.preparedBy)}</label>
+      ${DL_HEADER.map(([k,l])=>`<label${k==="address"||k==="scope"?' class="wide"':""}>${l}${inp("dl-h-"+k,h[k])}</label>`).join("")}
+    </div><h5 class="dl-h5">Weather</h5>
+    <div class="dl-grid">${DL_WEATHER.map(([k,l])=>`<label${k==="conditions"?' class="wide"':""}>${l}${inp("dl-w-"+k,dly.weather[k])}</label>`).join("")}</div>
+    <div class="dl-nav"><span></span><button class="primary" type="button" id="dl-save">Save</button></div>`;
+    $("#dl-save").onclick=()=>{ const oldA=h.address, oldD=dly.date;
+      dly.date=$("#dl-date").value||dlToday(); dly.preparedBy=$("#dl-prep").value.trim(); DL_HEADER.forEach(([k])=>h[k]=$("#dl-h-"+k).value.trim());
+      DL_WEATHER.forEach(([k])=>{ const v=$("#dl-w-"+k).value.trim(); dly.weather[k]=/F$/.test(k)&&v!==""&&!isNaN(+v)?+v:v; });
+      if(h.address!==oldA||dly.date!==oldD){ dly.weather={}; } if(h.address!==oldA) dly.lookedUp="";
+      dly.headerEdit=false; dlSave(); dlShow(); };
+    return;
+  }
+  const w=dly.weather, wx=[w.conditions,w.highF!==""&&w.highF!=null?`High ${w.highF}°F`:"",w.lowF!==""&&w.lowF!=null?`Low ${w.lowF}°F`:"",w.precip&&"Precipitation: "+w.precip,w.wind&&"Wind: "+w.wind].filter(Boolean).join(" · ");
+  const rows=[["Job",esc(dly.job||$("#jobName").value.trim())],["Date",esc(dly.date)],["Prepared by",dly.preparedBy?esc(dly.preparedBy):inp("dl-prep","","Your name")]]
+    .concat(DL_HEADER.map(([k,l])=>[l,h[k]?esc(h[k]):inp("dl-h-"+k,"",k==="super"?"Superintendent's name":"Not found: type it, or leave blank")]))
+    .concat([["Weather",wx?esc(wx)+(w.source?`<div class="sub dl-src">${esc(w.source)}</div>`:""):'<span class="sub" id="dl-wxmsg">Getting the weather from the National Weather Service…</span>']]);
+  c.innerHTML=dlHead("Confirm project info")+`<p class="sub">Filled in from the job address. Confirm it, or fill in what's missing.</p>
+  <div class="tw"><table class="dl-rev"><tbody>${rows.map(([k,v])=>`<tr><th>${esc(k)}</th><td>${v}</td></tr>`).join("")}</tbody></table></div>
+  <p class="sub" id="dl-lookmsg">${dly.lookup==="busy"?"Looking up the project online…":dly.lookSrc&&dly.lookSrc.length?`Found online: ${dly.lookSrc.map(u=>`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(u.replace(/^https?:\/\/(www\.)?/,"").split("/")[0])}</a>`).join(", ")}. Please check it.`:""}</p>
+  <div class="dl-nav"><button type="button" id="dl-edit">Edit</button><button class="primary" type="button" id="dl-next">Confirm</button></div><p class="sub dl-err" id="dl-err" role="status"></p>`;
+  $("#dl-edit").onclick=()=>{ dlKeepInline(); dly.headerEdit=true; dlSave(); dlShow(); };
+  $("#dl-next").onclick=()=>{ dlKeepInline(); dly.job=$("#jobName").value.trim();
     if(!dly.job){ askJobName(); $(".job").scrollIntoView({block:"center",behavior:"smooth"}); $("#dl-err").textContent="Enter the job name in the Job bar first."; return; }
-    if(!dly.header.address){ $("#dl-err").textContent="Add the job address: the weather and the log need it."; $("#dl-h-address").focus(); return; }
     const jobs=dlJobs(); jobs[dlKey(dly.job)]={header:dly.header,preparedBy:dly.preparedBy}; try{ localStorage.setItem("buldee-dl-jobs",JSON.stringify(jobs)); }catch(e){}
     dly.step=dly.review?DL_QS.length:0; dlSave(); dlShow(); };
-  if(dly.header.address&&!dly.weather.source&&!dly.weather.conditions) dlWeather(false);
+  if(!w.source&&!w.conditions&&dly.wxTried!==h.address+"|"+dly.date) dlWeather();
+  if(dly.lookedUp!==h.address&&dly.lookup!=="busy"&&["owner","gc","architect","scope"].some(k=>!h[k])) dlLookup();
 }
-const DL_WX_ERR={address_not_found:"Couldn't find that address. Check it, or type the weather in.",too_old:"Weather records go back about a week. Type the weather in for older dates.",too_far:"The forecast only covers the next week.",no_data:"No weather data for that place and date. Type it in."};
-async function dlWeather(loud){
-  const m=$("#dl-wxmsg"), b=$("#dl-wx"); if(!dly.header.address){ if(loud&&m) m.textContent="Add the job address first."; return; }
-  if(m) m.textContent="Getting the weather from the National Weather Service…"; if(b) b.disabled=true;
+/* Boxes typed into on the confirm screen. */
+function dlKeepInline(){ const p=$("#dl-prep"); if(p&&p.value.trim()) dly.preparedBy=p.value.trim(); DL_HEADER.forEach(([k])=>{ const i=$("#dl-h-"+k); if(i&&i.value.trim()) dly.header[k]=i.value.trim(); }); dlSave(); }
+const DL_WX_ERR={address_not_found:"Couldn't find that address for the weather. Press Edit to type the weather in.",too_old:"Weather records go back about a week. Press Edit to type the weather in.",too_far:"The forecast only covers the next week.",no_data:"No weather data for that place and date. Press Edit to type it in."};
+async function dlWeather(){
+  dly.wxTried=dly.header.address+"|"+dly.date;
   let d=null; try{ d=await fetch(`/api/weather?address=${encodeURIComponent(dly.header.address)}&date=${encodeURIComponent(dly.date)}`,{cache:"no-store"}).then(r=>r.json()); }catch(e){}
-  if(b) b.disabled=false; if(!$("#dl-wxmsg")||dly.step!==-1) return;
-  if(d&&d.ok){ dly.weather=Object.assign({},d.weather); dlSave(); DL_WEATHER.forEach(([k])=>{ const i=$("#dl-w-"+k); if(i) i.value=dly.weather[k]==null?"":dly.weather[k]; }); $("#dl-wxmsg").textContent=dly.weather.source||""; }
-  else $("#dl-wxmsg").textContent=(d&&DL_WX_ERR[d.error])||"Couldn't get the weather right now. Type it in, or press Get weather again.";
+  if(d&&d.ok){ dly.weather=Object.assign({},d.weather); dlSave(); if(dly.step===-1&&!dly.headerEdit){ dlKeepInline(); dlShow(); } }
+  else { const m=$("#dl-wxmsg"); if(m) m.textContent=(d&&DL_WX_ERR[d.error])||"Couldn't get the weather right now. Press Edit to type it in."; }
+}
+/* Owner, GC, architect and scope from an online search on the job name and address (api/project-info.ts). Fills blanks only. */
+async function dlLookup(){
+  const addr=dly.header.address; dly.lookup="busy"; dly.lookedUp=addr; const m=$("#dl-lookmsg"); if(m) m.textContent="Looking up the project online…";
+  let d=null; try{ d=await fetch(`/api/project-info?job=${encodeURIComponent(dly.job||$("#jobName").value.trim())}&address=${encodeURIComponent(addr)}`,{cache:"no-store",headers:codeHeader()}).then(r=>r.json()); }catch(e){}
+  dly.lookup=""; if(!dly||dly.header.address!==addr) return;
+  if(d&&d.ok&&d.info){ ["owner","gc","architect","scope"].forEach(k=>{ if(!dly.header[k]&&d.info[k]) dly.header[k]=d.info[k]; }); dly.lookSrc=d.info.sources||[]; }
+  dlSave(); if(dly.step===-1&&!dly.headerEdit){ dlKeepInline(); dlShow(); const mm=$("#dl-lookmsg"); if(mm&&!(d&&d.ok)) mm.textContent="Couldn't look the project up online. Fill in what you know."; else if(mm&&!(dly.lookSrc||[]).length) mm.textContent="Nothing found online for this project. Fill in what you know."; }
 }
 /* Step 2: the remaining fields, one at a time (skill step 5), with short follow-ups (step 6). */
 function dlAsk(c){

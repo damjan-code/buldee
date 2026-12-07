@@ -1,7 +1,7 @@
 ---
 name: Buldee Daily Log
 description: Runs the dailylog skill on the answers the person gave on the Buldee page (plus any site photos and field notes) and saves the daily log Excel file.
-model: {id: claude-sonnet-5-5}
+model: {id: claude-opus-5-5}
 skills:
   - ../skills/dailylog
   - {type: anthropic, skill_id: xlsx}

@@ -17,6 +17,9 @@
     },
     "api/weather.ts": {
       "maxDuration": 30
+    },
+    "api/project-info.ts": {
+      "maxDuration": 120
     }
   },
   "rewrites": [
