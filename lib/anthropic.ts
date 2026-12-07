@@ -17,6 +17,23 @@ export async function splitAgentId(): Promise<string> {
   return splitId;
 }
 
+// Daily Log agent: created by setup.html with the others and found by name, so it needs no Vercel
+// variable (BULDEE_DAILYLOG_AGENT_ID pins one).
+export const DAILYLOG_AGENT_NAME = "Buldee Daily Log";
+let dailylogId = process.env.BULDEE_DAILYLOG_AGENT_ID ?? "";
+export async function dailylogAgentId(): Promise<string> {
+  if (dailylogId) return dailylogId;
+  if (!process.env.ANTHROPIC_API_KEY) return "";
+  try {
+    for await (const a of client.beta.agents.list()) {
+      if (a.name === DAILYLOG_AGENT_NAME && !a.archived_at) { dailylogId = a.id; break; }
+    }
+  } catch (e) {
+    console.error("looking up the daily log agent failed", e);
+  }
+  return dailylogId;
+}
+
 // Optional hard cap per run, in US cents (list price). No cap unless BULDEE_RUN_BUDGET_CENTS is set.
 export const RUN_BUDGET_CENTS = /^[1-9]\d*$/.test(process.env.BULDEE_RUN_BUDGET_CENTS ?? "") ? process.env.BULDEE_RUN_BUDGET_CENTS! : "";
 

@@ -8,14 +8,16 @@ import { parse as parseYaml } from "yaml";
 import { client } from "./anthropic.js";
 
 const ROOT = resolve(process.cwd(), "anthropic");
+// "dailylog" is the Daily Log agent; the site also finds it by name (DAILYLOG_AGENT_NAME).
 // "split" is the test-only take off that hands trade groups to parallel copies of itself.
 // The site finds it by name (SPLIT_AGENT_NAME in lib/anthropic.ts), so it needs no Vercel variable.
-const AGENT_FILES = { takeoff: "buldee-takeoff.md", estimate: "buldee-estimate.md", split: "buldee-takeoff-split.md" } as const;
+const AGENT_FILES = { takeoff: "buldee-takeoff.md", estimate: "buldee-estimate.md", split: "buldee-takeoff-split.md", dailylog: "buldee-dailylog.md" } as const;
 
 export type SetupResult = {
   takeoffAgentId: string;
   estimateAgentId: string;
   splitAgentId: string;
+  dailylogAgentId: string;
   environmentId: string;
   log: string[];
 };
@@ -122,5 +124,5 @@ export async function provision(): Promise<SetupResult> {
     }
   }
 
-  return { takeoffAgentId: ids.takeoff, estimateAgentId: ids.estimate, splitAgentId: ids.split, environmentId, log };
+  return { takeoffAgentId: ids.takeoff, estimateAgentId: ids.estimate, splitAgentId: ids.split, dailylogAgentId: ids.dailylog, environmentId, log };
 }

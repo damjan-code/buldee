@@ -102,6 +102,24 @@ select.kind{font:inherit;font-size:12px;border:1px solid var(--line);border-radi
 .runbar .note{font-size:12.5px;color:var(--muted);flex:1 1 220px}
 .log{margin-top:16px;display:flex;flex-direction:column;gap:12px}
 .job-run{border:1px solid var(--line);border-radius:8px;padding:12px 14px}
+/* Daily log form (Damjan 2026-12-07) */
+.job-run.dl h4{margin:0 0 6px}
+.dl-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px 12px;margin:10px 0}
+.dl-grid label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;font-weight:600;color:var(--muted)}
+.dl-grid label.wide{grid-column:1/-1}
+.dl-grid input,.job-run.dl textarea{font:inherit;font-size:14px;font-weight:400;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:7px 9px;min-width:0}
+.job-run.dl textarea{width:100%;box-sizing:border-box;resize:vertical;margin-top:8px}
+.dl-h5{display:flex;align-items:center;gap:10px;margin:14px 0 0;font-size:14px}
+.dl-q{margin:6px 0 2px;font-size:15px}
+.dl-nav{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px}
+.dl-later{display:flex;align-items:center;gap:6px;font-size:13px}
+.dl-err{color:#b3261e;margin:8px 0 0}
+.dl-src{font-style:italic;margin:4px 0 0}
+.dl-photos{margin:6px 0;padding-left:18px;font-size:13px}
+table.dl-rev th{text-align:left;vertical-align:top;width:30%;font-weight:600}
+table.dl-rev td.pre{white-space:pre-wrap}
+table.dl-rev input{font:inherit;font-size:14px;width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:6px;padding:5px 8px;background:var(--surface);color:var(--ink)}
+table.dl-rev .warn{color:var(--amber)}
 .job-run h4{margin:0 0 6px;font-family:var(--display);font-size:14px;display:flex;justify-content:space-between;gap:8px}
 .testbar{background:#fff4ce;color:#5c4400;border-bottom:1px solid #e6c65c;padding:8px 16px;font-size:13px;text-align:center}
 .testbar a{color:inherit;font-weight:600}
@@ -377,6 +395,7 @@ table.costs td.num,table.costs th.num{text-align:right;white-space:nowrap}table.
     </div>
     <div class="toolrow" id="toolRow" hidden aria-label="Start with a tool">
       <button data-tool="daskal-takeoff">Take Off</button>
+      <button data-tool="dailylog">Daily Log</button>
     </div>
     <div class="actions samples" id="samplesRow"><span>See a Sample:</span><button id="sampleEst">Take off</button></div>
     <p class="limit" id="landMsg" role="status"></p>
@@ -479,6 +498,7 @@ table.costs td.num,table.costs th.num{text-align:right;white-space:nowrap}table.
           <p class="sub" style="margin:12px 0 8px">What should Buldee do with this project?</p>
           <div class="toolrow left">
             <button data-tool="daskal-takeoff">Take Off</button>
+            <button data-tool="dailylog">Daily Log</button>
           </div>
         </div>
         <span class="pill" id="pvPlanPill" hidden></span>
@@ -487,7 +507,7 @@ table.costs td.num,table.costs th.num{text-align:right;white-space:nowrap}table.
         <h2 id="pvTplH">Company template</h2>
         <p class="sub">Your logo, slogan and contact details go on every takeoff, estimate, schedule and daily log.</p>
         <div class="pv-tpl"><div class="sheet pv-sheet" id="pvSheet"></div><div><p id="pvTplTxt" class="sub"></p><button id="pvTplEdit">Edit company template</button>
-          <div class="pvtoolbox"><h3>Tools</h3><p class="sub">Pick a tool, then add your job files.</p><div class="pvtoolgrid" id="pvToolGrid"><button type="button" data-tool="daskal-takeoff">Job Take Off</button><button type="button" data-soon="Schedule">Schedule<span class="soon">Soon</span></button><button type="button" data-soon="RFI" data-tip="Request for Information" aria-label="RFI, Request for Information">RFI<span class="soon">Soon</span></button><button type="button" data-soon="PCO" data-tip="Proposed Change Order" aria-label="PCO, Proposed Change Order">PCO<span class="soon">Soon</span></button><button type="button" data-soon="SOV" data-tip="Schedule of Values" aria-label="SOV, Schedule of Values">SOV<span class="soon">Soon</span></button><button type="button" data-soon="Submittal Schedule">Submittal Schedule<span class="soon">Soon</span></button><button type="button" data-soon="Delay Notice">Delay Notice<span class="soon">Soon</span></button><button type="button" data-soon="Estimate">Estimate<span class="soon">Soon</span></button><button type="button" data-soon="Closeout Package">Closeout Package<span class="soon">Soon</span></button><button type="button" data-soon="As Built Drawings">As Built Drawings<span class="soon">Soon</span></button></div><p class="sub" id="pvToolMsg" role="status"></p></div></div></div>
+          <div class="pvtoolbox"><h3>Tools</h3><p class="sub">Pick a tool, then add your job files.</p><div class="pvtoolgrid" id="pvToolGrid"><button type="button" data-tool="daskal-takeoff">Job Take Off</button><button type="button" data-tool="dailylog">Daily Log</button><button type="button" data-soon="Schedule">Schedule<span class="soon">Soon</span></button><button type="button" data-soon="RFI" data-tip="Request for Information" aria-label="RFI, Request for Information">RFI<span class="soon">Soon</span></button><button type="button" data-soon="PCO" data-tip="Proposed Change Order" aria-label="PCO, Proposed Change Order">PCO<span class="soon">Soon</span></button><button type="button" data-soon="SOV" data-tip="Schedule of Values" aria-label="SOV, Schedule of Values">SOV<span class="soon">Soon</span></button><button type="button" data-soon="Submittal Schedule">Submittal Schedule<span class="soon">Soon</span></button><button type="button" data-soon="Delay Notice">Delay Notice<span class="soon">Soon</span></button><button type="button" data-soon="Estimate">Estimate<span class="soon">Soon</span></button><button type="button" data-soon="Closeout Package">Closeout Package<span class="soon">Soon</span></button><button type="button" data-soon="As Built Drawings">As Built Drawings<span class="soon">Soon</span></button></div><p class="sub" id="pvToolMsg" role="status"></p></div></div></div>
       </section>
       <section class="panel pv-wide" aria-labelledby="pvProjH">
         <h2 id="pvProjH">My projects</h2>
@@ -632,7 +652,8 @@ const KINDS = {
   schedule:"Schedule export", photos:"Site photo", notes:"Field notes / payroll", other:"Other"
 };
 // Tools that aren't live yet: shown greyed out with a "Soon" tag and can't be picked (Damjan, 2026-12-03).
-const SOON_SKILLS = new Set(["estimate","scheduling","purchase","dailylog"]);
+// Daily log went live 2026-12-07 (Damjan: "make the button available").
+const SOON_SKILLS = new Set(["estimate","scheduling","purchase"]);
 const SKILLS = [
   {id:"daskal-takeoff", name:"Quantity takeoff", what:"Quantities by CSI division on the Buldee Estimate Template, with Walls, Flooring and ACT tabs. No prices.",
    needs:[["drawings","Drawings"],["specs","Specs"],["addenda","Addenda",true],["bidform","Bid form",true]],
@@ -650,9 +671,9 @@ const SKILLS = [
    needs:[["takeoff","Takeoff"],["estimate","Estimate",true]], newtool:true,
    out:["Buyout Log","Purchase Orders"],
    steps:["Load takeoff and estimate quantities","Group materials by trade and vendor","Add lead times and order-by dates","Draft purchase orders"]},
-  {id:"dailylog", name:"Daily log", what:"Site daily log on Daskal letterhead, with weather and open RFIs/PCOs.",
-   needs:[["photos","Site photos"],["notes","Field notes",true]], ask:"Crew, work performed, deliveries…",
-   out:["Daily Log","Open RFIs & PCOs"],
+  {id:"dailylog", name:"Daily log", what:"Site daily log on your letterhead: project info and weather filled in, then each field asked one at a time, with a supplementary sheet of open RFIs, PCOs and bulletins.",
+   needs:[["photos","Site photos",true],["notes","Field notes",true]], ask:"Crew, work performed, deliveries…", skill:"/dailylog",
+   out:["Daily Log","Supplementary Sheet"],
    steps:["Fill project info and weather","Ask remaining fields one at a time","Build supplementary sheet (open RFIs, PCOs)"]}
 ];
 
@@ -742,9 +763,9 @@ async function loadAccount(){ if(!sess) return; const x=await acctApi("GET");
   if(x.d.ok&&x.d.account){ const p=applyAccount(x.d.account); user=Object.assign({},user||{},p,{via:(user&&user.via==="Google")?"Google":"email"}); user.name=[user.first,user.last].filter(Boolean).join(" ")||user.name||user.email;
     try{localStorage.setItem("buldee-user",JSON.stringify(user));}catch(e){} saveAcct(user); showUser(); if(view==="profile") fillProfile(); }
   else if(x.status===401){ setSess(""); user=null; try{localStorage.removeItem("buldee-user");}catch(e){} showUser(); if(view==="profile") closeProfile(); } }
-function signIn(via,name,details){ const d=details||{}, known=findAcct(d.email); user=Object.assign({}, known||{}, {via}, name?{name}:{}, d, known&&known.email?{email:known.email}:{}); saveAcct(user); $("#regModal").hidden=true; try{localStorage.setItem("buldee-user",JSON.stringify(user));}catch(e){} $("#signModal").hidden=true; showUser(); if(pending){ const p=pending; pending=null; addFiles(p,false); } else openProfile(); }
+function signIn(via,name,details){ const d=details||{}, known=findAcct(d.email); user=Object.assign({}, known||{}, {via}, name?{name}:{}, d, known&&known.email?{email:known.email}:{}); saveAcct(user); $("#regModal").hidden=true; try{localStorage.setItem("buldee-user",JSON.stringify(user));}catch(e){} $("#signModal").hidden=true; showUser(); if(pendingDL){ pendingDL=false; pending=null; startDailyLog(); } else if(pending){ const p=pending; pending=null; addFiles(p,false); } else openProfile(); }
 function updateBadge(){ $("#demoBadge").textContent = isSample ? "Sample project · free" : !demoUsed ? "Free · "+leftTxt() : BILLING ? "Pay per run" : "Free take offs used"; }
-function addFiles(list, sample){ if(view==="profile"){ view=null; try{ if(location.hash) history.replaceState(null,"",location.pathname+location.search); }catch(e){} } if(!files.length){ if(!sample && !user){ pending=list; $("#signH").textContent="Sign in to start your free take off"; $("#signModal").hidden=false; return; } if(!sample && demoUsed && !BILLING){ wireGate($("#gateBox2")); $("#gateModal").hidden=false; return; } isSample=!!sample; if(!sample&&list.length){ $("#jobName").value=""; askJobName(); } }
+function addFiles(list, sample){ if(view==="profile"){ view=null; try{ if(location.hash) history.replaceState(null,"",location.pathname+location.search); }catch(e){} } if(!files.length){ if(!sample && !user){ pending=list; $("#signH").textContent="Sign in to start your free take off"; $("#signModal").hidden=false; return; } if(!sample && demoUsed && !BILLING && !dlMode){ wireGate($("#gateBox2")); $("#gateModal").hidden=false; return; } isSample=!!sample; if(!sample&&list.length&&!dlMode){ $("#jobName").value=""; askJobName(); } }
   const first=!files.length; const notes=[];
   const big=list.filter(([n,sz])=>sz>MAX_BYTES); if(big.length) notes.push(`${big.map(b=>b[0]).join(", ")} ${big.length>1?"are":"is"} over 500 MB and ${big.length>1?"were":"was"} not added.`);
   let ok=list.filter(([n,sz])=>sz<=MAX_BYTES); const room=MAX_FILES-files.length;
@@ -770,17 +791,19 @@ function route(){
                   : plans ? ["next","Best after the takeoff, so durations come from real quantities."]
                   : ["off","Needs drawings and specs, or a schedule export."];
   r["purchase"] = have("estimate") ? ["rec","An estimate is here, ready to buy out."] : have("takeoff") ? ["next","Runs after the estimate, or straight from the takeoff."] : (have("drawings")||have("specs")) ? ["next","Runs after the takeoff and estimate."] : ["off","Needs a takeoff or estimate."];
-  r["dailylog"] = field ? ["rec","Site photos or field notes are here."] : ["off","Needs site photos or field notes."];
+  r["dailylog"] = dlMode ? ["rec","Fill in today's daily log for this job."] : field ? ["rec","Site photos or field notes are here."] : ["off","Check it to fill in today's daily log for this job."];
   return r;
 }
 
 let picked = new Set(); let manual = false; let preTool = null;
+let dlMode=false, pendingDL=false, dly=null; /* Daily log form state (see "Daily Log" below) */
 
 function render(){
   const am=$("#addMore"); if(am){ am.disabled=false; am.textContent="Add more files"; }
-  $("#landing").hidden = view==="profile" || files.length>0; $("#work").hidden = view==="profile" || files.length===0; $("#profileView").hidden = view!=="profile";
+  const onJob = files.length>0 || dlMode;
+  $("#landing").hidden = view==="profile" || onJob; $("#work").hidden = view==="profile" || !onJob; $("#profileView").hidden = view!=="profile";
   const ul = $("#files"); ul.innerHTML = "";
-  if (!files.length) ul.innerHTML = '<li class="empty" style="border:none">No files yet. Drop some, or load a sample above.</li>';
+  if (!files.length) ul.innerHTML = dlMode ? '<li class="empty" style="border:none">No files yet. Site photos, field notes, payroll or RFI and PCO logs are optional: add them here or at the photos question.</li>' : '<li class="empty" style="border:none">No files yet. Drop some, or load a sample above.</li>';
   files.forEach((f,i)=>{
     const li = document.createElement("li");
     const opts = Object.entries(KINDS).map(([k,v])=>`<option value="${k}" ${k===f.kind?"selected":""}>${v}</option>`).join("");
@@ -814,6 +837,7 @@ function render(){
   const order = SKILLS.filter(s=>r[s.id][0]!=="off"&&!SOON_SKILLS.has(s.id)).map(s=>s.name);
   $("#chain").innerHTML = order.length>1 ? "Suggested order: <b>"+order.join(" → ")+"</b>" : "";
   updateRunBar();
+  if(dlMode) dlRefresh();
 }
 
 function updateRunBar(){
@@ -841,6 +865,10 @@ $("#jobName").addEventListener("input",()=>{ if($("#jobName").value.trim()){ $("
 async function run(){
   if(!isSample&&!$("#jobName").value.trim()){ askJobName(); $(".job").scrollIntoView({block:"center",behavior:"smooth"}); return; }
   const job = $("#jobName").value.trim().replace(/^\d{2}-\d{2}-\d{4}\s*/,"") || "Job";
+  if(picked.has("dailylog")){
+    if(picked.size>1){ $("#runNote").textContent="Daily log runs on its own. Uncheck the other tools, or run them first."; return; }
+    return startDailyLog(true);
+  }
   let markup=null;
   if(picked.has("estimate")){ markup=await askMarkup(); if(markup===null) return; }
   const tool=picked.has("estimate")?"estimate":picked.has("daskal-takeoff")?"takeoff":null;
@@ -893,7 +921,7 @@ $("#picker").addEventListener("change",e=>{ addFiles(keepFiles([...e.target.file
 ["dragover","dragenter"].forEach(t=>document.addEventListener(t,e=>{e.preventDefault();bb.classList.add("over");}));
 ["dragleave","drop"].forEach(t=>document.addEventListener(t,e=>{e.preventDefault();bb.classList.remove("over");}));
 document.addEventListener("drop",e=>{ if(!(e.dataTransfer&&e.dataTransfer.files.length)) return; if(view==="profile") pvStage([...e.dataTransfer.files]); else addFiles(keepFiles([...e.dataTransfer.files]).map(f=>[f.name,f.size])); });
-$("#home").onclick=()=>{$("#limitMsg").textContent="";$("#landMsg").textContent="";files=[];manual=false;$("#log").innerHTML="";render();};
+$("#home").onclick=()=>{$("#limitMsg").textContent="";$("#landMsg").textContent="";files=[];manual=false;dlMode=false;$("#log").innerHTML="";render();};
 const SAMPLE_JOB="Bridgewater-Raritan Middle School Classroom Interior Renovations";
 window.buldeeSampleXlsx=(est,btn)=>saveXlsx("Sample Take Off - "+SAMPLE_JOB+".xlsx",()=>buildWorkbook({job:SAMPLE_JOB,sample:true,ids:est?["daskal-takeoff","estimate"]:["daskal-takeoff"],markup:SAMPLE_MARKUP,noPrices:true}),btn);
 $("#sampleEst").onclick=()=>openSampleView(true);
@@ -1124,7 +1152,7 @@ td.b{font-weight:bold}.tw+.tw{margin-top:18px}td:empty{min-width:24px}
 <div class="acts"><button type="button" id="print">Print</button><button type="button" class="primary" id="xlsx">Download Excel</button></div></div>
 <main class="sheet">
 ${viewHead(p)}
-<div class="ttl"><h1>${e(job)}</h1><button type="button" class="dlx" id="xlsx2">Download Excel file</button></div><p class="dlmsg" id="dlmsg" role="status"></p><p class="sub">${e(kind)} on the Buldee Estimate Template. Use the tabs above to move between sheets.</p>
+<div class="ttl"><h1>${e(job)}</h1><button type="button" class="dlx" id="xlsx2">Download Excel file</button></div><p class="dlmsg" id="dlmsg" role="status"></p><p class="sub">${kind==="Daily log"?"Daily log and supplementary sheet":e(kind)+" on the Buldee Estimate Template"}. Use the tabs above to move between sheets.</p>
 ${panes}
 ${contact?`<div class="foot">${contact}</div>`:""}
 </main>
@@ -1152,7 +1180,7 @@ function jobTitle(rec){ return rec&&rec.named&&rec.job?String(rec.job).trim():""
 async function projectViewHTML(rec){
   const bytes=await projectBytes(rec); await excelReady();
   const wb=new ExcelJS.Workbook(); await wb.xlsx.load(bytes); const out=await reshapeBytes(bytes,jobTitle(rec));
-  const ids=rec.ids||[], kind=ids.includes("estimate")?"Priced estimate":ids.includes("daskal-takeoff")?"Quantity takeoff":"Buldee output";
+  const ids=rec.ids||[], kind=ids.includes("estimate")?"Priced estimate":ids.includes("daskal-takeoff")?"Quantity takeoff":ids.includes("dailylog")?"Daily log":"Buldee output";
   const name=(rec.outs&&rec.outs[0])||(rec.live&&rec.files&&rec.files[0]&&rec.files[0].name)||"Buldee Estimate Template.xlsx";
   // Title: the project name the take off read from the drawings (Summary A1), not the job/file name (Damjan 2026-12-05).
   let sd=null; try{ sd=parseSummary(wb.getWorksheet("Summary")); }catch(e){}
@@ -1464,7 +1492,7 @@ function fillProfile(){
 }
 function openProfile(){ $("#pvDone").textContent=""; if(!user){ $("#regModal").hidden=false; return; } view="profile"; fillProfile(); render(); try{ if(location.hash!=="#profile") history.replaceState(null,"","#profile"); }catch(e){} window.scrollTo(0,0); }
 function closeProfile(){ view=null; try{ if(location.hash) history.replaceState(null,"",location.pathname+location.search); }catch(e){} render(); }
-document.querySelectorAll("#toolRow button").forEach(b=>b.onclick=()=>{ preTool=b.dataset.tool; $("#picker").click(); });
+document.querySelectorAll("#toolRow button").forEach(b=>b.onclick=()=>{ if(b.dataset.tool==="dailylog") return startDailyLog(); preTool=b.dataset.tool; $("#picker").click(); });
 $("#ltProfile").onclick=openProfile; $("#meLand").onclick=$("#meWork").onclick=openProfile; $("#meProf").onclick=()=>window.scrollTo(0,0); $("#whoProfile").onclick=openProfile;
 $("#pvHome").onclick=closeProfile;
 $("#pvUpload").onclick=()=>{ if(!regDone()){ setEdit(true); $("#pvRegNote").scrollIntoView({block:"center"}); return; } closeProfile(); if(!files.length) $("#picker").click(); };
@@ -1524,6 +1552,7 @@ document.querySelectorAll("#pvToolGrid button").forEach(b=>b.onclick=()=>{
   $("#pvToolMsg").textContent="";
   const ready=pvFiles.length&&pvFiles.every(f=>(f[3]||0)>=100);
   if(ready){ const t=document.querySelector('#pvTools button[data-tool="'+b.dataset.tool+'"]'); if(t){ t.click(); return; } }
+  if(b.dataset.tool==="dailylog"){ startDailyLog(); return; }
   preTool=b.dataset.tool; $("#picker").click();
 });
 document.querySelectorAll("#pvTools button").forEach(b=>b.onclick=()=>{
@@ -1724,6 +1753,7 @@ function makeWorkbook(rec){
   const wb=new ExcelJS.Workbook(); wb.creator="Buldee"; const job=(rec.info&&rec.info.name)||rec.job||"Job"; const ids=rec.ids||[];
   const tabs=SKILLS.filter(s=>ids.includes(s.id)).flatMap(s=>s.out);
   const hasT=ids.includes("daskal-takeoff"), hasE=ids.includes("estimate");
+  if(rec.dl&&ids.includes("dailylog")&&!hasT&&!hasE){ dlWorkbook(wb,profile,rec.dl,job); return wb; }
   if(hasT||hasE||!tabs.length) btSummary(wb,profile,job,hasE?"priced":"takeoff",rec.sample?SAMPLE_INFO:rec.info,rec.markup,rec.noPrices);
   tabs.forEach(t=>{ const b=BT_TABS[t]; if(b) b(wb,profile,job); });
   return wb;
@@ -1861,7 +1891,7 @@ function sheetImagesHTML(ws){
   const wb=ws._workbook; if(!wb) return "";
   const imgs=(ws._media||[]).filter(m=>m.type==="image"&&imgBox(ws,m).r0>=2).sort((a,b)=>imgBox(ws,a).r0-imgBox(ws,b).r0);
   if(!imgs.length) return "";
-  return `<h2>Drawings: how the take off was done</h2>`+imgs.map(m=>{ const im=wb.getImage(m.imageId); if(!im) return ""; const ext=(im.extension||"png").replace("jpg","jpeg");
+  return (/daily log/i.test(ws.name)?"<h2>Site photos</h2>":"<h2>Drawings: how the take off was done</h2>")+imgs.map(m=>{ const im=wb.getImage(m.imageId); if(!im) return ""; const ext=(im.extension||"png").replace("jpg","jpeg");
     const b64=im.base64?String(im.base64).replace(/^data:[^,]*,/,""):im.buffer?bytesB64(im.buffer):""; return b64?`<figure class="dwg"><img src="data:image/${ext};base64,${b64}" alt="Marked-up drawing" style="display:block;max-width:100%;height:auto;margin:0 auto"></figure>`:""; }).join("");
 }
 /* Damjan 2026-12-05: "make sure all text fits into all cells". Wrap any text wider than its cell
@@ -1995,7 +2025,7 @@ function downloadProject(rec,btn){ if(rec&&rec.live) return liveDownload(rec,btn
 const FILEMAP=new Map();
 function keepFiles(list){ list.forEach(f=>{ if(f&&f.name&&typeof f.size==="number") FILEMAP.set(f.name,f); }); return list; }
 let liveP=null;
-function liveReady(){ if(!liveP) liveP=fetch("/api/runs",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(d=>{ BILLING=(d&&d.billing)||null; updateBadge(); if(view==="profile") fillProfile(); return {takeoff:!!(d&&d.ready),estimate:!!(d&&d.estimate)}; }).catch(()=>({takeoff:false,estimate:false})); return liveP; }
+function liveReady(){ if(!liveP) liveP=fetch("/api/runs",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(d=>{ BILLING=(d&&d.billing)||null; updateBadge(); if(view==="profile") fillProfile(); return {takeoff:!!(d&&d.ready),estimate:!!(d&&d.estimate),dailylog:!!(d&&d.dailylog)}; }).catch(()=>({takeoff:false,estimate:false,dailylog:false})); return liveP; }
 liveReady();
 /* Paid runs need the access code. Check it on the server first, and ask for it in a box on the page if it's missing or wrong. */
 async function ensureCode(){
@@ -2022,18 +2052,18 @@ function askCode(bad){
 }
 function codeHeader(){ let c="",b=""; try{ c=localStorage.getItem("buldee-code")||""; b=localStorage.getItem("buldee-billing")||""; }catch(e){} const h={}; if(c) h["x-buldee-code"]=c; if(b) h["x-buldee-billing"]=b; return h; }
 /* Pay per run: make sure a card is saved before a paid run starts. The card is charged after the run finishes. */
-async function ensureCard(){
+async function ensureCard(lead){
   let d=null; try{ d=await fetch("/api/billing",{cache:"no-store",headers:codeHeader()}).then(r=>r.ok?r.json():null); }catch(e){}
   if(!d || !d.on || d.card || d.balanceCents>0) return true;
-  return askCard(d.markupPercent);
+  return askCard(d.markupPercent,"",lead);
 }
 const money=c=>(c<0?"-$":"$")+(Math.abs(c||0)/100).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
-function askCard(pct,why){
+function askCard(pct,why,lead){
   return new Promise(res=>{
     const log=$("#log"); log.innerHTML="";
     const box=document.createElement("div"); box.className="job-run";
     box.innerHTML=`<h4><span>${why?"Update your card":"Add a card"}</span></h4><p class="sub" style="margin:4px 0 10px"></p><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button class="primary" type="button">${why?"Use another card":"Add a card"}</button><button type="button">Cancel</button></div><p class="sub cardMsg" style="margin:8px 0 0"></p>`;
-    box.querySelector("p").textContent=(why?why+" ":"")+`${why?"":`You've used your ${FREE_TAKEOFFS} free take offs${freeLeft()?" (Estimate runs are always paid)":""}. `}Buldee is pay per run: when a job finishes, your card is charged that run's AI cost plus ${pct}%. You see the cost while it runs. Nothing is charged now.`;
+    box.querySelector("p").textContent=(why?why+" ":"")+`${why||lead?lead||"":`You've used your ${FREE_TAKEOFFS} free take offs${freeLeft()?" (Estimate runs are always paid)":""}. `}Buldee is pay per run: when a job finishes, your card is charged that run's AI cost plus ${pct}%. You see the cost while it runs. Nothing is charged now.`;
     log.appendChild(box); box.scrollIntoView({block:"center",behavior:"smooth"});
     const [go,cancel]=box.querySelectorAll("button"), cm=box.querySelector(".cardMsg");
     // card-saved.html (opened by Stripe in the other tab) writes buldee-card-at when a card is saved.
@@ -2079,22 +2109,25 @@ function backfillTiming(pr){ pr.filter(x=>x.live&&x.status==="done"&&x.runId&&!x
   try{ const r=await fetch("/api/run-status?id="+encodeURIComponent(x.runId),{cache:"no-store",headers:codeHeader()}); if(!r.ok) return; const d=await r.json(); if(d&&d.timing) updateRun(x.runId,{timing:d.timing}); }catch(e){} }); }
 function updateRun(runId,patch){ saveProjects(pr=>{ const x=pr.find(p=>p.runId===runId); if(x) Object.assign(x,patch); }); if(view==="profile") fillProfile(); }
 
-async function runLive(job,tool,markup){
-  tool=tool||"takeoff"; const est=tool==="estimate";
-  if(!(await ensureCode())){ $("#log").innerHTML=""; return; }
-  const free=!est&&freeLeft()>0;
-  if(!free && !(await ensureCard())){ $("#log").innerHTML=""; return; }
+async function runLive(job,tool,markup,dlog){
+  tool=tool||"takeoff"; const est=tool==="estimate", daily=tool==="dailylog";
+  const back=()=>{ $("#log").innerHTML=""; if(daily) dlShow(); };
+  if(!(await ensureCode())){ back(); return; }
+  const free=!est&&!daily&&freeLeft()>0;
+  if(!free && !(await ensureCard(daily?"Daily logs are not part of the free take offs. ":""))){ back(); return; }
   const log=$("#log"); log.innerHTML=""; $("#run").disabled=true;
-  const s=SKILLS.find(k=>k.id===(est?"estimate":"daskal-takeoff"));
+  const tid=est?"estimate":daily?"dailylog":"daskal-takeoff", split=!est&&!daily&&SPLIT_TEST;
+  const s=SKILLS.find(k=>k.id===tid);
   const card=document.createElement("div"); card.className="job-run";
-  card.innerHTML=`<h4><span>${s.name} <code class="skilltag">${est?"/estimate":"/daskal-takeoff"}</code></span><span class="runctl"><span class="pill next">Running</span><button class="stopbtn" type="button" disabled title="Stop is available while the run is working">Stop</button></span></h4><ul class="steps"><li class="active">Uploading ${files.length} file${files.length>1?"s":""}</li><li>${est?`Pricing the job at ${markup}% markup (runs the takeoff first if you didn't upload one; often 30 to 90 minutes)`:SPLIT_TEST?"Split take off (test): the lead agent reads the set, then trade agents work in parallel and their tabs are merged":"Running the takeoff on Anthropic (often 20 to 60 minutes)"}</li><li>Saving the Excel file on the Buldee Estimate Template</li></ul><p class="sub" id="liveMsg" style="margin:8px 0 0"></p>`;
+  card.innerHTML=`<h4><span>${s.name} <code class="skilltag">/${tid}</code></span><span class="runctl"><span class="pill next">Running</span><button class="stopbtn" type="button" disabled title="Stop is available while the run is working">Stop</button></span></h4><ul class="steps"><li class="active">${files.length?`Uploading ${files.length} file${files.length>1?"s":""}`:"No photos or files to upload"}</li><li>${daily?"Writing the daily log and supplementary sheet on Anthropic (usually 3 to 10 minutes)":est?`Pricing the job at ${markup}% markup (runs the takeoff first if you didn't upload one; often 30 to 90 minutes)`:SPLIT_TEST?"Split take off (test): the lead agent reads the set, then trade agents work in parallel and their tabs are merged":"Running the takeoff on Anthropic (often 20 to 60 minutes)"}</li><li>${daily?"Saving the daily log Excel file":"Saving the Excel file on the Buldee Estimate Template"}</li></ul><p class="sub" id="liveMsg" style="margin:8px 0 0"></p>`;
   log.appendChild(card);
   const lis=card.querySelectorAll("li"), pill=card.querySelector(".pill"), msg=card.querySelector("#liveMsg"), stopB=card.querySelector(".stopbtn");
   const fail=t=>{ stopB.disabled=true; pill.className="pill off"; pill.textContent="Stopped"; msg.textContent=t; $("#run").disabled=false; };
-  const xname=outName(job,est);
+  const xname=daily?dlFileName(job,dlog&&dlog.date):outName(job,est);
   const upAt=new Date().toISOString();
   let blobs=[];
-  try{
+  /* A daily log can have no files at all: then there is nothing to upload. */
+  if(files.length) try{
     msg.textContent="Checking the file storage…";
     const pre=await fetch("/api/upload",{cache:"no-store",headers:codeHeader()});
     const pd=await pre.json().catch(()=>({}));
@@ -2121,10 +2154,11 @@ async function runLive(job,tool,markup){
   }catch(e){ console.error("Buldee upload failed",e); return fail("Upload failed: "+(e&&e.message||e)+". Press Run selected tools to try again."); }
   lis[0].className="done"; lis[1].className="active"; msg.textContent="Starting the run…";
   const company=profile?{name:profile.name,slogan:profile.slogan,addr:profile.addr,tel:profile.tel,fax:profile.fax,email:profile.email,web:profile.web,logo:(profile.logo&&profile.logo.length<1500000)?profile.logo:null}:null;
-  let r; try{ r=await liveFetch("/api/runs",{method:"POST",headers:Object.assign({"content-type":"application/json"},sess?{authorization:"Bearer "+sess}:{}),body:JSON.stringify({job,files:blobs,company,tool,markup,free,split:!est&&SPLIT_TEST,project:{job:$("#jobName").value.trim(),named:true,uploadedAt:upAt,date:upAt.slice(0,10),ids:[est?"estimate":"daskal-takeoff"],markup,tools:[s.name+(!est&&SPLIT_TEST?" (split test)":"")],outs:[xname],free:!!free,split:!est&&SPLIT_TEST}})}); }catch(e){ return fail("Couldn't reach Buldee. Check your connection."); }
-  if(!r.ok){ const d=await r.json().catch(()=>({})); return fail(d.error==="access_code"?"That access code didn't work.":d.error==="card_required"?"Add a card first, then press Run selected tools again.":"The run couldn't start ("+(d.detail?d.detail:(d.error||r.status))+"). You weren't charged."); }
+  let r; try{ r=await liveFetch("/api/runs",{method:"POST",headers:Object.assign({"content-type":"application/json"},sess?{authorization:"Bearer "+sess}:{}),body:JSON.stringify({job,files:blobs,company,tool,markup,free,split,log:daily?dlog:undefined,project:{job:$("#jobName").value.trim(),named:true,uploadedAt:upAt,date:upAt.slice(0,10),ids:[tid],markup,tools:[s.name+(split?" (split test)":"")],outs:[xname],free:!!free,split}})}); }catch(e){ return fail("Couldn't reach Buldee. Check your connection."); }
+  if(!r.ok){ const d=await r.json().catch(()=>({})); if(daily&&d.error==="not_configured") return fail("Daily Log isn't switched on for live runs yet. Your answers are kept: try again later."); return fail(d.error==="access_code"?"That access code didn't work.":d.error==="card_required"?"Add a card first, then press Run selected tools again.":"The run couldn't start ("+(d.detail?d.detail:(d.error||r.status))+"). You weren't charged."); }
   const {runId}=await r.json();
-  const rec={job:$("#jobName").value.trim(),named:true,uploadedAt:upAt,date:new Date().toISOString().slice(0,10),sample:false,ids:[est?"estimate":"daskal-takeoff"],markup,tools:[s.name+(!est&&SPLIT_TEST?" (split test)":"")],outs:[xname],live:true,runId,status:"running",free:!!free,split:!est&&SPLIT_TEST};
+  const rec={job:$("#jobName").value.trim(),named:true,uploadedAt:upAt,date:new Date().toISOString().slice(0,10),sample:false,ids:[tid],markup,tools:[s.name+(split?" (split test)":"")],outs:[xname],live:true,runId,status:"running",free:!!free,split};
+  if(daily) dlDone(job,dlog);
   saveProjects(pr=>pr.unshift(rec));
   if(free) useFree();
   updateBadge();
@@ -2136,7 +2170,7 @@ async function runLive(job,tool,markup){
     stopB.disabled=true; lis[1].className="done"; lis[2].className="done"; pill.className="pill rec"; pill.textContent="Done";
     msg.textContent=free?`Free take off (${freeLeft()} left).`:billText(x&&x.bill);
     const xf=document.createElement("div"); xf.className="xfile";
-    xf.innerHTML=`<div class="xicon">XLSX</div><div class="xbody"><b>${esc(xname)}</b><span>${est?"Priced estimate":"Takeoff"} on the Buldee Estimate Template</span></div>`;
+    xf.innerHTML=`<div class="xicon">XLSX</div><div class="xbody"><b>${esc(xname)}</b><span>${daily?"Daily log with a supplementary sheet of open RFIs, PCOs and bulletins":(est?"Priced estimate":"Takeoff")+" on the Buldee Estimate Template"}</span></div>`;
     log.appendChild(xf); viewFirst(xf,x);
     const saved=document.createElement("p"); saved.className="savednote"; saved.innerHTML='&#10003; Added to My projects. <a href="#profile">Go to My projects</a>'; log.appendChild(saved);
     $("#run").disabled=false;
@@ -2166,6 +2200,7 @@ function fillRunCosts(pr){
     else if(x.status==="failed"){ how="Stopped, not charged"; }
     else { cost=u.costCents?money(u.costCents)+" so far":""; how="Running"; }
     let ec="", oc="", sv="";
+    if(paid!=null&&(x.ids||[]).includes("dailylog")){ cost=money(paid); paid=null; }
     if(paid!=null){ const e=estimatorCents(), o=outsourcedCents(); cost=money(paid); ec=money(e); oc=money(o); sv=money(e-paid); tB+=paid; tE+=e; tO+=o; }
     return `<tr><td>${esc(x.job)}<div class="sub" style="margin:2px 0 0">${esc(x.date)} · ${(x.tools||[]).map(esc).join(", ")}</div></td><td class="num">${cost}</td><td class="num">${ec}</td><td class="num">${oc}</td><td class="num">${sv}</td><td>${how}</td></tr>`; }).join("");
   box.innerHTML=`<div class="tw"><table class="proj costs"><thead><tr><th>Run</th><th class="num">Buldee cost</th><th class="num">Actual estimator cost</th><th class="num">Outsourced estimator cost</th><th class="num">Saves</th><th>Paid from</th></tr></thead><tbody>${rows}</tbody><tfoot><tr><td>Total</td><td class="num">${money(tB)}</td><td class="num">${money(tE)}</td><td class="num">${money(tO)}</td><td class="num">${money(tE-tB)}</td><td></td></tr></tfoot></table></div>`;
@@ -2240,6 +2275,194 @@ async function liveDownload(rec,btn){
     const blob=new Blob([await reshapeBytes(await r.arrayBuffer(),jobTitle(rec))],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}); const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=(rec.outs&&rec.outs[0])||f.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),5000);
     dlSay(btn,"Saved.");
   }catch(e){ dlSay(btn,"Couldn't download the file. Try again."); }
+}
+
+/* ---------- Daily Log (Damjan 2026-12-07: his /dailylog skill on the site) ----------
+   Like the skill: project info and weather are filled in first and shown for corrections, then each
+   remaining field is asked one at a time, then the whole log is shown for review. The answers go to the
+   Daily Log agent (anthropic/skills/dailylog), which writes the Excel file with the supplementary sheet.
+   Weather comes from the National Weather Service through /api/weather. */
+const DL_HEADER=[["number","Job number"],["address","Job address"],["owner","Owner / client"],["gc","General contractor"],["super","Superintendent"],["architect","Architect / engineer"],["scope","Contract or scope summary"]];
+const DL_WEATHER=[["conditions","Conditions"],["highF","High (°F)"],["lowF","Low (°F)"],["precip","Precipitation"],["wind","Wind"]];
+const DL_QS=[
+  {k:"weatherDelays",l:"Weather delays or impacts",q:"Any weather delays or impacts today?",hint:"For example: rain stopped the masons at 1 PM."},
+  {k:"crew",l:"Crew on site",q:"Who was on site? For each crew: company, trade, headcount and hours.",hint:"One crew per line, for example: ABC Drywall, drywall, 4, 8 hrs. If the payroll comes later, say so.",rows:5},
+  {k:"equipment",l:"Equipment on site",q:"What equipment was on site?"},
+  {k:"work",l:"Work performed today",q:"What work was performed today?",rows:5},
+  {k:"deliveries",l:"Deliveries / materials received",q:"Any deliveries or materials received?"},
+  {k:"inspections",l:"Inspections / visitors",q:"Any inspections or visitors?"},
+  {k:"safety",l:"Safety incidents / toolbox talks",q:"Any safety incidents or toolbox talks?"},
+  {k:"delays",l:"Delays, issues or problems",q:"Any delays, issues or problems?"},
+  {k:"rfis",l:"RFIs / change orders / owner directives",q:"Any RFIs, change orders or owner directives today?",hint:"Only today's items: RFIs submitted or answered, PCOs issued or approved, directives received."},
+  {k:"tomorrow",l:"Work planned for tomorrow",q:"What work is planned for tomorrow?"},
+  {k:"photos",l:"Photos / attachments",q:"Add today's site photos.",photos:true},
+  {k:"notes",l:"Additional notes",q:"Any additional notes?"}
+];
+const dlNone=v=>!String(v==null?"":v).trim()||/^(none|skip|n\/?a|no|nothing)\.?$/i.test(String(v).trim());
+const dlToday=()=>{ const d=new Date(); return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10); };
+function dlFileName(job,date){ const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(date||""); return `Daily Log - ${String(job||"Job").trim()} - ${m?m[2]+"."+m[3]+"."+m[1]:date||""}.xlsx`; }
+function dlKey(job){ return String(job||"").trim().toLowerCase(); }
+function dlJobs(){ try{ return JSON.parse(localStorage.getItem("buldee-dl-jobs")||"{}")||{}; }catch(e){ return {}; } }
+function dlSave(){ if(!dly) return; try{ localStorage.setItem("buldee-dl-draft",JSON.stringify(dly)); }catch(e){} }
+function dlPhotos(){ return files.filter(f=>f.kind==="photos"); }
+function dlWorked(){ return !dlNone(dly.answers.work)||!dlNone(dly.answers.crew); }
+function dlPhotoText(){ const n=dlPhotos().length; return n?`${n} photo${n>1?"s":""} attached${dly.answers.photosLater?", more to be attached":""}`:dly.answers.photosLater?"To be attached":"None"; }
+/* Opens the job page on a daily log. From the start page (no files) or from "Run selected tools" with files. */
+function startDailyLog(withFiles){
+  if(!user){ pendingDL=true; $("#signH").textContent="Sign in to fill in a daily log"; $("#signModal").hidden=false; return; }
+  if(view==="profile"){ view=null; try{ if(location.hash) history.replaceState(null,"",location.pathname+location.search); }catch(e){} }
+  if(!withFiles&&!files.length){ isSample=false; $("#jobName").value=""; }
+  dlMode=true; manual=true; picked=new Set(["dailylog"]); render();
+  const job=$("#jobName").value.trim();
+  if(!dly){ try{ const d=JSON.parse(localStorage.getItem("buldee-dl-draft")||"null"); if(d&&d.date===dlToday()&&(!job||dlKey(d.job)===dlKey(job))) dly=d; }catch(e){} }
+  if(dly&&dly.job&&!job) $("#jobName").value=dly.job;
+  if(!dly||(job&&dlKey(dly.job)!==dlKey(job))) dly=dlNew(job);
+  if(!$("#jobName").value.trim()) askJobName();
+  dlShow(); $(".job").scrollIntoView({block:"start",behavior:"smooth"});
+}
+function dlNew(job){ const known=dlJobs()[dlKey(job)]||{};
+  return {job, date:dlToday(), preparedBy:known.preparedBy||(user&&([user.first,user.last].filter(Boolean).join(" ")||user.name))||"", header:Object.assign({},known.header||{}), weather:{}, answers:{}, step:-1}; }
+/* The job name lives in the Job bar; a new job name loads that job's saved project info. */
+$("#jobName").addEventListener("change",()=>{ if(!dlMode||!dly) return; const j=$("#jobName").value.trim(); if(dlKey(j)===dlKey(dly.job)) return;
+  const known=dlJobs()[dlKey(j)]; dly.job=j;
+  /* Another job this browser has logged before: put its saved project info in the form, without redrawing it. */
+  if(known&&dly.step===-1){ DL_HEADER.forEach(([k])=>{ const i=$("#dl-h-"+k), v=(known.header||{})[k]; if(i&&v&&!i.value.trim()) i.value=v; }); const pb=$("#dl-prep"); if(pb&&known.preparedBy&&!pb.value.trim()) pb.value=known.preparedBy; }
+  dlSave(); });
+function dlCard(){ let c=$("#dlCard"); if(!c){ $("#log").innerHTML=""; c=document.createElement("div"); c.className="job-run dl"; c.id="dlCard"; $("#log").appendChild(c); } return c; }
+function dlRefresh(){ if(dly&&$("#dlCard")&&DL_QS[dly.step]&&DL_QS[dly.step].photos) dlShow(); }
+function dlShow(){ if(!dly) return; const c=dlCard(); if(dly.step<0) return dlHeader(c); if(dly.step>=DL_QS.length) return dlReview(c); dlAsk(c); }
+const dlHead=t=>`<h4><span>Daily log <code class="skilltag">/dailylog</code></span><span class="pill next">${t}</span></h4>`;
+/* Step 1 (Damjan 2026-12-07): project info and weather are filled in from the job address (saved info for
+   this job, the National Weather Service, and an online lookup of the project), and the user only confirms
+   them. Anything not found shows as a box to fill in; Edit opens every field. */
+function dlHeader(c){
+  const inp=(id,v,ph)=>`<input id="${id}" value="${esc(v==null?"":String(v))}"${ph?` placeholder="${esc(ph)}"`:""}>`;
+  const h=dly.header;
+  if(!h.address||dly.headerEdit==="address"){
+    c.innerHTML=dlHead("Project info")+`<p class="dl-q"><b>What's the job address?</b></p><p class="sub">Buldee fills in the weather and looks up the owner, architect and contractor from it.</p>
+    <div class="dl-grid"><label class="wide">Job address${inp("dl-h-address",h.address,"Street, town, state")}</label></div>
+    <div class="dl-nav"><span></span><button class="primary" type="button" id="dl-next">Continue</button></div><p class="sub dl-err" id="dl-err" role="status"></p>`;
+    const go=()=>{ const a=$("#dl-h-address").value.trim(); dly.job=$("#jobName").value.trim();
+      if(!dly.job){ askJobName(); $(".job").scrollIntoView({block:"center",behavior:"smooth"}); $("#dl-err").textContent="Enter the job name in the Job bar first."; return; }
+      if(!a){ $("#dl-err").textContent="Add the job address: the weather and the log need it."; return; }
+      if(a!==h.address){ h.address=a; dly.weather={}; dly.lookedUp=""; } dly.headerEdit=false; dlSave(); dlShow(); };
+    $("#dl-next").onclick=go; $("#dl-h-address").addEventListener("keydown",e=>{ if(e.key==="Enter") go(); }); $("#dl-h-address").focus();
+    return;
+  }
+  if(dly.headerEdit){
+    c.innerHTML=dlHead("Edit project info")+`<div class="dl-grid">
+      <label>Date<input id="dl-date" type="date" value="${esc(dly.date)}"></label>
+      <label>Prepared by${inp("dl-prep",dly.preparedBy)}</label>
+      ${DL_HEADER.map(([k,l])=>`<label${k==="address"||k==="scope"?' class="wide"':""}>${l}${inp("dl-h-"+k,h[k])}</label>`).join("")}
+    </div><h5 class="dl-h5">Weather</h5>
+    <div class="dl-grid">${DL_WEATHER.map(([k,l])=>`<label${k==="conditions"?' class="wide"':""}>${l}${inp("dl-w-"+k,dly.weather[k])}</label>`).join("")}</div>
+    <div class="dl-nav"><span></span><button class="primary" type="button" id="dl-save">Save</button></div>`;
+    $("#dl-save").onclick=()=>{ const oldA=h.address, oldD=dly.date;
+      dly.date=$("#dl-date").value||dlToday(); dly.preparedBy=$("#dl-prep").value.trim(); DL_HEADER.forEach(([k])=>h[k]=$("#dl-h-"+k).value.trim());
+      DL_WEATHER.forEach(([k])=>{ const v=$("#dl-w-"+k).value.trim(); dly.weather[k]=/F$/.test(k)&&v!==""&&!isNaN(+v)?+v:v; });
+      if(h.address!==oldA||dly.date!==oldD){ dly.weather={}; } if(h.address!==oldA) dly.lookedUp="";
+      dly.headerEdit=false; dlSave(); dlShow(); };
+    return;
+  }
+  const w=dly.weather, wx=[w.conditions,w.highF!==""&&w.highF!=null?`High ${w.highF}°F`:"",w.lowF!==""&&w.lowF!=null?`Low ${w.lowF}°F`:"",w.precip&&"Precipitation: "+w.precip,w.wind&&"Wind: "+w.wind].filter(Boolean).join(" · ");
+  const rows=[["Job",esc(dly.job||$("#jobName").value.trim())],["Date",esc(dly.date)],["Prepared by",dly.preparedBy?esc(dly.preparedBy):inp("dl-prep","","Your name")]]
+    .concat(DL_HEADER.map(([k,l])=>[l,h[k]?esc(h[k]):inp("dl-h-"+k,"",k==="super"?"Superintendent's name":"Not found: type it, or leave blank")]))
+    .concat([["Weather",wx?esc(wx)+(w.source?`<div class="sub dl-src">${esc(w.source)}</div>`:""):'<span class="sub" id="dl-wxmsg">Getting the weather from the National Weather Service…</span>']]);
+  c.innerHTML=dlHead("Confirm project info")+`<p class="sub">Filled in from the job address. Confirm it, or fill in what's missing.</p>
+  <div class="tw"><table class="dl-rev"><tbody>${rows.map(([k,v])=>`<tr><th>${esc(k)}</th><td>${v}</td></tr>`).join("")}</tbody></table></div>
+  <p class="sub" id="dl-lookmsg">${dly.lookup==="busy"?"Looking up the project online…":dly.lookSrc&&dly.lookSrc.length?`Found online: ${dly.lookSrc.map(u=>`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(u.replace(/^https?:\/\/(www\.)?/,"").split("/")[0])}</a>`).join(", ")}. Please check it.`:""}</p>
+  <div class="dl-nav"><button type="button" id="dl-edit">Edit</button><button class="primary" type="button" id="dl-next">Confirm</button></div><p class="sub dl-err" id="dl-err" role="status"></p>`;
+  $("#dl-edit").onclick=()=>{ dlKeepInline(); dly.headerEdit=true; dlSave(); dlShow(); };
+  $("#dl-next").onclick=()=>{ dlKeepInline(); dly.job=$("#jobName").value.trim();
+    if(!dly.job){ askJobName(); $(".job").scrollIntoView({block:"center",behavior:"smooth"}); $("#dl-err").textContent="Enter the job name in the Job bar first."; return; }
+    const jobs=dlJobs(); jobs[dlKey(dly.job)]={header:dly.header,preparedBy:dly.preparedBy}; try{ localStorage.setItem("buldee-dl-jobs",JSON.stringify(jobs)); }catch(e){}
+    dly.step=dly.review?DL_QS.length:0; dlSave(); dlShow(); };
+  if(!w.source&&!w.conditions&&dly.wxTried!==h.address+"|"+dly.date) dlWeather();
+  if(dly.lookedUp!==h.address&&dly.lookup!=="busy"&&["owner","gc","architect","scope"].some(k=>!h[k])) dlLookup();
+}
+/* Boxes typed into on the confirm screen. */
+function dlKeepInline(){ const p=$("#dl-prep"); if(p&&p.value.trim()) dly.preparedBy=p.value.trim(); DL_HEADER.forEach(([k])=>{ const i=$("#dl-h-"+k); if(i&&i.value.trim()) dly.header[k]=i.value.trim(); }); dlSave(); }
+const DL_WX_ERR={address_not_found:"Couldn't find that address for the weather. Press Edit to type the weather in.",too_old:"Weather records go back about a week. Press Edit to type the weather in.",too_far:"The forecast only covers the next week.",no_data:"No weather data for that place and date. Press Edit to type it in."};
+async function dlWeather(){
+  dly.wxTried=dly.header.address+"|"+dly.date;
+  let d=null; try{ d=await fetch(`/api/weather?address=${encodeURIComponent(dly.header.address)}&date=${encodeURIComponent(dly.date)}`,{cache:"no-store"}).then(r=>r.json()); }catch(e){}
+  if(d&&d.ok){ dly.weather=Object.assign({},d.weather); dlSave(); if(dly.step===-1&&!dly.headerEdit){ dlKeepInline(); dlShow(); } }
+  else { const m=$("#dl-wxmsg"); if(m) m.textContent=(d&&DL_WX_ERR[d.error])||"Couldn't get the weather right now. Press Edit to type it in."; }
+}
+/* Owner, GC, architect and scope from an online search on the job name and address (api/project-info.ts). Fills blanks only. */
+async function dlLookup(){
+  const addr=dly.header.address; dly.lookup="busy"; dly.lookedUp=addr; const m=$("#dl-lookmsg"); if(m) m.textContent="Looking up the project online…";
+  let d=null; try{ d=await fetch(`/api/project-info?job=${encodeURIComponent(dly.job||$("#jobName").value.trim())}&address=${encodeURIComponent(addr)}`,{cache:"no-store",headers:codeHeader()}).then(r=>r.json()); }catch(e){}
+  dly.lookup=""; if(!dly||dly.header.address!==addr) return;
+  if(d&&d.ok&&d.info){ ["owner","gc","architect","scope"].forEach(k=>{ if(!dly.header[k]&&d.info[k]) dly.header[k]=d.info[k]; }); dly.lookSrc=d.info.sources||[]; }
+  dlSave(); if(dly.step===-1&&!dly.headerEdit){ dlKeepInline(); dlShow(); const mm=$("#dl-lookmsg"); if(mm&&!(d&&d.ok)) mm.textContent="Couldn't look the project up online. Fill in what you know."; else if(mm&&!(dly.lookSrc||[]).length) mm.textContent="Nothing found online for this project. Fill in what you know."; }
+}
+/* Step 2: the remaining fields, one at a time (skill step 5), with short follow-ups (step 6). */
+function dlAsk(c){
+  const i=dly.step, f=DL_QS[i], v=dly.answers[f.k]||"";
+  c.innerHTML=dlHead(`Question ${i+1} of ${DL_QS.length}`)+`<p class="dl-q"><b>${esc(f.q)}</b></p>${f.hint?`<p class="sub">${esc(f.hint)}</p>`:""}
+  ${f.photos?`<p class="sub">${dlWorked()?"Photos are required because work was done or a crew was on site.":"Optional: nobody was on site and no work was done."} ${esc(dlPhotoText())}.</p>
+    ${dlPhotos().length?`<ul class="dl-photos">${dlPhotos().map(p=>`<li>${esc(p.name)}</li>`).join("")}</ul>`:""}
+    <div class="dl-nav" style="justify-content:flex-start"><button type="button" id="dl-addph">Add photos</button><label class="dl-later"><input type="checkbox" id="dl-later"${dly.answers.photosLater?" checked":""}> Photos to be attached later</label></div>`
+  :`<textarea id="dl-a" rows="${f.rows||3}" placeholder="Type your answer, or press None">${esc(v)}</textarea>`}
+  <div class="dl-nav"><button type="button" id="dl-back">Back</button><span>${f.photos?"":'<button type="button" id="dl-none">None</button> '}<button class="primary" type="button" id="dl-next">Next</button></span></div><p class="sub dl-err" id="dl-err" role="status"></p>`;
+  const ta=$("#dl-a"); if(ta){ ta.focus(); ta.addEventListener("keydown",e=>{ if(e.key==="Enter"&&(e.ctrlKey||e.metaKey)) $("#dl-next").click(); }); }
+  const keep=()=>{ if(ta){ dly.answers[f.k]=ta.value.trim(); } dlSave(); };
+  $("#dl-back").onclick=()=>{ keep(); dly.step=i-1; dlSave(); dlShow(); };
+  const go=()=>{ dly.step=dly.review?DL_QS.length:i+1; dlSave(); dlShow(); };
+  if($("#dl-none")) $("#dl-none").onclick=()=>{ ta.value="None"; keep(); go(); };
+  if(f.photos){ $("#dl-addph").onclick=()=>$("#picker").click(); $("#dl-later").onchange=e=>{ dly.answers.photosLater=e.target.checked; dlSave(); dlShow(); }; }
+  $("#dl-next").onclick=()=>{ keep(); const a=dly.answers[f.k]||"";
+    if(f.photos){ if(dlWorked()&&!dlPhotos().length&&!dly.answers.photosLater){ $("#dl-err").textContent="Photos are required when work was done or anyone was on site. Add them, or check \"Photos to be attached later\"."; return; } dly.answers.photos=dlPhotoText(); }
+    else if(!a){ $("#dl-err").textContent="Type an answer, or press None."; return; }
+    if(f.k==="crew"&&!dlNone(a)&&!/\d/.test(a)&&!/payroll/i.test(a)&&!dly.crewAsked){ dly.crewAsked=true; dlSave(); $("#dl-err").textContent="Add the headcount and hours for each crew? Press Next again to keep it as is."; return; }
+    go(); };
+}
+/* Step 3: the whole log for review and corrections (skill step 8), then the run. */
+function dlReview(c){
+  const rows=[["Job",dly.job],["Date",dly.date],["Prepared by",dly.preparedBy]].concat(DL_HEADER.map(([k,l])=>[l,dly.header[k]]))
+    .concat([["Weather",[dly.weather.conditions,dly.weather.highF!==""&&dly.weather.highF!=null?`High ${dly.weather.highF}°F`:"",dly.weather.lowF!==""&&dly.weather.lowF!=null?`Low ${dly.weather.lowF}°F`:"",dly.weather.precip&&"Precipitation: "+dly.weather.precip,dly.weather.wind&&"Wind: "+dly.weather.wind].filter(Boolean).join(" · ")]]);
+  c.innerHTML=dlHead("Review")+`<p class="sub">Here is the whole log. Fix anything, then build it. Buldee puts it on your letterhead with a supplementary sheet of open RFIs, PCOs and bulletins from your files.</p>
+  <div class="tw"><table class="dl-rev"><tbody>${rows.map(([k,v])=>`<tr><th>${esc(k)}</th><td>${esc(v||"")||'<span class="warn">⚠️ Not filled in</span>'}</td><td>${k==="Job"?"":`<button type="button" class="linkish" data-s="-1">Edit</button>`}</td></tr>`).join("")}
+  ${DL_QS.map((f,i)=>`<tr><th>${esc(f.l)}</th><td class="pre">${esc(f.photos?dlPhotoText():(dlNone(dly.answers[f.k])?"None":dly.answers[f.k]))}</td><td><button type="button" class="linkish" data-s="${i}">Edit</button></td></tr>`).join("")}</tbody></table></div>
+  <div class="dl-nav"><button type="button" id="dl-back">Back</button><button class="primary" type="button" id="dl-build">Build daily log</button></div><p class="sub dl-err" id="dl-err" role="status"></p>`;
+  c.querySelectorAll("[data-s]").forEach(b=>b.onclick=()=>{ dly.step=+b.dataset.s; dly.review=true; dlSave(); dlShow(); });
+  $("#dl-back").onclick=()=>{ dly.review=false; dly.step=DL_QS.length-1; dlSave(); dlShow(); };
+  $("#dl-build").onclick=dlBuild;
+}
+function dlPayload(){ const a={}; DL_QS.forEach(f=>a[f.k]=f.photos?dlPhotoText():(dlNone(dly.answers[f.k])?"None":dly.answers[f.k]));
+  return {job:dly.job,date:dly.date,preparedBy:dly.preparedBy,header:dly.header,weather:dly.weather,answers:a,photos:dlPhotos().map(p=>p.name),files:files.map(f=>({name:f.name,kind:KINDS[f.kind]||f.kind}))}; }
+async function dlBuild(){
+  const job=($("#jobName").value.trim()||dly.job||"Job").replace(/^\d{2}-\d{2}-\d{4}\s*/,""), log=dlPayload();
+  if(files.length&&files.every(f=>FILEMAP.has(f.name))||!files.length){ if((await liveReady()).dailylog) return runLive(job,"dailylog",null,log); }
+  /* Live runs off (or files that only exist as names): build the log in the browser from the answers. */
+  const xname=dlFileName(job,dly.date), rec={job:$("#jobName").value.trim()||job,named:true,uploadedAt:new Date().toISOString(),date:dlToday(),sample:false,ids:["dailylog"],tools:["Daily log"],outs:[xname],dl:log};
+  const lg=$("#log"); lg.innerHTML="";
+  const xf=document.createElement("div"); xf.className="xfile";
+  xf.innerHTML=`<div class="xicon">XLSX</div><div class="xbody"><b>${esc(xname)}</b><span>Daily log and supplementary sheet, built from your answers</span></div>`;
+  lg.appendChild(xf); viewFirst(xf,rec);
+  const saved=document.createElement("p"); saved.className="savednote"; saved.innerHTML='&#10003; Added to My projects. <a href="#profile">Go to My projects</a>'; lg.appendChild(saved);
+  saveProjects(pr=>pr.unshift(rec)); dlDone(job,log);
+}
+function dlDone(){ dly=null; try{ localStorage.removeItem("buldee-dl-draft"); }catch(e){} }
+/* The daily log as Excel, built in the browser (used when live runs aren't switched on). */
+function dlWorkbook(wb,p,d,job){
+  const ws=wb.addWorksheet("Daily Log"); ws.columns=[{width:34},{width:70}];
+  btTitle(wb,ws,p,"Daily Log",job);
+  let r=4; const t=ws.getCell("A"+r); t.value="DAILY LOG"; t.font={name:"Calibri",size:18,bold:true,color:{argb:"FF1F477B"}}; ws.mergeCells(`A${r}:B${r}`); t.alignment={horizontal:"center"};
+  r++; const dc=ws.getCell("A"+r); dc.value=d.date; ws.mergeCells(`A${r}:B${r}`); dc.alignment={horizontal:"center"}; dc.font={name:"Calibri",size:12}; r+=2;
+  const sec=h=>{ const c=ws.getCell("A"+r); c.value=h; c.font={name:"Calibri",size:13,bold:true,color:{argb:"FF1F477B"}}; ws.mergeCells(`A${r}:B${r}`); c.border={bottom:{style:"thin",color:{argb:"FF9DC3E6"}}}; r++; };
+  const row=(k,v)=>{ const a=ws.getCell("A"+r), b=ws.getCell("B"+r); a.value=k; b.value=v==null||v===""?"⚠️ Not filled in":String(v); a.font={name:"Calibri",size:11,bold:true}; b.font={name:"Calibri",size:11}; b.alignment={wrapText:true,vertical:"top"}; a.alignment={vertical:"top"}; [a,b].forEach(x=>x.border=btThin); r++; };
+  sec("Project information"); row("Project / job name",d.job||job); DL_HEADER.forEach(([k,l])=>row(l,d.header[k])); row("Date",d.date); row("Prepared by",d.preparedBy); r++;
+  sec("Weather"); DL_WEATHER.forEach(([k,l])=>row(l,d.weather[k])); if(d.weather.source){ ws.getCell("A"+r).value=d.weather.source; ws.getCell("A"+r).font={name:"Calibri",size:9,italic:true,color:{argb:"FF555555"}}; ws.mergeCells(`A${r}:B${r}`); r++; } r++;
+  sec("Site activity"); DL_QS.forEach(f=>row(f.l,d.answers[f.k])); r++;
+  row("Prepared by",d.preparedBy); row("Signature / date","");
+  ws.pageSetup={orientation:"portrait",fitToPage:true,fitToWidth:1,fitToHeight:0};
+  const sp=wb.addWorksheet("Supplementary Sheet"); sp.columns=[{width:14},{width:60},{width:36}];
+  const s1=sp.getCell("A1"); s1.value=`SUPPLEMENTARY SHEET – Open RFIs, PCOs & Bulletins – as of ${d.date}`; s1.font={name:"Calibri",size:13,bold:true,color:{argb:"FF1F477B"}}; sp.mergeCells("A1:C1");
+  let q=3; ["Open RFIs","Open PCOs","Open bulletins"].forEach(h=>{ const c=sp.getCell("A"+q); c.value=h; c.font={name:"Calibri",size:12,bold:true,color:{argb:"FF1F477B"}}; q++; btHeadRow(sp,q,["No.","Description","Status / Notes"]); q++;
+    const n=sp.getCell("B"+q); n.value="No RFI, PCO or bulletin log was uploaded."; n.font={name:"Calibri",size:11,italic:true}; q+=2; });
+  const today=sp.getCell("A"+q); today.value="Today's RFIs / change orders / owner directives: "+(d.answers.rfis||"None"); today.font={name:"Calibri",size:11}; sp.mergeCells(`A${q}:C${q}`); today.alignment={wrapText:true};
 }
 
 /* Test-only split take off (Damjan 2026-12-05: not live until tested 3 times and approved).
