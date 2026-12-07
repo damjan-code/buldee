@@ -225,6 +225,10 @@ table.dl-rev .warn{color:var(--amber)}
 table.proj{width:100%;border-collapse:collapse;font-size:13.5px}
 table.proj th{text-align:left;font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:500;padding:6px 8px;border-bottom:1px solid var(--line)}
 table.proj td{padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+table.proj tr.pgrp td{background:var(--surface-2,#f6f8fb);border-bottom:1px solid var(--line)}
+.ptog{border:0;background:none;padding:0;font:inherit;color:inherit;cursor:pointer;display:inline-flex;align-items:center;gap:8px;text-align:left}
+.ptog .caret{width:14px;color:var(--muted)}.ptypes{display:inline-flex;flex-wrap:wrap;gap:6px;margin-left:10px;vertical-align:middle}
+.pill.rtype{background:#e8eef8;color:#1F477B}table.proj tr.prun td:first-child{padding-left:30px}.rlabel{font-weight:600}
 table.proj td.mono{font-family:var(--mono);font-size:12px;color:var(--muted)}
 table.proj td:nth-child(2){white-space:nowrap}
 .tw{overflow-x:auto}
@@ -1477,9 +1481,20 @@ function fillProfile(){
   $("#pvTplEdit").textContent = profile ? "Edit company template" : "Set up company template";
   let pr=[]; try{ pr=JSON.parse(localStorage.getItem("buldee-projects")||"[]"); }catch(e){}
   fillRunCosts(pr); backfillTiming(pr);
-  $("#pvProjects").innerHTML = pr.length ? `<div class="tw"><table class="proj"><thead><tr><th>Job name</th><th>Files</th></tr></thead><tbody>${pr.map((x,i)=>`<tr><td>${esc(x.job)}${x.sample?' <span class="pill off">Sample</span>':""}<div class="sub" style="margin:2px 0 0">${projWhen(x)} · ${(x.tools||[]).map(esc).join(", ")}</div></td><td><div class="xrow"><span class="mono">${esc((x.outs||[])[0]||"")}</span>${x.live&&x.status==="payment_failed"?`<span class="pill off">Payment needed</span><button class="primary ppay" data-i="${i}" type="button">Pay</button>`:x.live&&x.status!=="done"?`<span class="pill ${x.status==="failed"?"off":"next"}">${x.status==="failed"?(x.reason==="stopped"?"Stopped":"Failed"):"Running"}</span><button class="stopbtn pstop" data-i="${i}" type="button"${x.status==="running"?"":" disabled"}>Stop</button>`:(x.live&&!isXlsxRun(x)?`<button class="primary vwl" data-i="${i}" type="button">View</button>`:`<button class="vwp" data-i="${i}" type="button">View</button><button class="primary dlp" data-i="${i}" type="button">Download</button>`)}${x.live&&x.inputs&&x.inputs.length&&!(x.ids||[]).includes("dailylog")?`<button class="pdl" data-i="${i}" type="button" title="Fill in a daily log for this job with the same files">Daily Log</button>`:""}<button class="xdel pdel" data-i="${i}" type="button" aria-label="Delete ${esc(x.job)}" title="Delete project">&times;</button></div></td></tr>`).join("")}</tbody></table></div>`
+  /* Damjan 2026-12-07: one collapsible project per job, showing the types of runs made for it. */
+  const groups=[], byKey=new Map();
+  pr.forEach((x,i)=>{ const k=projKey(x.job)||"(no job name)"; let g=byKey.get(k); if(!g){ g={k,job:x.job||"Untitled job",runs:[]}; byKey.set(k,g); groups.push(g); } g.runs.push(i); });
+  const open=projOpen();
+  $("#pvProjects").innerHTML = pr.length ? `<div class="tw"><table class="proj"><thead><tr><th>Job name</th><th>Files</th></tr></thead><tbody>${groups.map((g,gi)=>{ const isOpen=open[g.k]!==undefined?open[g.k]:gi===0;
+    const types=runTypes(g.runs.map(i=>pr[i])), last=pr[g.runs[0]];
+    return `<tr class="pgrp"><td colspan="2"><button type="button" class="ptog" data-g="${esc(g.k)}" aria-expanded="${isOpen}"><span class="caret" aria-hidden="true">${isOpen?"&#9662;":"&#9656;"}</span><b>${esc(g.job)}</b></button><span class="ptypes">${types.map(([t,n])=>`<span class="pill rtype">${esc(t)}${n>1?` &times;${n}`:""}</span>`).join("")}</span><div class="sub" style="margin:2px 0 0 22px">${g.runs.length} run${g.runs.length>1?"s":""} · last ${projWhen(last).replace(/^Uploaded /,"")}</div></td></tr>`+
+    g.runs.map(i=>{ const x=pr[i]; return `<tr class="prun"${isOpen?"":" hidden"} data-g="${esc(g.k)}"><td><span class="rlabel">${esc(runTypes([x]).map(t=>t[0]).join(", ")||"Run")}</span>${x.sample?' <span class="pill off">Sample</span>':""}<div class="sub" style="margin:2px 0 0">${projWhen(x)}${(x.tools||[]).some(t=>/split/.test(t))?" · split test":""}</div></td><td><div class="xrow"><span class="mono">${esc((x.outs||[])[0]||"")}</span>${x.live&&x.status==="payment_failed"?`<span class="pill off">Payment needed</span><button class="primary ppay" data-i="${i}" type="button">Pay</button>`:x.live&&x.status!=="done"?`<span class="pill ${x.status==="failed"?"off":"next"}">${x.status==="failed"?(x.reason==="stopped"?"Stopped":"Failed"):"Running"}</span><button class="stopbtn pstop" data-i="${i}" type="button"${x.status==="running"?"":" disabled"}>Stop</button>`:(x.live&&!isXlsxRun(x)?`<button class="primary vwl" data-i="${i}" type="button">View</button>`:`<button class="vwp" data-i="${i}" type="button">View</button><button class="primary dlp" data-i="${i}" type="button">Download</button>`)}${x.live&&x.inputs&&x.inputs.length&&!(x.ids||[]).includes("dailylog")?`<button class="pdl" data-i="${i}" type="button" title="Fill in a daily log for this job with the same files">Daily Log</button>`:""}<button class="xdel pdel" data-i="${i}" type="button" aria-label="Delete this ${esc(x.job)} run" title="Delete this run">&times;</button></div></td></tr>`; }).join(""); }).join("")}</tbody></table></div>`
     : '<p class="empty">No projects yet. Upload a job and it will show up here with its Excel file.</p>';
   $("#pvProjects").querySelectorAll(".dlp").forEach(b=>b.onclick=e=>downloadProject(pr[+b.dataset.i],e.target));
+  $("#pvProjects").querySelectorAll(".ptog").forEach(b=>b.onclick=()=>{ const k=b.dataset.g, on=b.getAttribute("aria-expanded")!=="true";
+    b.setAttribute("aria-expanded",on); b.querySelector(".caret").innerHTML=on?"&#9662;":"&#9656;";
+    $("#pvProjects").querySelectorAll("tr.prun").forEach(r=>{ if(r.dataset.g===k) r.hidden=!on; });
+    const o=projOpen(); o[k]=on; try{ localStorage.setItem("buldee-proj-open",JSON.stringify(o)); }catch(e){} });
   $("#pvProjects").querySelectorAll(".pdl").forEach(b=>b.onclick=()=>dlForProject(pr[+b.dataset.i]));
   $("#pvProjects").querySelectorAll(".vwl").forEach(b=>b.onclick=e=>openLogView(pr[+b.dataset.i],e.target));
   $("#pvProjects").querySelectorAll(".vwp").forEach(b=>b.onclick=e=>openProjectView(pr[+b.dataset.i],e.target));
@@ -1487,12 +1502,17 @@ function fillProfile(){
   $("#pvProjects").querySelectorAll(".pstop").forEach(b=>b.onclick=async()=>{ const x=pr[+b.dataset.i]; b.disabled=true; b.textContent="Stopping…"; if(!(await stopRun(x.runId))){ b.textContent="Stop"; b.disabled=false; } });
   $("#pvProjects").querySelectorAll(".ppay").forEach(b=>b.onclick=()=>{ const x=pr[+b.dataset.i]; closeProfile(); retryPay(x.runId,`Your card wasn't charged for ${x.job} (${money(x.bill&&x.bill.chargeCents)}): ${String((x.bill&&x.bill.message)||"it was declined").replace(/\.+$/,"")}.`); });
   $("#pvProjects").querySelectorAll(".pdel").forEach(b=>b.onclick=()=>{ const box=b.parentElement; const i=+b.dataset.i;
-    box.innerHTML='<div class="delask"><span>Delete this project and its Excel file?</span><button type="button" class="danger">Delete</button><button type="button">Cancel</button></div>';
+    box.innerHTML='<div class="delask"><span>Delete this run and its files?</span><button type="button" class="danger">Delete</button><button type="button">Cancel</button></div>';
     const [yes,no]=box.querySelectorAll("button");
     yes.onclick=()=>{ pr.splice(i,1); try{localStorage.setItem("buldee-projects",JSON.stringify(pr));}catch(e){} syncProjects(); fillProfile(); };
     no.onclick=()=>fillProfile(); no.focus(); });
 }
 function openProfile(){ $("#pvDone").textContent=""; if(!user){ $("#regModal").hidden=false; return; } view="profile"; fillProfile(); render(); try{ if(location.hash!=="#profile") history.replaceState(null,"","#profile"); }catch(e){} window.scrollTo(0,0); }
+/* My projects groups runs by job name (a date in front of the name is ignored). */
+function projKey(j){ return String(j||"").replace(/^\d{2}-\d{2}-\d{4}\s*/,"").trim().toLowerCase(); }
+function projOpen(){ try{ return JSON.parse(localStorage.getItem("buldee-proj-open")||"{}")||{}; }catch(e){ return {}; } }
+const RUN_TYPE={"daskal-takeoff":"Take Off",takeoff:"Take Off",estimate:"Estimate",dailylog:"Daily Log",scheduling:"Schedule",schedule:"Schedule",purchase:"Purchase"};
+function runTypes(runs){ const m=new Map(); runs.forEach(x=>{ const ids=(x.ids&&x.ids.length)?x.ids:(x.tools||[]); new Set(ids.map(id=>RUN_TYPE[id]||String(id).replace(/ \(split test\)$/,""))).forEach(t=>m.set(t,(m.get(t)||0)+1)); }); return [...m]; }
 function closeProfile(){ view=null; try{ if(location.hash) history.replaceState(null,"",location.pathname+location.search); }catch(e){} render(); }
 document.querySelectorAll("#toolRow button").forEach(b=>b.onclick=()=>{ if(b.dataset.tool==="dailylog") return startDailyLog(); preTool=b.dataset.tool; $("#picker").click(); });
 $("#ltProfile").onclick=openProfile; $("#meLand").onclick=$("#meWork").onclick=openProfile; $("#meProf").onclick=()=>window.scrollTo(0,0); $("#whoProfile").onclick=openProfile;
