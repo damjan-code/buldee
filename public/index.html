@@ -796,7 +796,7 @@ function route(){
 }
 
 let picked = new Set(); let manual = false; let preTool = null;
-let dlMode=false, pendingDL=false, dly=null; /* Daily log form state (see "Daily Log" below) */
+let dlMode=false, pendingDL=false, dly=null, dlReuse=null; /* Daily log form state (see "Daily Log" below) */
 
 function render(){
   const am=$("#addMore"); if(am){ am.disabled=false; am.textContent="Add more files"; }
@@ -1477,9 +1477,10 @@ function fillProfile(){
   $("#pvTplEdit").textContent = profile ? "Edit company template" : "Set up company template";
   let pr=[]; try{ pr=JSON.parse(localStorage.getItem("buldee-projects")||"[]"); }catch(e){}
   fillRunCosts(pr); backfillTiming(pr);
-  $("#pvProjects").innerHTML = pr.length ? `<div class="tw"><table class="proj"><thead><tr><th>Job name</th><th>Excel file</th></tr></thead><tbody>${pr.map((x,i)=>`<tr><td>${esc(x.job)}${x.sample?' <span class="pill off">Sample</span>':""}<div class="sub" style="margin:2px 0 0">${projWhen(x)} · ${(x.tools||[]).map(esc).join(", ")}</div></td><td><div class="xrow"><span class="mono">${esc((x.outs||[])[0]||"")}</span>${x.live&&x.status==="payment_failed"?`<span class="pill off">Payment needed</span><button class="primary ppay" data-i="${i}" type="button">Pay</button>`:x.live&&x.status!=="done"?`<span class="pill ${x.status==="failed"?"off":"next"}">${x.status==="failed"?(x.reason==="stopped"?"Stopped":"Failed"):"Running"}</span><button class="stopbtn pstop" data-i="${i}" type="button"${x.status==="running"?"":" disabled"}>Stop</button>`:(x.live&&!isXlsxRun(x)?`<button class="primary vwl" data-i="${i}" type="button">View</button>`:`<button class="vwp" data-i="${i}" type="button">View</button><button class="primary dlp" data-i="${i}" type="button">Download</button>`)}<button class="xdel pdel" data-i="${i}" type="button" aria-label="Delete ${esc(x.job)}" title="Delete project">&times;</button></div></td></tr>`).join("")}</tbody></table></div>`
+  $("#pvProjects").innerHTML = pr.length ? `<div class="tw"><table class="proj"><thead><tr><th>Job name</th><th>Files</th></tr></thead><tbody>${pr.map((x,i)=>`<tr><td>${esc(x.job)}${x.sample?' <span class="pill off">Sample</span>':""}<div class="sub" style="margin:2px 0 0">${projWhen(x)} · ${(x.tools||[]).map(esc).join(", ")}</div></td><td><div class="xrow"><span class="mono">${esc((x.outs||[])[0]||"")}</span>${x.live&&x.status==="payment_failed"?`<span class="pill off">Payment needed</span><button class="primary ppay" data-i="${i}" type="button">Pay</button>`:x.live&&x.status!=="done"?`<span class="pill ${x.status==="failed"?"off":"next"}">${x.status==="failed"?(x.reason==="stopped"?"Stopped":"Failed"):"Running"}</span><button class="stopbtn pstop" data-i="${i}" type="button"${x.status==="running"?"":" disabled"}>Stop</button>`:(x.live&&!isXlsxRun(x)?`<button class="primary vwl" data-i="${i}" type="button">View</button>`:`<button class="vwp" data-i="${i}" type="button">View</button><button class="primary dlp" data-i="${i}" type="button">Download</button>`)}${x.live&&x.inputs&&x.inputs.length&&!(x.ids||[]).includes("dailylog")?`<button class="pdl" data-i="${i}" type="button" title="Fill in a daily log for this job with the same files">Daily Log</button>`:""}<button class="xdel pdel" data-i="${i}" type="button" aria-label="Delete ${esc(x.job)}" title="Delete project">&times;</button></div></td></tr>`).join("")}</tbody></table></div>`
     : '<p class="empty">No projects yet. Upload a job and it will show up here with its Excel file.</p>';
   $("#pvProjects").querySelectorAll(".dlp").forEach(b=>b.onclick=e=>downloadProject(pr[+b.dataset.i],e.target));
+  $("#pvProjects").querySelectorAll(".pdl").forEach(b=>b.onclick=()=>dlForProject(pr[+b.dataset.i]));
   $("#pvProjects").querySelectorAll(".vwl").forEach(b=>b.onclick=e=>openLogView(pr[+b.dataset.i],e.target));
   $("#pvProjects").querySelectorAll(".vwp").forEach(b=>b.onclick=e=>openProjectView(pr[+b.dataset.i],e.target));
   pr.filter(x=>x.live&&x.runId&&x.status!=="done"&&x.status!=="failed"&&x.status!=="payment_failed").forEach(x=>pollRun(x.runId));
@@ -2126,7 +2127,7 @@ async function runLive(job,tool,markup,dlog){
   const tid=est?"estimate":daily?"dailylog":"daskal-takeoff", split=!est&&!daily&&SPLIT_TEST;
   const s=SKILLS.find(k=>k.id===tid);
   const card=document.createElement("div"); card.className="job-run";
-  card.innerHTML=`<h4><span>${s.name} <code class="skilltag">/${tid}</code></span><span class="runctl"><span class="pill next">Running</span><button class="stopbtn" type="button" disabled title="Stop is available while the run is working">Stop</button></span></h4><ul class="steps"><li class="active">${files.length?`Uploading ${files.length} file${files.length>1?"s":""}`:"No photos or files to upload"}</li><li>${daily?"Writing the daily log and supplementary sheet on Anthropic (usually 3 to 10 minutes)":est?`Pricing the job at ${markup}% markup (runs the takeoff first if you didn't upload one; often 30 to 90 minutes)`:SPLIT_TEST?"Split take off (test): the lead agent reads the set, then trade agents work in parallel and their tabs are merged":"Running the takeoff on Anthropic (often 20 to 60 minutes)"}</li><li>${daily?"Saving the daily log as Word and PDF":"Saving the Excel file on the Buldee Estimate Template"}</li></ul><p class="sub" id="liveMsg" style="margin:8px 0 0"></p>`;
+  card.innerHTML=`<h4><span>${s.name} <code class="skilltag">/${tid}</code></span><span class="runctl"><span class="pill next">Running</span><button class="stopbtn" type="button" disabled title="Stop is available while the run is working">Stop</button></span></h4><ul class="steps"><li class="active">${files.length?`Uploading ${files.length} file${files.length>1?"s":""}`:daily&&dlReuse&&dlReuse.inputs&&dlReuse.inputs.length?`Using the ${dlReuse.inputs.length} file${dlReuse.inputs.length>1?"s":""} uploaded for this job's take off`:"No photos or files to upload"}</li><li>${daily?"Writing the daily log and supplementary sheet on Anthropic (usually 3 to 10 minutes)":est?`Pricing the job at ${markup}% markup (runs the takeoff first if you didn't upload one; often 30 to 90 minutes)`:SPLIT_TEST?"Split take off (test): the lead agent reads the set, then trade agents work in parallel and their tabs are merged":"Running the takeoff on Anthropic (often 20 to 60 minutes)"}</li><li>${daily?"Saving the daily log as Word and PDF":"Saving the Excel file on the Buldee Estimate Template"}</li></ul><p class="sub" id="liveMsg" style="margin:8px 0 0"></p>`;
   log.appendChild(card);
   const lis=card.querySelectorAll("li"), pill=card.querySelector(".pill"), msg=card.querySelector("#liveMsg"), stopB=card.querySelector(".stopbtn");
   const fail=t=>{ stopB.disabled=true; pill.className="pill off"; pill.textContent="Stopped"; msg.textContent=t; $("#run").disabled=false; };
@@ -2159,13 +2160,17 @@ async function runLive(job,tool,markup,dlog){
       blobs.push(await sr.json());
     }
   }catch(e){ console.error("Buldee upload failed",e); return fail("Upload failed: "+(e&&e.message||e)+". Press Run selected tools to try again."); }
+  /* Damjan 2026-12-07: a daily log for a job reuses the files uploaded for its take off (plus any new photos). */
+  const reuse=daily&&dlReuse&&dlReuse.inputs?dlReuse.inputs:[];
+  if(reuse.length){ const have=new Set(blobs.map(b=>b.name.toLowerCase())); blobs=blobs.concat(reuse.filter(b=>!have.has(String(b.name).toLowerCase()))); }
+  const inputs=blobs.map(b=>({fileId:b.fileId,name:b.name,sig:b.sig})), inputNames=files.map(f=>({name:f.name,kind:f.kind})).concat(reuse.length?(dlReuse.names||[]):[]);
   lis[0].className="done"; lis[1].className="active"; msg.textContent="Starting the run…";
   // Each user's own company template goes on their outputs: the logo is sent as PNG whatever format it was uploaded in.
   const company=profile?{name:profile.name,slogan:profile.slogan,addr:profile.addr,tel:profile.tel,fax:profile.fax,email:profile.email,web:profile.web,color:profile.color,logo:await logoPng(profile.logo)}:null;
-  let r; try{ r=await liveFetch("/api/runs",{method:"POST",headers:Object.assign({"content-type":"application/json"},sess?{authorization:"Bearer "+sess}:{}),body:JSON.stringify({job,files:blobs,company,tool,markup,free,split,log:daily?dlog:undefined,project:{job:$("#jobName").value.trim(),named:true,uploadedAt:upAt,date:upAt.slice(0,10),ids:[tid],markup,tools:[s.name+(split?" (split test)":"")],outs:[xname],free:!!free,split}})}); }catch(e){ return fail("Couldn't reach Buldee. Check your connection."); }
+  let r; try{ r=await liveFetch("/api/runs",{method:"POST",headers:Object.assign({"content-type":"application/json"},sess?{authorization:"Bearer "+sess}:{}),body:JSON.stringify({job,files:blobs,company,tool,markup,free,split,log:daily?dlog:undefined,project:{job:$("#jobName").value.trim(),named:true,uploadedAt:upAt,date:upAt.slice(0,10),ids:[tid],markup,tools:[s.name+(split?" (split test)":"")],outs:[xname],free:!!free,split,inputs,inputNames}})}); }catch(e){ return fail("Couldn't reach Buldee. Check your connection."); }
   if(!r.ok){ const d=await r.json().catch(()=>({})); if(daily&&d.error==="not_configured") return fail("Daily Log isn't switched on for live runs yet. Your answers are kept: try again later."); return fail(d.error==="access_code"?"That access code didn't work.":d.error==="card_required"?"Add a card first, then press Run selected tools again.":"The run couldn't start ("+(d.detail?d.detail:(d.error||r.status))+"). You weren't charged."); }
   const {runId,outFile}=await r.json(); if(daily&&outFile) xname=outFile;
-  const rec={job:$("#jobName").value.trim(),named:true,uploadedAt:upAt,date:new Date().toISOString().slice(0,10),sample:false,ids:[tid],markup,tools:[s.name+(split?" (split test)":"")],outs:[xname],live:true,runId,status:"running",free:!!free,split};
+  const rec={job:$("#jobName").value.trim(),named:true,uploadedAt:upAt,date:new Date().toISOString().slice(0,10),sample:false,ids:[tid],markup,tools:[s.name+(split?" (split test)":"")],outs:[xname],live:true,runId,status:"running",free:!!free,split,inputs,inputNames};
   if(daily) dlDone(job,dlog);
   saveProjects(pr=>pr.unshift(rec));
   if(free) useFree();
@@ -2342,7 +2347,12 @@ function dlFileName(job,date){ const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(date||""
 function dlKey(job){ return String(job||"").trim().toLowerCase(); }
 function dlJobs(){ try{ return JSON.parse(localStorage.getItem("buldee-dl-jobs")||"{}")||{}; }catch(e){ return {}; } }
 function dlSave(){ if(!dly) return; try{ localStorage.setItem("buldee-dl-draft",JSON.stringify(dly)); }catch(e){} }
-function dlPhotos(){ return files.filter(f=>f.kind==="photos"); }
+function dlPhotos(){ return files.filter(f=>f.kind==="photos").concat(dlReuse?(dlReuse.names||[]).filter(f=>f.kind==="photos"):[]); }
+/* The latest take off or estimate run for this job name that kept its uploaded files (Damjan 2026-12-07). */
+const dlBare=j=>dlKey(String(j||"").replace(/^\d{2}-\d{2}-\d{4}\s*/,""));
+function dlProjectFor(job){ if(!dlBare(job)) return null; let pr=[]; try{ pr=JSON.parse(localStorage.getItem("buldee-projects")||"[]"); }catch(e){}
+  return pr.find(x=>x.live&&!(x.ids||[]).includes("dailylog")&&x.inputs&&x.inputs.length&&dlBare(x.job)===dlBare(job))||null; }
+function dlUseProject(job){ const x=dlProjectFor(job); dlReuse=x?{job:x.job,inputs:x.inputs,names:x.inputNames||x.inputs.map(b=>({name:b.name}))}:null; return dlReuse; }
 function dlWorked(){ return !dlNone(dly.answers.work)||!dlNone(dly.answers.crew); }
 function dlPhotoText(){ const n=dlPhotos().length; return n?`${n} photo${n>1?"s":""} attached${dly.answers.photosLater?", more to be attached":""}`:dly.answers.photosLater?"To be attached":"None"; }
 /* Opens the job page on a daily log. From the start page (no files) or from "Run selected tools" with files. */
@@ -2355,20 +2365,29 @@ function startDailyLog(withFiles){
   if(!dly){ try{ const d=JSON.parse(localStorage.getItem("buldee-dl-draft")||"null"); if(d&&d.date===dlToday()&&(!job||dlKey(d.job)===dlKey(job))) dly=d; }catch(e){} }
   if(dly&&dly.job&&!job) $("#jobName").value=dly.job;
   if(!dly||(job&&dlKey(dly.job)!==dlKey(job))) dly=dlNew(job);
-  if(!$("#jobName").value.trim()) askJobName();
+  if(!$("#jobName").value.trim()) askJobName(); else dlUseProject($("#jobName").value.trim());
   dlShow(); $(".job").scrollIntoView({block:"start",behavior:"smooth"});
 }
+/* My projects > Daily Log: the job name entered for the take off, and its uploaded files. */
+function dlForProject(x){ if(!x) return;
+  if(view==="profile"){ view=null; try{ if(location.hash) history.replaceState(null,"",location.pathname+location.search); }catch(e){} }
+  files=[]; isSample=false; $("#jobName").value=x.job||""; if(dly&&dlKey(dly.job)!==dlKey(x.job)) dly=null;
+  startDailyLog(true); }
 function dlNew(job){ const known=dlJobs()[dlKey(job)]||{};
   return {job, date:dlToday(), preparedBy:known.preparedBy||(user&&([user.first,user.last].filter(Boolean).join(" ")||user.name))||"", header:Object.assign({},known.header||{}), weather:{}, answers:{}, step:-1}; }
 /* The job name lives in the Job bar; a new job name loads that job's saved project info. */
 $("#jobName").addEventListener("change",()=>{ if(!dlMode||!dly) return; const j=$("#jobName").value.trim(); if(dlKey(j)===dlKey(dly.job)) return;
-  const known=dlJobs()[dlKey(j)]; dly.job=j;
+  const known=dlJobs()[dlKey(j)]; dly.job=j; dlUseProject(j); dlReuseNote();
   /* Another job this browser has logged before: put its saved project info in the form, without redrawing it. */
   if(known&&dly.step===-1){ DL_HEADER.forEach(([k])=>{ const i=$("#dl-h-"+k), v=(known.header||{})[k]; if(i&&v&&!i.value.trim()) i.value=v; }); const pb=$("#dl-prep"); if(pb&&known.preparedBy&&!pb.value.trim()) pb.value=known.preparedBy; }
   dlSave(); });
+/* Under the daily log: which files from the take off it will use. */
+function dlReuseNote(){ const c=$("#dlCard"); if(!c) return; let n=$("#dl-reuse"); if(!dlReuse){ if(n) n.remove(); return; }
+  if(!n){ n=document.createElement("p"); n.className="sub"; n.id="dl-reuse"; c.appendChild(n); }
+  n.textContent=`Uses the ${dlReuse.inputs.length} file${dlReuse.inputs.length>1?"s":""} uploaded for the take off of ${dlReuse.job}. Add today's photos as well.`; }
 function dlCard(){ let c=$("#dlCard"); if(!c){ $("#log").innerHTML=""; c=document.createElement("div"); c.className="job-run dl"; c.id="dlCard"; $("#log").appendChild(c); } return c; }
 function dlRefresh(){ if(dly&&$("#dlCard")&&DL_QS[dly.step]&&DL_QS[dly.step].photos) dlShow(); }
-function dlShow(){ if(!dly) return; const c=dlCard(); if(dly.step<0) return dlHeader(c); if(dly.step>=DL_QS.length) return dlReview(c); dlAsk(c); }
+function dlShow(){ if(!dly) return; const c=dlCard(); if(dly.step<0) dlHeader(c); else if(dly.step>=DL_QS.length) dlReview(c); else dlAsk(c); dlReuseNote(); }
 const dlHead=t=>`<h4><span>Daily log <code class="skilltag">/dailylog</code></span><span class="pill next">${t}</span></h4>`;
 /* Step 1 (Damjan 2026-12-07): project info and weather are filled in from the job address (saved info for
    this job, the National Weather Service, and an online lookup of the project), and the user only confirms
@@ -2469,7 +2488,7 @@ function dlReview(c){
   $("#dl-build").onclick=dlBuild;
 }
 function dlPayload(){ const a={}; DL_QS.forEach(f=>a[f.k]=f.photos?dlPhotoText():(dlNone(dly.answers[f.k])?"None":dly.answers[f.k]));
-  return {job:dly.job,date:dly.date,preparedBy:dly.preparedBy,header:dly.header,weather:dly.weather,answers:a,photos:dlPhotos().map(p=>p.name),files:files.map(f=>({name:f.name,kind:KINDS[f.kind]||f.kind}))}; }
+  return {job:dly.job,date:dly.date,preparedBy:dly.preparedBy,header:dly.header,weather:dly.weather,answers:a,photos:dlPhotos().map(p=>p.name),files:files.map(f=>({name:f.name,kind:KINDS[f.kind]||f.kind})).concat(dlReuse?(dlReuse.names||[]).map(f=>({name:f.name,kind:KINDS[f.kind]||f.kind||"Job file",from:"take off"})):[])}; }
 async function dlBuild(){
   const job=($("#jobName").value.trim()||dly.job||"Job").replace(/^\d{2}-\d{2}-\d{4}\s*/,""), log=dlPayload();
   if(files.length&&files.every(f=>FILEMAP.has(f.name))||!files.length){ if((await liveReady()).dailylog) return runLive(job,"dailylog",null,log); }
@@ -2482,7 +2501,7 @@ async function dlBuild(){
   const saved=document.createElement("p"); saved.className="savednote"; saved.innerHTML='&#10003; Added to My projects. <a href="#profile">Go to My projects</a>'; lg.appendChild(saved);
   saveProjects(pr=>pr.unshift(rec)); dlDone(job,log);
 }
-function dlDone(){ dly=null; try{ localStorage.removeItem("buldee-dl-draft"); }catch(e){} }
+function dlDone(){ dly=null; dlReuse=null; try{ localStorage.removeItem("buldee-dl-draft"); }catch(e){} }
 /* The daily log as Excel, built in the browser (used when live runs aren't switched on). */
 function dlWorkbook(wb,p,d,job){
   const ws=wb.addWorksheet("Daily Log"); ws.columns=[{width:34},{width:70}];
