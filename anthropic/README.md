@@ -72,3 +72,18 @@ In Vercel add:
 | `BULDEE_SITE_URL` | optional, defaults to `https://buldee.ai` (where Stripe sends people back) |
 
 Charges show in the Stripe dashboard under Payments, each with the run id, the Anthropic cost and the markup in its metadata.
+
+## Google sign-in
+
+The Google logo sends people to Google's own sign-in page, where they enter their Gmail address and password (Buldee never sees the password). Google sends back their name and verified email.
+
+1. In [Google Cloud Console](https://console.cloud.google.com/), create a project (e.g. "Buldee"), then open **APIs & Services → OAuth consent screen**: app name Buldee, support email, authorized domain `buldee.ai`, scopes `openid`, `email`, `profile`. Publish the app (In production) so anyone with a Google account can sign in.
+2. **APIs & Services → Credentials → Create credentials → OAuth client ID**, type **Web application**. Authorized redirect URI: `https://buldee.ai/api/auth/google-callback`.
+3. In Vercel add:
+
+| Vercel env var | Value |
+| --- | --- |
+| `GOOGLE_CLIENT_ID` | the client ID (ends in `.apps.googleusercontent.com`) |
+| `GOOGLE_CLIENT_SECRET` | the client secret |
+
+Then redeploy. Until both are set, the Google logo shows "Google sign-in isn't switched on yet."
