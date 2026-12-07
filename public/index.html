@@ -1477,10 +1477,10 @@ function fillProfile(){
   $("#pvTplEdit").textContent = profile ? "Edit company template" : "Set up company template";
   let pr=[]; try{ pr=JSON.parse(localStorage.getItem("buldee-projects")||"[]"); }catch(e){}
   fillRunCosts(pr); backfillTiming(pr);
-  $("#pvProjects").innerHTML = pr.length ? `<div class="tw"><table class="proj"><thead><tr><th>Job name</th><th>Excel file</th></tr></thead><tbody>${pr.map((x,i)=>`<tr><td>${esc(x.job)}${x.sample?' <span class="pill off">Sample</span>':""}<div class="sub" style="margin:2px 0 0">${projWhen(x)} · ${(x.tools||[]).map(esc).join(", ")}</div></td><td><div class="xrow"><span class="mono">${esc((x.outs||[])[0]||"")}</span>${x.live&&x.status==="payment_failed"?`<span class="pill off">Payment needed</span><button class="primary ppay" data-i="${i}" type="button">Pay</button>`:x.live&&x.status!=="done"?`<span class="pill ${x.status==="failed"?"off":"next"}">${x.status==="failed"?(x.reason==="stopped"?"Stopped":"Failed"):"Running"}</span><button class="stopbtn pstop" data-i="${i}" type="button"${x.status==="running"?"":" disabled"}>Stop</button>`:(x.live&&!isXlsxRun(x)?(x.files||[]).map((f,j)=>`<button class="${j?"":"primary "}dlf" data-i="${i}" data-f="${j}" type="button">Download ${esc(fileExt(f.name))}</button>`).join(""):`<button class="vwp" data-i="${i}" type="button">View</button><button class="primary dlp" data-i="${i}" type="button">Download</button>`)}<button class="xdel pdel" data-i="${i}" type="button" aria-label="Delete ${esc(x.job)}" title="Delete project">&times;</button></div></td></tr>`).join("")}</tbody></table></div>`
+  $("#pvProjects").innerHTML = pr.length ? `<div class="tw"><table class="proj"><thead><tr><th>Job name</th><th>Excel file</th></tr></thead><tbody>${pr.map((x,i)=>`<tr><td>${esc(x.job)}${x.sample?' <span class="pill off">Sample</span>':""}<div class="sub" style="margin:2px 0 0">${projWhen(x)} · ${(x.tools||[]).map(esc).join(", ")}</div></td><td><div class="xrow"><span class="mono">${esc((x.outs||[])[0]||"")}</span>${x.live&&x.status==="payment_failed"?`<span class="pill off">Payment needed</span><button class="primary ppay" data-i="${i}" type="button">Pay</button>`:x.live&&x.status!=="done"?`<span class="pill ${x.status==="failed"?"off":"next"}">${x.status==="failed"?(x.reason==="stopped"?"Stopped":"Failed"):"Running"}</span><button class="stopbtn pstop" data-i="${i}" type="button"${x.status==="running"?"":" disabled"}>Stop</button>`:(x.live&&!isXlsxRun(x)?`<button class="primary vwl" data-i="${i}" type="button">View</button>`:`<button class="vwp" data-i="${i}" type="button">View</button><button class="primary dlp" data-i="${i}" type="button">Download</button>`)}<button class="xdel pdel" data-i="${i}" type="button" aria-label="Delete ${esc(x.job)}" title="Delete project">&times;</button></div></td></tr>`).join("")}</tbody></table></div>`
     : '<p class="empty">No projects yet. Upload a job and it will show up here with its Excel file.</p>';
   $("#pvProjects").querySelectorAll(".dlp").forEach(b=>b.onclick=e=>downloadProject(pr[+b.dataset.i],e.target));
-  $("#pvProjects").querySelectorAll(".dlf").forEach(b=>b.onclick=e=>liveDownload(pr[+b.dataset.i],e.target,+b.dataset.f));
+  $("#pvProjects").querySelectorAll(".vwl").forEach(b=>b.onclick=e=>openLogView(pr[+b.dataset.i],e.target));
   $("#pvProjects").querySelectorAll(".vwp").forEach(b=>b.onclick=e=>openProjectView(pr[+b.dataset.i],e.target));
   pr.filter(x=>x.live&&x.runId&&x.status!=="done"&&x.status!=="failed"&&x.status!=="payment_failed").forEach(x=>pollRun(x.runId));
   $("#pvProjects").querySelectorAll(".pstop").forEach(b=>b.onclick=async()=>{ const x=pr[+b.dataset.i]; b.disabled=true; b.textContent="Stopping…"; if(!(await stopRun(x.runId))){ b.textContent="Stop"; b.disabled=false; } });
@@ -2026,7 +2026,7 @@ function downloadProject(rec,btn){ if(rec&&rec.live) return liveDownload(rec,btn
 const FILEMAP=new Map();
 function keepFiles(list){ list.forEach(f=>{ if(f&&f.name&&typeof f.size==="number") FILEMAP.set(f.name,f); }); return list; }
 let liveP=null;
-function liveReady(){ if(!liveP) liveP=fetch("/api/runs",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(d=>{ BILLING=(d&&d.billing)||null; updateBadge(); if(view==="profile") fillProfile(); return {takeoff:!!(d&&d.ready),estimate:!!(d&&d.estimate),dailylog:!!(d&&d.dailylog),dailylogTemplate:(d&&d.dailylogTemplate)||null}; }).catch(()=>({takeoff:false,estimate:false,dailylog:false,dailylogTemplate:null})); return liveP; }
+function liveReady(){ if(!liveP) liveP=fetch("/api/runs",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(d=>{ BILLING=(d&&d.billing)||null; updateBadge(); if(view==="profile") fillProfile(); return {takeoff:!!(d&&d.ready),estimate:!!(d&&d.estimate),dailylog:!!(d&&d.dailylog)}; }).catch(()=>({takeoff:false,estimate:false,dailylog:false})); return liveP; }
 liveReady();
 /* Paid runs need the access code. Check it on the server first, and ask for it in a box on the page if it's missing or wrong. */
 async function ensureCode(){
@@ -2120,7 +2120,7 @@ async function runLive(job,tool,markup,dlog){
   const tid=est?"estimate":daily?"dailylog":"daskal-takeoff", split=!est&&!daily&&SPLIT_TEST;
   const s=SKILLS.find(k=>k.id===tid);
   const card=document.createElement("div"); card.className="job-run";
-  card.innerHTML=`<h4><span>${s.name} <code class="skilltag">/${tid}</code></span><span class="runctl"><span class="pill next">Running</span><button class="stopbtn" type="button" disabled title="Stop is available while the run is working">Stop</button></span></h4><ul class="steps"><li class="active">${files.length?`Uploading ${files.length} file${files.length>1?"s":""}`:"No photos or files to upload"}</li><li>${daily?"Writing the daily log and supplementary sheet on Anthropic (usually 3 to 10 minutes)":est?`Pricing the job at ${markup}% markup (runs the takeoff first if you didn't upload one; often 30 to 90 minutes)`:SPLIT_TEST?"Split take off (test): the lead agent reads the set, then trade agents work in parallel and their tabs are merged":"Running the takeoff on Anthropic (often 20 to 60 minutes)"}</li><li>${daily?"Saving the daily log Excel file":"Saving the Excel file on the Buldee Estimate Template"}</li></ul><p class="sub" id="liveMsg" style="margin:8px 0 0"></p>`;
+  card.innerHTML=`<h4><span>${s.name} <code class="skilltag">/${tid}</code></span><span class="runctl"><span class="pill next">Running</span><button class="stopbtn" type="button" disabled title="Stop is available while the run is working">Stop</button></span></h4><ul class="steps"><li class="active">${files.length?`Uploading ${files.length} file${files.length>1?"s":""}`:"No photos or files to upload"}</li><li>${daily?"Writing the daily log and supplementary sheet on Anthropic (usually 3 to 10 minutes)":est?`Pricing the job at ${markup}% markup (runs the takeoff first if you didn't upload one; often 30 to 90 minutes)`:SPLIT_TEST?"Split take off (test): the lead agent reads the set, then trade agents work in parallel and their tabs are merged":"Running the takeoff on Anthropic (often 20 to 60 minutes)"}</li><li>${daily?"Saving the daily log as Word and PDF":"Saving the Excel file on the Buldee Estimate Template"}</li></ul><p class="sub" id="liveMsg" style="margin:8px 0 0"></p>`;
   log.appendChild(card);
   const lis=card.querySelectorAll("li"), pill=card.querySelector(".pill"), msg=card.querySelector("#liveMsg"), stopB=card.querySelector(".stopbtn");
   const fail=t=>{ stopB.disabled=true; pill.className="pill off"; pill.textContent="Stopped"; msg.textContent=t; $("#run").disabled=false; };
@@ -2172,7 +2172,7 @@ async function runLive(job,tool,markup,dlog){
     msg.textContent=free?`Free take off (${freeLeft()} left).`:billText(x&&x.bill);
     const xf=document.createElement("div"); xf.className="xfile";
     xf.innerHTML=`<div class="xicon">XLSX</div><div class="xbody"><b>${esc(xname)}</b><span>${daily?"Daily log with a supplementary sheet of open RFIs, PCOs and bulletins":(est?"Priced estimate":"Takeoff")+" on the Buldee Estimate Template"}</span></div>`;
-    log.appendChild(xf); if(!isXlsxRun(x)){ xf.querySelector(".xicon").textContent=fileExt(x.files[0].name); fileButtons(xf,x); } else viewFirst(xf,x);
+    log.appendChild(xf); if(!isXlsxRun(x)){ xf.querySelector(".xicon").textContent="DOCX"; xf.querySelector(".xbody span").textContent="Daily log as Word and PDF, with a supplementary sheet of open RFIs, PCOs and bulletins"; logViewBtn(xf,x); } else viewFirst(xf,x);
     const saved=document.createElement("p"); saved.className="savednote"; saved.innerHTML='&#10003; Added to My projects. <a href="#profile">Go to My projects</a>'; log.appendChild(saved);
     $("#run").disabled=false;
   },onFail:reason=>fail(reason==="stopped"?"You stopped this run. You weren't charged.":reason==="budget_reached"?"The run hit its spending cap before finishing. You were not charged.":"The run stopped before finishing ("+reason+"). You were not charged."),
@@ -2266,10 +2266,35 @@ async function pollRun(runId,cb){
   }
 }
 
-/* A daily log filled from a Word template comes back as Word plus PDF (Damjan 2026-12-07: one site-wide template in Vercel). */
+/* A daily log comes back as Word plus PDF (Damjan 2026-12-07): View opens it in a new tab, where it can be downloaded as Word or PDF. */
 function fileExt(n){ const m=/\.([a-z0-9]+)$/i.exec(n||""); const e=m?m[1].toLowerCase():""; return e==="docx"?"Word":e==="pdf"?"PDF":e==="xlsx"?"Excel":e.toUpperCase(); }
 function isXlsxRun(x){ const f=x&&x.files&&x.files[0]; return !f||/\.xlsx$/i.test(f.name); }
-function fileButtons(box,rec){ (rec.files||[]).forEach((f,j)=>{ const b=document.createElement("button"); b.type="button"; b.className=j?"dlx":"primary dlx"; b.textContent="Download "+fileExt(f.name); b.onclick=e=>liveDownload(rec,e.target,j); box.appendChild(b); }); }
+function logViewBtn(box,rec){ const b=document.createElement("button"); b.type="button"; b.className="primary vwx"; b.textContent="View"; b.onclick=e=>openLogView(rec,e.target); box.appendChild(b); }
+async function openLogView(rec,btn){
+  const fs=rec.files||[], pdf=fs.find(f=>/\.pdf$/i.test(f.name)), word=fs.find(f=>/\.docx$/i.test(f.name));
+  if(!pdf&&!word){ dlSay(btn,"Not ready yet."); return; }
+  // Open the tab right away (inside the click) so the browser doesn't block it, then fill it in.
+  const w=window.open("","_blank");
+  if(!w){ dlSay(btn,"Your browser blocked the new tab. Allow pop-ups for buldee.ai and press View again."); return; }
+  const title=(pdf||word).name.replace(/\.(pdf|docx)$/i,"");
+  w.document.write(`<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><style>
+    *{box-sizing:border-box}body{margin:0;font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#eef1f5;color:#1b2430;height:100vh;display:flex;flex-direction:column}
+    header{display:flex;align-items:center;gap:10px;padding:10px 16px;background:#fff;border-bottom:1px solid #d9dee6;flex-wrap:wrap}
+    header b{font-size:15px;flex:1;min-width:200px}a.btn{display:inline-block;padding:8px 14px;border-radius:999px;border:1px solid #1F477B;color:#1F477B;text-decoration:none;font-weight:600}
+    a.btn.primary{background:#1F477B;color:#fff}a.btn[aria-disabled=true]{opacity:.45;pointer-events:none}
+    main{flex:1;display:flex}iframe{flex:1;border:0;width:100%;background:#525659}#msg{margin:auto;color:#5a6575}</style></head>
+    <body><header><b>${esc(title)}</b><a class="btn primary" id="dw" aria-disabled="true">Download Word</a><a class="btn" id="dp" aria-disabled="true">Download PDF</a></header><main><p id="msg">Opening the daily log…</p></main></body></html>`);
+  w.document.close();
+  const get=async f=>{ const r=await liveFetch(`/api/run-file?id=${encodeURIComponent(rec.runId)}&file=${encodeURIComponent(f.id)}`); if(!r.ok) throw new Error(r.status===402?"This run isn't paid yet. Pay for it in My profile, then press View again.":"Couldn't load "+f.name+" ("+r.status+")."); return r.arrayBuffer(); };
+  try{
+    const [pb,wb]=await Promise.all([pdf?get(pdf):null,word?get(word):null]);
+    const doc=w.document, mk=(buf,type)=>w.URL.createObjectURL(new w.Blob([buf],{type}));
+    if(wb){ const a=doc.getElementById("dw"); a.href=mk(wb,"application/vnd.openxmlformats-officedocument.wordprocessingml.document"); a.download=word.name; a.removeAttribute("aria-disabled"); } else doc.getElementById("dw").remove();
+    if(pb){ const u=mk(pb,"application/pdf"), a=doc.getElementById("dp"); a.href=u; a.download=pdf.name; a.removeAttribute("aria-disabled");
+      const f=doc.createElement("iframe"); f.title=title; f.src=u; const m=doc.querySelector("main"); m.innerHTML=""; m.appendChild(f); }
+    else { doc.getElementById("dp").remove(); doc.getElementById("msg").textContent="The PDF isn't there, so it can't be shown here. Download the Word file to open it."; }
+  }catch(e){ try{ w.document.getElementById("msg").textContent=e&&e.message||"Couldn't open the daily log. Try again."; }catch(_){} }
+}
 async function liveDownload(rec,btn,idx){
   const f=(rec.files||[])[idx||0];
   if(!f){ dlSay(btn,"Not ready yet."); return; }
@@ -2428,14 +2453,13 @@ function dlAsk(c){
 function dlReview(c){
   const rows=[["Job",dly.job],["Date",dly.date],["Prepared by",dly.preparedBy]].concat(DL_HEADER.map(([k,l])=>[l,dly.header[k]]))
     .concat([["Weather",[dly.weather.conditions,dly.weather.highF!==""&&dly.weather.highF!=null?`High ${dly.weather.highF}°F`:"",dly.weather.lowF!==""&&dly.weather.lowF!=null?`Low ${dly.weather.lowF}°F`:"",dly.weather.precip&&"Precipitation: "+dly.weather.precip,dly.weather.wind&&"Wind: "+dly.weather.wind].filter(Boolean).join(" · ")]]);
-  c.innerHTML=dlHead("Review")+`<p class="sub" id="dl-revtxt">Here is the whole log. Fix anything, then build it. Buldee puts it on your letterhead with a supplementary sheet of open RFIs, PCOs and bulletins from your files.</p>
+  c.innerHTML=dlHead("Review")+`<p class="sub" id="dl-revtxt">Here is the whole log. Fix anything, then build it. Buldee builds it on the daily log template, as Word and PDF on your letterhead, with a supplementary sheet of open RFIs, PCOs and bulletins from your files.</p>
   <div class="tw"><table class="dl-rev"><tbody>${rows.map(([k,v])=>`<tr><th>${esc(k)}</th><td>${esc(v||"")||'<span class="warn">⚠️ Not filled in</span>'}</td><td>${k==="Job"?"":`<button type="button" class="linkish" data-s="-1">Edit</button>`}</td></tr>`).join("")}
   ${DL_QS.map((f,i)=>`<tr><th>${esc(f.l)}</th><td class="pre">${esc(f.photos?dlPhotoText():(dlNone(dly.answers[f.k])?"None":dly.answers[f.k]))}</td><td><button type="button" class="linkish" data-s="${i}">Edit</button></td></tr>`).join("")}</tbody></table></div>
   <div class="dl-nav"><button type="button" id="dl-back">Back</button><button class="primary" type="button" id="dl-build">Build daily log</button></div><p class="sub dl-err" id="dl-err" role="status"></p>`;
   c.querySelectorAll("[data-s]").forEach(b=>b.onclick=()=>{ dly.step=+b.dataset.s; dly.review=true; dlSave(); dlShow(); });
   $("#dl-back").onclick=()=>{ dly.review=false; dly.step=DL_QS.length-1; dlSave(); dlShow(); };
   $("#dl-build").onclick=dlBuild;
-  liveReady().then(l=>{ const t=$("#dl-revtxt"); if(t&&l.dailylog&&l.dailylogTemplate) t.textContent=`Here is the whole log. Fix anything, then build it. Buldee fills in the daily log template (${l.dailylogTemplate}) with a supplementary sheet of open RFIs, PCOs and bulletins from your files.`; });
 }
 function dlPayload(){ const a={}; DL_QS.forEach(f=>a[f.k]=f.photos?dlPhotoText():(dlNone(dly.answers[f.k])?"None":dly.answers[f.k]));
   return {job:dly.job,date:dly.date,preparedBy:dly.preparedBy,header:dly.header,weather:dly.weather,answers:a,photos:dlPhotos().map(p=>p.name),files:files.map(f=>({name:f.name,kind:KINDS[f.kind]||f.kind}))}; }
