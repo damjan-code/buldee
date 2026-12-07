@@ -8,7 +8,7 @@ log.json (every key optional except job and date_long):
 {
   "job": "Highlawn Pavilion",
   "date_long": "Friday, December 4, 2026",
-  "company": {"name": "", "slogan": "", "address": "", "tel": "", "fax": "", "email": "", "web": "", "logo": "/path/logo.png"},
+  "company": {"name": "", "slogan": "", "address": "", "tel": "", "fax": "", "email": "", "web": "", "color": "#5b9bd5", "logo": "/path/logo.png"},
   "project": [["Project", "..."], ["Job number", "..."], ["Address", "..."], ["Owner", "..."],
               ["General contractor", "... · Superintendent: ..."], ["Architect / engineer", "..."], ["Scope", "..."], ["Prepared by", "..."]],
   "weather": [["Conditions", "..."], ["Temperature (high / low)", "..."], ["Precipitation / wind", "..."], ["Weather delays or impacts", "None"]],
@@ -53,7 +53,8 @@ def set_font(run, size=10.5, bold=False, italic=False, color=None):
         run.font.color.rgb = color
 
 
-def para_border(p, side="bottom", color=RULE, size=8):
+def para_border(p, side="bottom", color=None, size=8):
+    color = color or RULE
     pPr = p._p.get_or_add_pPr()
     bdr = pPr.find(qn("w:pBdr"))
     if bdr is None:
@@ -178,6 +179,11 @@ def grid(doc, header, rows, col_w):
 
 
 def letterhead(doc, c):
+    # The user's brand colour (company template) for the rules and the footer line; Daskal's light blue otherwise.
+    global RULE
+    col = str(c.get("color") or "").lstrip("#")
+    if len(col) == 6 and all(ch in "0123456789abcdefABCDEF" for ch in col):
+        RULE = col.upper()
     sec = doc.sections[0]
     sec.top_margin = Inches(0.6)
     sec.bottom_margin = Inches(0.6)
@@ -230,7 +236,7 @@ def letterhead(doc, c):
         fp = sec.footer.paragraphs[0]
         fp.alignment = WD_ALIGN_PARAGRAPH.CENTER
         para_border(fp, "top", RULE, 6)
-        set_font(fp.add_run("  ".join(contact)), size=9, color=RGBColor(0x2E, 0x75, 0xB6))
+        set_font(fp.add_run("  ".join(contact)), size=9, color=RGBColor.from_string(RULE) if RULE != "9DC3E6" else RGBColor(0x2E, 0x75, 0xB6))
 
 
 def photo_grid(doc, photos):

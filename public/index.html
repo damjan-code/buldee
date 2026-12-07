@@ -2110,6 +2110,12 @@ function backfillTiming(pr){ pr.filter(x=>x.live&&x.status==="done"&&x.runId&&!x
   try{ const r=await fetch("/api/run-status?id="+encodeURIComponent(x.runId),{cache:"no-store",headers:codeHeader()}); if(!r.ok) return; const d=await r.json(); if(d&&d.timing) updateRun(x.runId,{timing:d.timing}); }catch(e){} }); }
 function updateRun(runId,patch){ saveProjects(pr=>{ const x=pr.find(p=>p.runId===runId); if(x) Object.assign(x,patch); }); if(view==="profile") fillProfile(); }
 
+/* The company logo as a PNG data URL (at most 800 px wide), so a JPEG, GIF, WebP or SVG logo reaches the run too. */
+function logoPng(src){
+  if(!src||typeof src!=="string") return Promise.resolve(null);
+  if(/^data:image\/png;base64,/.test(src)&&src.length<1500000) return Promise.resolve(src);
+  return new Promise(res=>{ const im=new Image(); im.onload=()=>{ try{ const k=Math.min(1,800/(im.naturalWidth||800)); const c=document.createElement("canvas"); c.width=Math.max(1,Math.round((im.naturalWidth||800)*k)); c.height=Math.max(1,Math.round((im.naturalHeight||300)*k)); c.getContext("2d").drawImage(im,0,0,c.width,c.height); const u=c.toDataURL("image/png"); res(u.length<1500000?u:null); }catch(e){ res(null); } }; im.onerror=()=>res(null); im.src=src; });
+}
 async function runLive(job,tool,markup,dlog){
   tool=tool||"takeoff"; const est=tool==="estimate", daily=tool==="dailylog";
   const back=()=>{ $("#log").innerHTML=""; if(daily) dlShow(); };
@@ -2154,7 +2160,8 @@ async function runLive(job,tool,markup,dlog){
     }
   }catch(e){ console.error("Buldee upload failed",e); return fail("Upload failed: "+(e&&e.message||e)+". Press Run selected tools to try again."); }
   lis[0].className="done"; lis[1].className="active"; msg.textContent="Starting the run…";
-  const company=profile?{name:profile.name,slogan:profile.slogan,addr:profile.addr,tel:profile.tel,fax:profile.fax,email:profile.email,web:profile.web,logo:(profile.logo&&profile.logo.length<1500000)?profile.logo:null}:null;
+  // Each user's own company template goes on their outputs: the logo is sent as PNG whatever format it was uploaded in.
+  const company=profile?{name:profile.name,slogan:profile.slogan,addr:profile.addr,tel:profile.tel,fax:profile.fax,email:profile.email,web:profile.web,color:profile.color,logo:await logoPng(profile.logo)}:null;
   let r; try{ r=await liveFetch("/api/runs",{method:"POST",headers:Object.assign({"content-type":"application/json"},sess?{authorization:"Bearer "+sess}:{}),body:JSON.stringify({job,files:blobs,company,tool,markup,free,split,log:daily?dlog:undefined,project:{job:$("#jobName").value.trim(),named:true,uploadedAt:upAt,date:upAt.slice(0,10),ids:[tid],markup,tools:[s.name+(split?" (split test)":"")],outs:[xname],free:!!free,split}})}); }catch(e){ return fail("Couldn't reach Buldee. Check your connection."); }
   if(!r.ok){ const d=await r.json().catch(()=>({})); if(daily&&d.error==="not_configured") return fail("Daily Log isn't switched on for live runs yet. Your answers are kept: try again later."); return fail(d.error==="access_code"?"That access code didn't work.":d.error==="card_required"?"Add a card first, then press Run selected tools again.":"The run couldn't start ("+(d.detail?d.detail:(d.error||r.status))+"). You weren't charged."); }
   const {runId,outFile}=await r.json(); if(daily&&outFile) xname=outFile;

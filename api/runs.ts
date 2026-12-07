@@ -10,7 +10,7 @@ import {
 import { MARKUP_PERCENT, billingOn, customerFromReq } from "../lib/billing.js";
 import { readSession, sql } from "../lib/accounts.js";
 
-type Company = { name?: string; slogan?: string; addr?: string; tel?: string; fax?: string; email?: string; web?: string; logo?: string | null };
+type Company = { name?: string; slogan?: string; addr?: string; tel?: string; fax?: string; email?: string; web?: string; color?: string; logo?: string | null };
 type Body = { job?: string; files?: { fileId: string; name: string; sig: string }[]; company?: Company | null; tool?: string; markup?: number; free?: boolean; split?: boolean; project?: Record<string, unknown>; log?: Record<string, unknown> };
 
 const safeName = (s: string) => s.replace(/[\\/:*?"<>|\u0000-\u001f]+/g, "_").slice(0, 120) || "file";
@@ -77,7 +77,7 @@ async function start(req: Request): Promise<Response> {
   });
   {
     const c = body.company;
-    if (c && (c.name || c.slogan || c.logo)) {
+    if (c && (c.name || c.slogan || c.logo || c.addr || c.tel || c.email)) {
       const { logo, ...info } = c;
       const meta = await client.files.upload({
         file: await toFile(Buffer.from(JSON.stringify(info, null, 2)), "company.json", { type: "application/json" }),
