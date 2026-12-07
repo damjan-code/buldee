@@ -8,7 +8,7 @@ config:
     allowed_hosts: [www.homedepot.com, www.lowes.com, www.grainger.com, www.ferguson.com, www.supplyhouse.com, www.menards.com, www.rsmeans.com, www.costowl.com, www.homewyse.com, www.fixr.com]
   # The same tools the daskal-takeoff skill uses when it runs in Claude:
   # poppler-utils = pdftotext / pdftoppm (text with -layout and -bbox, page renders),
-  # LibreOffice = formula recalculation, tesseract = reading scanned sheets with no text.
+  # LibreOffice = formula recalculation (calc) and Word-to-PDF for daily logs (writer), tesseract = reading scanned sheets with no text.
   packages:
-    apt: [poppler-utils, libreoffice-calc, tesseract-ocr, fonts-dejavu-core]
+    apt: [poppler-utils, libreoffice-calc, libreoffice-writer, tesseract-ocr, fonts-dejavu-core]
     pip: [openpyxl, pymupdf, pillow, python-docx, pdfplumber, pytesseract]

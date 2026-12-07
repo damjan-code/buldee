@@ -24,7 +24,9 @@ export async function GET(req: Request): Promise<Response> {
   const resp = await client.files.download(fileId);
   return new Response(resp.body, {
     headers: {
-      "content-type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      "content-type": /\.pdf$/i.test(name) ? "application/pdf"
+        : /\.docx$/i.test(name) ? "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+        : "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
       "content-disposition": `attachment; filename*=UTF-8''${encodeURIComponent(name)}`,
       "cache-control": "no-store",
     },

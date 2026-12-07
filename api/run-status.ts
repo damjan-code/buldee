@@ -41,8 +41,11 @@ export async function GET(req: Request): Promise<Response> {
 
   const files = [];
   for await (const f of client.beta.files.list({ scope_id: id, betas: ["managed-agents-2026-04-01"] })) {
-    if (f.filename.toLowerCase().endsWith(".xlsx")) files.push({ id: f.id, name: f.filename, size: f.size_bytes });
+    // Excel for every tool; a daily log filled from a Word template comes back as .docx plus a .pdf.
+    if (/\.(xlsx|docx|pdf)$/i.test(f.filename)) files.push({ id: f.id, name: f.filename, size: f.size_bytes });
   }
+  const rank = (n: string) => (/\.xlsx$/i.test(n) ? 0 : /\.docx$/i.test(n) ? 1 : 2);
+  files.sort((a, b) => rank(a.name) - rank(b.name));
   // Outputs can take a few seconds to show up after the run goes idle.
   if (!files.length) return out({ status: "finishing" });
   // Pay per run: charge the saved card the run's cost plus the markup, once. The Excel file is

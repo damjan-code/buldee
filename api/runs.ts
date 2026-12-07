@@ -9,6 +9,7 @@ import {
 } from "../lib/anthropic.js";
 import { MARKUP_PERCENT, billingOn, customerFromReq } from "../lib/billing.js";
 import { readSession, sql } from "../lib/accounts.js";
+import { findTemplate, templateFileId } from "../lib/dailylog-template.js";
 
 type Company = { name?: string; slogan?: string; addr?: string; tel?: string; fax?: string; email?: string; web?: string; logo?: string | null };
 type Body = { job?: string; files?: { fileId: string; name: string; sig: string }[]; company?: Company | null; tool?: string; markup?: number; free?: boolean; split?: boolean; project?: Record<string, unknown>; log?: Record<string, unknown> };
@@ -16,9 +17,9 @@ type Body = { job?: string; files?: { fileId: string; name: string; sig: string 
 const safeName = (s: string) => s.replace(/[\\/:*?"<>|\u0000-\u001f]+/g, "_").slice(0, 120) || "file";
 
 // Daily log file name, as the dailylog skill names it: "Daily Log - <Job> - MM.DD.YYYY.xlsx".
-function dailyLogName(job: string, date: string): string {
+function dailyLogName(job: string, date: string, ext = "xlsx"): string {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
-  return `Daily Log - ${job} - ${m ? `${m[2]}.${m[3]}.${m[1]}` : date}.xlsx`;
+  return `Daily Log - ${job} - ${m ? `${m[2]}.${m[3]}.${m[1]}` : date}.${ext}`;
 }
 
 // Anthropic errors (no credit, wrong agent ID, file expired...) come back as a short reason the page can show,
@@ -96,7 +97,10 @@ async function start(req: Request): Promise<Response> {
     });
     resources.push({ type: "file", file_id: meta.id, mount_path: "/log/daily-log.json" });
   }
-  const outFile = daily ? dailyLogName(job, logDate) : `${job} - Buldee Estimate Template.xlsx`;
+  // The site-wide daily log template from the Blob store (lib/dailylog-template.ts): the log comes out in its format.
+  const tpl = daily ? await findTemplate() : null;
+  if (tpl) resources.push({ type: "file", file_id: await templateFileId(tpl), mount_path: `/template/${safeName(tpl.name)}` });
+  const outFile = daily ? dailyLogName(job, logDate, tpl?.kind ?? "xlsx") : `${job} - Buldee Estimate Template.xlsx`;
 
   const session = await client.beta.sessions.create({
     agent,
@@ -113,7 +117,12 @@ async function start(req: Request): Promise<Response> {
           text: daily
             ? `Run the dailylog skill for the job "${job}" on ${logDate}, following its "Running on Buldee" section. ` +
               `The answers from the page are in /mnt/session/uploads/log/daily-log.json; any site photos and field notes are in /mnt/session/uploads/job/. ` +
-              `Save the daily log as /mnt/session/outputs/${outFile}.`
+              (tpl
+                ? `Fill the site's daily log template, /mnt/session/uploads/template/${safeName(tpl.name)}, keeping its layout, header and footer. ` +
+                  (tpl.kind === "docx"
+                    ? `Save the filled log as /mnt/session/outputs/${outFile} and a PDF of it as /mnt/session/outputs/${outFile.replace(/\.docx$/, ".pdf")}.`
+                    : `Save the filled log as /mnt/session/outputs/${outFile}.`)
+                : `Save the daily log as /mnt/session/outputs/${outFile}.`)
             : tool === "estimate"
             ? `Run the estimate skill for the job "${job}" with a markup of ${markup}%. The job files are in /mnt/session/uploads/job/. Use "${job}" as the project name on the Summary. ` +
               `If they include a takeoff (.xlsx), price it; otherwise run the daskal-takeoff skill first, then price it. ` +
@@ -126,7 +135,7 @@ async function start(req: Request): Promise<Response> {
   });
 
   await saveToAccount(req, body.project, session.id);
-  return json({ runId: session.id, status: session.status });
+  return json({ runId: session.id, status: session.status, outFile });
 }
 
 // Put the new run in the person's My projects on the server right away, so it shows while it's
@@ -151,6 +160,7 @@ export async function GET(req: Request): Promise<Response> {
     ready: configured("takeoff") === null,
     estimate: configured("estimate") === null,
     dailylog: configured("any") === null && !!(await dailylogAgentId()),
+    dailylogTemplate: (await findTemplate())?.name ?? null,
     needsCode: !!process.env.BULDEE_ACCESS_CODE,
     billing: billingOn() ? { markupPercent: MARKUP_PERCENT } : null,
     codeOk: checkAccess(req) === null,
