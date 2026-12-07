@@ -104,4 +104,6 @@ The Daily Log button (start page, My profile tool grid, and the tools under an u
 2. **The remaining fields, one at a time** (weather delays, crew, equipment, work performed, deliveries, inspections, safety, delays, RFIs / change orders, tomorrow, photos, notes), with None for empty answers, a follow-up when a crew has no headcount, and photos required when work was done.
 3. **Review**, then **Build daily log**: the answers, any photos and files and the company letterhead go to the Daily Log agent, which saves `Daily Log - <Job> - MM.DD.YYYY.xlsx` with a Daily Log sheet and a Supplementary Sheet (open RFIs, PCOs and bulletins). Daily logs are pay per run like Estimate (not one of the free take offs).
 
+**The daily log template.** Daily Log runs build the log as Word plus PDF with `skills/dailylog/template/build_daily_log.py`, the same layout as the daily logs Damjan makes with the skill in Claude, on each user's company letterhead. To change the template, change that script and run setup.html again.
+
 After merging, open `buldee.ai/setup.html` once and press "Create the agents" so the Daily Log agent exists. Until then (or wherever live runs are off) the page builds the log in the browser from the answers.

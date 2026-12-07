@@ -10,15 +10,15 @@ import {
 import { MARKUP_PERCENT, billingOn, customerFromReq } from "../lib/billing.js";
 import { readSession, sql } from "../lib/accounts.js";
 
-type Company = { name?: string; slogan?: string; addr?: string; tel?: string; fax?: string; email?: string; web?: string; logo?: string | null };
+type Company = { name?: string; slogan?: string; addr?: string; tel?: string; fax?: string; email?: string; web?: string; color?: string; logo?: string | null };
 type Body = { job?: string; files?: { fileId: string; name: string; sig: string }[]; company?: Company | null; tool?: string; markup?: number; free?: boolean; split?: boolean; project?: Record<string, unknown>; log?: Record<string, unknown> };
 
 const safeName = (s: string) => s.replace(/[\\/:*?"<>|\u0000-\u001f]+/g, "_").slice(0, 120) || "file";
 
-// Daily log file name, as the dailylog skill names it: "Daily Log - <Job> - MM.DD.YYYY.xlsx".
-function dailyLogName(job: string, date: string): string {
+// Daily log file name, as the dailylog skill names it: "Daily Log - <Job> - MM.DD.YYYY.docx" (plus a .pdf).
+function dailyLogName(job: string, date: string, ext = "xlsx"): string {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
-  return `Daily Log - ${job} - ${m ? `${m[2]}.${m[3]}.${m[1]}` : date}.xlsx`;
+  return `Daily Log - ${job} - ${m ? `${m[2]}.${m[3]}.${m[1]}` : date}.${ext}`;
 }
 
 // Anthropic errors (no credit, wrong agent ID, file expired...) come back as a short reason the page can show,
@@ -77,7 +77,7 @@ async function start(req: Request): Promise<Response> {
   });
   {
     const c = body.company;
-    if (c && (c.name || c.slogan || c.logo)) {
+    if (c && (c.name || c.slogan || c.logo || c.addr || c.tel || c.email)) {
       const { logo, ...info } = c;
       const meta = await client.files.upload({
         file: await toFile(Buffer.from(JSON.stringify(info, null, 2)), "company.json", { type: "application/json" }),
@@ -96,7 +96,8 @@ async function start(req: Request): Promise<Response> {
     });
     resources.push({ type: "file", file_id: meta.id, mount_path: "/log/daily-log.json" });
   }
-  const outFile = daily ? dailyLogName(job, logDate) : `${job} - Buldee Estimate Template.xlsx`;
+  // Daily logs come out as Word plus PDF on the template script bundled with the dailylog skill.
+  const outFile = daily ? dailyLogName(job, logDate, "docx") : `${job} - Buldee Estimate Template.xlsx`;
 
   const session = await client.beta.sessions.create({
     agent,
@@ -113,7 +114,8 @@ async function start(req: Request): Promise<Response> {
           text: daily
             ? `Run the dailylog skill for the job "${job}" on ${logDate}, following its "Running on Buldee" section. ` +
               `The answers from the page are in /mnt/session/uploads/log/daily-log.json; any site photos and field notes are in /mnt/session/uploads/job/. ` +
-              `Save the daily log as /mnt/session/outputs/${outFile}.`
+              `Build it with the skill's template script (template/build_daily_log.py in the dailylog skill folder; find it with: find / -name build_daily_log.py -path "*dailylog*" 2>/dev/null). ` +
+              `Save the Word file as /mnt/session/outputs/${outFile} and its PDF as /mnt/session/outputs/${outFile.replace(/\.docx$/, ".pdf")}.`
             : tool === "estimate"
             ? `Run the estimate skill for the job "${job}" with a markup of ${markup}%. The job files are in /mnt/session/uploads/job/. Use "${job}" as the project name on the Summary. ` +
               `If they include a takeoff (.xlsx), price it; otherwise run the daskal-takeoff skill first, then price it. ` +
@@ -126,7 +128,7 @@ async function start(req: Request): Promise<Response> {
   });
 
   await saveToAccount(req, body.project, session.id);
-  return json({ runId: session.id, status: session.status });
+  return json({ runId: session.id, status: session.status, outFile });
 }
 
 // Put the new run in the person's My projects on the server right away, so it shows while it's
