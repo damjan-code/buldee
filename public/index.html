@@ -2282,6 +2282,36 @@ async function pollRun(runId,cb){
 function fileExt(n){ const m=/\.([a-z0-9]+)$/i.exec(n||""); const e=m?m[1].toLowerCase():""; return e==="docx"?"Word":e==="pdf"?"PDF":e==="xlsx"?"Excel":e.toUpperCase(); }
 function isXlsxRun(x){ const f=x&&x.files&&x.files[0]; return !f||/\.xlsx$/i.test(f.name); }
 function logViewBtn(box,rec){ const b=document.createElement("button"); b.type="button"; b.className="primary vwx"; b.textContent="View"; b.onclick=e=>openLogView(rec,e.target); box.appendChild(b); }
+/* Email button on the daily log tab (Damjan 2026-12-07): the person picks their own email (Gmail, Outlook, Yahoo
+   or their email app), which opens signed in to their account with the email filled in; the file is saved so they
+   can attach it. Where the browser can share files (phones, Safari, Edge), "Share" attaches the PDF directly. */
+function logEmail(w,title,file){
+  const d=w.document, $w=id=>d.getElementById(id), box=$w("emBox"), em=$w("em");
+  if(!file||!file.buf){ em.remove(); return; }
+  em.removeAttribute("aria-disabled");
+  const who=(profile&&profile.name)||(user&&user.company)||"";
+  $w("emSu").value=title; $w("emBody").value=`Hello,\n\nAttached is the ${title}.\n\nThank you${user&&user.name?",\n"+user.name:""}${who?"\n"+who:""}`;
+  em.onclick=()=>{ box.hidden=false; $w("emTo").focus(); };
+  $w("emX").onclick=()=>{ box.hidden=true; };
+  box.addEventListener("click",e=>{ if(e.target===box) box.hidden=true; });
+  d.addEventListener("keydown",e=>{ if(e.key==="Escape") box.hidden=true; });
+  const fileObj=()=>new w.File([file.buf],file.name,{type:file.type});
+  const sh=$w("emShare");
+  try{ if(w.navigator.canShare&&w.navigator.canShare({files:[fileObj()]})) sh.hidden=false; }catch(e){}
+  sh.onclick=async()=>{ try{ await w.navigator.share({files:[fileObj()],title:$w("emSu").value,text:$w("emBody").value}); $w("emNote").textContent="Shared."; }catch(e){ if(e&&e.name!=="AbortError") $w("emNote").textContent="Couldn't share from this browser. Pick your email below instead."; } };
+  const save=()=>{ const a=d.createElement("a"); a.href=w.URL.createObjectURL(new w.Blob([file.buf],{type:file.type})); a.download=file.name; d.body.appendChild(a); a.click(); a.remove(); };
+  d.querySelectorAll(".prov button[data-p]").forEach(b=>b.onclick=()=>{
+    const to=$w("emTo").value.trim(), su=$w("emSu").value, body=$w("emBody").value+`\n\n(Attach ${file.name}: it was just saved to your Downloads folder.)`, e=encodeURIComponent;
+    const url={gmail:`https://mail.google.com/mail/?view=cm&fs=1&to=${e(to)}&su=${e(su)}&body=${e(body)}`,
+      outlook:`https://outlook.office.com/mail/deeplink/compose?to=${e(to)}&subject=${e(su)}&body=${e(body)}`,
+      outlookcom:`https://outlook.live.com/mail/0/deeplink/compose?to=${e(to)}&subject=${e(su)}&body=${e(body)}`,
+      yahoo:`https://compose.mail.yahoo.com/?to=${e(to)}&subject=${e(su)}&body=${e(body)}`,
+      app:`mailto:${to.split(/[,;\s]+/).filter(Boolean).map(e).join(",")}?subject=${e(su)}&body=${e(body)}`}[b.dataset.p];
+    save();
+    if(b.dataset.p==="app") w.location.href=url; else w.open(url,"_blank","noopener");
+    $w("emNote").textContent=`${file.name} was saved to your Downloads. Attach it to the email${b.dataset.p==="app"?" in your email app":` in ${b.textContent}`}, then press Send.`;
+  });
+}
 async function openLogView(rec,btn){
   const fs=rec.files||[], pdf=fs.find(f=>/\.pdf$/i.test(f.name)), word=fs.find(f=>/\.docx$/i.test(f.name));
   if(!pdf&&!word){ dlSay(btn,"Not ready yet."); return; }
@@ -2294,8 +2324,18 @@ async function openLogView(rec,btn){
     header{display:flex;align-items:center;gap:10px;padding:10px 16px;background:#fff;border-bottom:1px solid #d9dee6;flex-wrap:wrap}
     header b{font-size:15px;flex:1;min-width:200px}a.btn{display:inline-block;padding:8px 14px;border-radius:999px;border:1px solid #1F477B;color:#1F477B;text-decoration:none;font-weight:600}
     a.btn.primary{background:#1F477B;color:#fff}a.btn[aria-disabled=true]{opacity:.45;pointer-events:none}
-    main{flex:1;display:flex}iframe{flex:1;border:0;width:100%;background:#525659}#msg{margin:auto;color:#5a6575}</style></head>
-    <body><header><b>${esc(title)}</b><a class="btn primary" id="dw" aria-disabled="true">Download Word</a><a class="btn" id="dp" aria-disabled="true">Download PDF</a></header><main><p id="msg">Opening the daily log…</p></main></body></html>`);
+    main{flex:1;display:flex}iframe{flex:1;border:0;width:100%;background:#525659}#msg{margin:auto;color:#5a6575}
+    #em{cursor:pointer}#emBox{position:fixed;inset:0;background:rgba(20,30,45,.45);display:flex;align-items:flex-start;justify-content:center;padding-top:8vh}#emBox[hidden]{display:none}
+    .card{background:#fff;border-radius:14px;padding:20px 22px;width:min(460px,92vw);box-shadow:0 12px 40px rgba(0,0,0,.25)}.card h2{margin:0 0 4px;font-size:18px}.card p{margin:0 0 12px;color:#5a6575;font-size:13px}
+    .card label{display:block;font-size:12px;font-weight:600;margin:8px 0 3px}.card input,.card textarea{width:100%;padding:8px 10px;border:1px solid #c9d1dc;border-radius:8px;font:inherit}.card textarea{height:84px;resize:vertical}
+    .prov{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}.prov button{padding:10px;border-radius:10px;border:1px solid #c9d1dc;background:#f6f8fb;font:inherit;font-weight:600;cursor:pointer}.prov button:hover{border-color:#1F477B;color:#1F477B}
+    .prov button.share{grid-column:1/-1;background:#1F477B;color:#fff;border-color:#1F477B}.x{float:right;border:0;background:none;font-size:22px;line-height:1;cursor:pointer;color:#5a6575}#emNote{margin-top:10px;font-size:12px;color:#1F477B}</style></head>
+    <body><header><b>${esc(title)}</b><a class="btn primary" id="dw" aria-disabled="true">Download Word</a><a class="btn" id="dp" aria-disabled="true">Download PDF</a><a class="btn" id="em" aria-disabled="true">Email</a></header><main><p id="msg">Opening the daily log…</p></main>
+    <div id="emBox" hidden><div class="card" role="dialog" aria-label="Email the daily log"><button class="x" id="emX" type="button" aria-label="Close">&times;</button><h2>Email the daily log</h2>
+    <p>Pick your email. It opens signed in to your own account (sign in if it asks) with the email filled in. The PDF is saved to your computer so you can attach it.</p>
+    <label for="emTo">To</label><input id="emTo" type="email" multiple placeholder="name@company.com">
+    <label for="emSu">Subject</label><input id="emSu"><label for="emBody">Message</label><textarea id="emBody"></textarea>
+    <div class="prov"><button type="button" class="share" id="emShare" hidden>Share with the PDF attached</button><button type="button" data-p="gmail">Gmail</button><button type="button" data-p="outlook">Outlook (work / school)</button><button type="button" data-p="outlookcom">Outlook.com / Hotmail</button><button type="button" data-p="yahoo">Yahoo Mail</button><button type="button" data-p="app">Email app on this computer</button></div><p id="emNote" role="status"></p></div></div></body></html>`);
   w.document.close();
   const get=async f=>{ const r=await liveFetch(`/api/run-file?id=${encodeURIComponent(rec.runId)}&file=${encodeURIComponent(f.id)}`); if(!r.ok) throw new Error(r.status===402?"This run isn't paid yet. Pay for it in My profile, then press View again.":"Couldn't load "+f.name+" ("+r.status+")."); return r.arrayBuffer(); };
   try{
@@ -2305,6 +2345,7 @@ async function openLogView(rec,btn){
     if(pb){ const u=mk(pb,"application/pdf"), a=doc.getElementById("dp"); a.href=u; a.download=pdf.name; a.removeAttribute("aria-disabled");
       const f=doc.createElement("iframe"); f.title=title; f.src=u; const m=doc.querySelector("main"); m.innerHTML=""; m.appendChild(f); }
     else { doc.getElementById("dp").remove(); doc.getElementById("msg").textContent="The PDF isn't there, so it can't be shown here. Download the Word file to open it."; }
+    logEmail(w,title,pb?{buf:pb,name:pdf.name,type:"application/pdf"}:{buf:wb,name:word.name,type:"application/vnd.openxmlformats-officedocument.wordprocessingml.document"});
   }catch(e){ try{ w.document.getElementById("msg").textContent=e&&e.message||"Couldn't open the daily log. Try again."; }catch(_){} }
 }
 async function liveDownload(rec,btn,idx){
