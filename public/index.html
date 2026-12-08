@@ -227,8 +227,8 @@ table.proj th{text-align:left;font-size:11.5px;text-transform:uppercase;letter-s
 table.proj td{padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
 table.proj tr.pgrp td{background:var(--surface-2,#f6f8fb);border-bottom:1px solid var(--line)}
 .ptog{border:0;background:none;padding:0;font:inherit;color:inherit;cursor:pointer;display:inline-flex;align-items:center;gap:8px;text-align:left}
-.ptog .caret{width:14px;color:var(--muted)}.ptypes{display:inline-flex;flex-wrap:wrap;gap:6px;margin-left:10px;vertical-align:middle}
-.pill.rtype{background:#e8eef8;color:#1F477B}table.proj tr.prun td:first-child{padding-left:30px}.rlabel{font-weight:600}
+.ptog .caret{width:20px;height:20px;border:1px solid var(--line);border-radius:5px;display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:15px;line-height:1;color:#1F477B;background:#fff;flex:none}.ptypes{display:inline-flex;flex-wrap:wrap;gap:6px;margin-left:10px;vertical-align:middle}
+.pgdl{float:right;margin:2px 0 0 10px}.pill.rtype{background:#e8eef8;color:#1F477B}table.proj tr.prun td:first-child{padding-left:30px}.rlabel{font-weight:600}
 table.proj td.mono{font-family:var(--mono);font-size:12px;color:var(--muted)}
 table.proj td:nth-child(2){white-space:nowrap}
 .tw{overflow-x:auto}
@@ -1486,13 +1486,13 @@ function fillProfile(){
   pr.forEach((x,i)=>{ const k=projKey(x.job)||"(no job name)"; let g=byKey.get(k); if(!g){ g={k,job:x.job||"Untitled job",runs:[]}; byKey.set(k,g); groups.push(g); } g.runs.push(i); });
   const open=projOpen();
   $("#pvProjects").innerHTML = pr.length ? `<div class="tw"><table class="proj"><thead><tr><th>Job name</th><th>Files</th></tr></thead><tbody>${groups.map((g,gi)=>{ const isOpen=open[g.k]!==undefined?open[g.k]:gi===0;
-    const types=runTypes(g.runs.map(i=>pr[i])), last=pr[g.runs[0]];
-    return `<tr class="pgrp"><td colspan="2"><button type="button" class="ptog" data-g="${esc(g.k)}" aria-expanded="${isOpen}"><span class="caret" aria-hidden="true">${isOpen?"&#9662;":"&#9656;"}</span><b>${esc(g.job)}</b></button><span class="ptypes">${types.map(([t,n])=>`<span class="pill rtype">${esc(t)}${n>1?` &times;${n}`:""}</span>`).join("")}</span><div class="sub" style="margin:2px 0 0 22px">${g.runs.length} run${g.runs.length>1?"s":""} · last ${projWhen(last).replace(/^Uploaded /,"")}</div></td></tr>`+
+    return `<tr class="pgrp"><td colspan="2"><button type="button" class="primary pgdl" data-i="${g.runs[0]}" title="Fill in today's daily log for this job">Daily Log</button><button type="button" class="ptog" data-g="${esc(g.k)}" aria-expanded="${isOpen}"><span class="caret" aria-hidden="true">${isOpen?"&minus;":"+"}</span><b>${esc(g.job)}</b></button><div class="sub" style="margin:2px 0 0 28px">${g.runs.length} run${g.runs.length>1?"s":""}</div></td></tr>`+
     g.runs.map(i=>{ const x=pr[i]; return `<tr class="prun"${isOpen?"":" hidden"} data-g="${esc(g.k)}"><td><span class="rlabel">${esc(runTypes([x]).map(t=>t[0]).join(", ")||"Run")}</span>${x.sample?' <span class="pill off">Sample</span>':""}<div class="sub" style="margin:2px 0 0">${projWhen(x)}${(x.tools||[]).some(t=>/split/.test(t))?" · split test":""}</div></td><td><div class="xrow"><span class="mono">${esc((x.outs||[])[0]||"")}</span>${x.live&&x.status==="payment_failed"?`<span class="pill off">Payment needed</span><button class="primary ppay" data-i="${i}" type="button">Pay</button>`:x.live&&x.status!=="done"?`<span class="pill ${x.status==="failed"?"off":"next"}">${x.status==="failed"?(x.reason==="stopped"?"Stopped":"Failed"):"Running"}</span><button class="stopbtn pstop" data-i="${i}" type="button"${x.status==="running"?"":" disabled"}>Stop</button>`:(x.live&&!isXlsxRun(x)?`<button class="primary vwl" data-i="${i}" type="button">View</button>`:`<button class="vwp" data-i="${i}" type="button">View</button><button class="primary dlp" data-i="${i}" type="button">Download</button>`)}<button class="xdel pdel" data-i="${i}" type="button" aria-label="Delete this ${esc(x.job)} run" title="Delete this run">&times;</button></div></td></tr>`; }).join(""); }).join("")}</tbody></table></div>`
     : '<p class="empty">No projects yet. Upload a job and it will show up here with its Excel file.</p>';
   $("#pvProjects").querySelectorAll(".dlp").forEach(b=>b.onclick=e=>downloadProject(pr[+b.dataset.i],e.target));
+  $("#pvProjects").querySelectorAll(".pgdl").forEach(b=>b.onclick=()=>dlForProject(pr[+b.dataset.i]));
   $("#pvProjects").querySelectorAll(".ptog").forEach(b=>b.onclick=()=>{ const k=b.dataset.g, on=b.getAttribute("aria-expanded")!=="true";
-    b.setAttribute("aria-expanded",on); b.querySelector(".caret").innerHTML=on?"&#9662;":"&#9656;";
+    b.setAttribute("aria-expanded",on); b.querySelector(".caret").innerHTML=on?"&minus;":"+";
     $("#pvProjects").querySelectorAll("tr.prun").forEach(r=>{ if(r.dataset.g===k) r.hidden=!on; });
     const o=projOpen(); o[k]=on; try{ localStorage.setItem("buldee-proj-open",JSON.stringify(o)); }catch(e){} });
   $("#pvProjects").querySelectorAll(".vwl").forEach(b=>b.onclick=e=>openLogView(pr[+b.dataset.i],e.target));
@@ -2383,9 +2383,9 @@ async function liveDownload(rec,btn,idx){
 /* ---------- Daily Log (Damjan 2026-12-07: his /dailylog skill on the site) ----------
    Like the skill: project info and weather are filled in first and shown for corrections, then each
    remaining field is asked one at a time, then the whole log is shown for review. The answers go to the
-   Daily Log agent (anthropic/skills/dailylog), which writes the Excel file with the supplementary sheet.
+   Daily Log agent (anthropic/skills/dailylog), which builds the 5-page Word + PDF log with the supplementary sheet.
    Weather comes from the National Weather Service through /api/weather. */
-const DL_HEADER=[["number","Job number"],["address","Job address"],["owner","Owner / client"],["gc","General contractor"],["super","Superintendent"],["architect","Architect / engineer"],["scope","Contract or scope summary"]];
+const DL_HEADER=[["number","Job number"],["address","Job address"],["owner","Owner / client"],["gc","General contractor"],["super","Superintendent"],["architect","Architect / engineer"],["scope","Contract or scope summary"],["report","Report No."]];
 const DL_WEATHER=[["conditions","Conditions"],["highF","High (°F)"],["lowF","Low (°F)"],["precip","Precipitation"],["wind","Wind"]];
 const DL_QS=[
   {k:"weatherDelays",l:"Weather delays or impacts",q:"Any weather delays or impacts today?",hint:"For example: rain stopped the masons at 1 PM."},
