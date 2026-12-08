@@ -26,6 +26,10 @@
     {
       "source": "/setup",
       "destination": "/setup.html"
+    },
+    {
+      "source": "/admin",
+      "destination": "/admin.html"
     }
   ]
 }
