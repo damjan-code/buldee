@@ -648,6 +648,20 @@ table.costs td.num,table.costs th.num{text-align:right;white-space:nowrap}table.
   </div>
 </div>
 
+<script>
+/* "View in Browser" opens a new tab and then reads the take off here. Once the new tab is in front, this tab is in the
+   background, and browsers run its timers at most once a second (once a minute after 5 minutes). Reading an Excel file
+   takes ExcelJS about a thousand zero-delay timers, so the new tab sat on "Opening the take off…" (Damjan 2026-12-08).
+   Messages aren't slowed in background tabs, so while this tab is hidden a zero-delay timer, and setImmediate, run as a
+   message instead. Timers with a real delay are left as they are. Must run before ExcelJS loads (it keeps setTimeout). */
+(()=>{ const st=window.setTimeout.bind(window), ct=window.clearTimeout.bind(window), ch=new MessageChannel(), q=new Map(); let n=0;
+  ch.port1.onmessage=e=>{ const f=q.get(e.data); if(f){ q.delete(e.data); f(); } };
+  const soon=(fn,a)=>{ const id=-(++n); q.set(id,()=>fn(...a)); ch.port2.postMessage(id); return id; };
+  window.setTimeout=function(fn,d,...a){ return document.hidden&&!(+d>0)&&typeof fn==="function"?soon(fn,a):st(fn,d,...a); };
+  window.clearTimeout=id=>{ if(typeof id==="number"&&id<0) q.delete(id); else ct(id); };
+  if(typeof window.setImmediate!=="function"){ window.setImmediate=(fn,...a)=>soon(fn,a); window.clearImmediate=id=>{ q.delete(id); }; }
+})();
+</script>
 <script async src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
 <script>
 const KINDS = {
@@ -1193,7 +1207,7 @@ async function projectViewHTML(rec){
 }
 /* Opens the web view in a new tab. The tab is opened right away (inside the click) so popup blockers allow it. */
 async function openProjectView(rec,btn){
-  const w=window.open("","_blank"); if(w){ try{ w.document.write('<p style="font:15px Arial;padding:24px">Opening the take off…</p>'); }catch(e){} }
+  const w=window.open("","_blank"); if(w){ try{ w.document.write('<title>Opening the take off…</title><p style="font:15px Arial;padding:24px">Opening the take off…</p>'); w.document.close(); }catch(e){} }
   dlSay(btn,"Opening…");
   try{ const html=await projectViewHTML(rec), url=URL.createObjectURL(new Blob([html],{type:"text/html"}));
     if(w) w.location.href=url; else location.href=url; setTimeout(()=>URL.revokeObjectURL(url),60000); dlSay(btn,""); }
