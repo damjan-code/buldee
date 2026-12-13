@@ -10,6 +10,15 @@ import {
 import { MARKUP_PERCENT, billingOn, customerFromReq } from "../lib/billing.js";
 import { readSession, sql } from "../lib/accounts.js";
 
+// Damjan 2026-12-13: the job name always comes from the front pages of the drawings and/or the
+// specifications, never from the file names or the Job bar.
+const JOB_NAME_RULE =
+  "Project name (Summary A1 and the file's project name): take it only from the front pages: the drawing cover sheet (and its title block) " +
+  "and the specifications cover / title page. Compare the two and use only the job name itself: leave out the owner, address, architect, " +
+  "project or bid numbers, dates, phase and document labels such as 'Bid Set' or 'Construction Documents'. If they word it differently, " +
+  "use the drawing cover's wording and note the specification's wording under Key Assumptions. If an uploaded takeoff is being priced and " +
+  "there are no drawings or specifications, keep the takeoff's project name. ";
+
 type Company = { name?: string; slogan?: string; addr?: string; tel?: string; fax?: string; email?: string; web?: string; color?: string; logo?: string | null };
 type Body = { job?: string; files?: { fileId: string; name: string; sig: string }[]; company?: Company | null; tool?: string; markup?: number; free?: boolean; split?: boolean; project?: Record<string, unknown>; log?: Record<string, unknown> };
 
@@ -117,10 +126,10 @@ async function start(req: Request): Promise<Response> {
               `Build it with the skill's template script (template/build_daily_log.py in the dailylog skill folder; find it with: find / -name build_daily_log.py -path "*dailylog*" 2>/dev/null). ` +
               `Save the Word file as /mnt/session/outputs/${outFile} and its PDF as /mnt/session/outputs/${outFile.replace(/\.docx$/, ".pdf")}.`
             : tool === "estimate"
-            ? `Run the estimate skill for the job "${job}" with a markup of ${markup}%. The job files are in /mnt/session/uploads/job/. Use "${job}" as the project name on the Summary. ` +
+            ? `Run the estimate skill with a markup of ${markup}%. The job files are in /mnt/session/uploads/job/. ${JOB_NAME_RULE}` +
               `If they include a takeoff (.xlsx), price it; otherwise run the daskal-takeoff skill first, then price it. ` +
               `Save the result as /mnt/session/outputs/${outFile}.`
-            : `Run the daskal-takeoff skill for the job "${job}". The job files are in /mnt/session/uploads/job/. Use "${job}" as the project name on the Summary. ` +
+            : `Run the daskal-takeoff skill. The job files are in /mnt/session/uploads/job/. ${JOB_NAME_RULE}` +
               `Save the result as /mnt/session/outputs/${outFile}.`,
         }],
       },

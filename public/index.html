@@ -423,8 +423,8 @@ table.costs td.num,table.costs th.num{text-align:right;white-space:nowrap}table.
 
   <div class="job">
     <label for="jobName">Job</label>
-    <input id="jobName" value="12-03-2026 Bridgewater-Raritan Middle School Classroom Interior Renovations" placeholder="Enter the job name, e.g. Art Room Alterations at Randolph High School">
-    <p class="jobhint" id="jobHint" hidden>Enter the job name here. It goes on the Excel file and its Summary.</p>
+    <input id="jobName" value="12-03-2026 Bridgewater-Raritan Middle School Classroom Interior Renovations" placeholder="Job name: read from the drawing and spec cover pages">
+    <p class="jobhint" id="jobHint" hidden>Enter the job name here for the daily log.</p>
   </div>
 
   <div class="grid">
@@ -866,8 +866,17 @@ function askMarkup(){
 /* Damjan 2026-12-05: ask the user for the job name in the Job bar (not the file name) and use it on the Excel file. */
 function askJobName(){ const b=$(".job"), i=$("#jobName"); b.classList.add("need"); $("#jobHint").hidden=false; setTimeout(()=>{ try{ i.focus(); }catch(e){} },50); }
 $("#jobName").addEventListener("input",()=>{ if($("#jobName").value.trim()){ $(".job").classList.remove("need"); $("#jobHint").hidden=true; } });
+/* Damjan 2026-12-13: take offs and estimates take the job name only from the front pages of the drawings and/or
+   specifications (the agent writes it on the Summary), so the Job bar is no longer required for them. Before the run
+   the page shows its own quick read of the cover pages; the name on the Summary replaces it when the run is done. */
+async function coverName(){
+  const pdfs=files.map(f=>FILEMAP.get(f.name)).filter(f=>f&&/\.pdf$/i.test(f.name));
+  const order=pdfs.filter(f=>!/spec/i.test(f.name)).concat(pdfs.filter(f=>/spec/i.test(f.name)));
+  for(const f of order.slice(0,4)){ try{ const r=await pdfText(f,2); const n=(findInfo(r.text).name||r.title||"").trim(); if(n.length>=6) return n; }catch(e){} }
+  return ""; }
 async function run(){
-  if(!isSample&&!$("#jobName").value.trim()){ askJobName(); $(".job").scrollIntoView({block:"center",behavior:"smooth"}); return; }
+  if(!isSample&&picked.has("dailylog")&&!$("#jobName").value.trim()){ askJobName(); $(".job").scrollIntoView({block:"center",behavior:"smooth"}); return; }
+  if(!isSample&&!picked.has("dailylog")&&!$("#jobName").value.trim()){ $("#jobName").value=await coverName(); }
   const job = $("#jobName").value.trim().replace(/^\d{2}-\d{2}-\d{4}\s*/,"") || "Job";
   if(picked.has("dailylog")){
     if(picked.size>1){ $("#runNote").textContent="Daily log runs on its own. Uncheck the other tools, or run them first."; return; }
@@ -2186,10 +2195,10 @@ async function runLive(job,tool,markup,dlog){
   lis[0].className="done"; lis[1].className="active"; msg.textContent="Starting the run…";
   // Each user's own company template goes on their outputs: the logo is sent as PNG whatever format it was uploaded in.
   const company=profile?{name:profile.name,slogan:profile.slogan,addr:profile.addr,tel:profile.tel,fax:profile.fax,email:profile.email,web:profile.web,color:profile.color,logo:await logoPng(profile.logo)}:null;
-  let r; try{ r=await liveFetch("/api/runs",{method:"POST",headers:Object.assign({"content-type":"application/json"},sess?{authorization:"Bearer "+sess}:{}),body:JSON.stringify({job,files:blobs,company,tool,markup,free,split,log:daily?dlog:undefined,project:{job:$("#jobName").value.trim(),named:true,uploadedAt:upAt,date:upAt.slice(0,10),ids:[tid],markup,tools:[s.name+(split?" (split test)":"")],outs:[xname],free:!!free,split,inputs,inputNames}})}); }catch(e){ return fail("Couldn't reach Buldee. Check your connection."); }
+  let r; try{ r=await liveFetch("/api/runs",{method:"POST",headers:Object.assign({"content-type":"application/json"},sess?{authorization:"Bearer "+sess}:{}),body:JSON.stringify({job,files:blobs,company,tool,markup,free,split,log:daily?dlog:undefined,project:{job:$("#jobName").value.trim()||job,named:daily,fromCovers:!daily,uploadedAt:upAt,date:upAt.slice(0,10),ids:[tid],markup,tools:[s.name+(split?" (split test)":"")],outs:[xname],free:!!free,split,inputs,inputNames}})}); }catch(e){ return fail("Couldn't reach Buldee. Check your connection."); }
   if(!r.ok){ const d=await r.json().catch(()=>({})); if(daily&&d.error==="not_configured") return fail("Daily Log isn't switched on for live runs yet. Your answers are kept: try again later."); return fail(d.error==="access_code"?"That access code didn't work.":d.error==="card_required"?"Add a card first, then press Run selected tools again.":"The run couldn't start ("+(d.detail?d.detail:(d.error||r.status))+"). You weren't charged."); }
   const {runId,outFile}=await r.json(); if(daily&&outFile) xname=outFile;
-  const rec={job:$("#jobName").value.trim(),named:true,uploadedAt:upAt,date:new Date().toISOString().slice(0,10),sample:false,ids:[tid],markup,tools:[s.name+(split?" (split test)":"")],outs:[xname],live:true,runId,status:"running",free:!!free,split,inputs,inputNames};
+  const rec={job:$("#jobName").value.trim()||job,named:daily,fromCovers:!daily,uploadedAt:upAt,date:new Date().toISOString().slice(0,10),sample:false,ids:[tid],markup,tools:[s.name+(split?" (split test)":"")],outs:[xname],live:true,runId,status:"running",free:!!free,split,inputs,inputNames};
   if(daily) dlDone(job,dlog);
   saveProjects(pr=>pr.unshift(rec));
   if(free) useFree();
@@ -2281,6 +2290,25 @@ async function stopRun(runId){
   updateRun(runId,{status:"failed",reason:"stopped"}); return true;
 }
 const POLLING=new Set();
+/* The job name the agent read from the cover pages (Summary A1) replaces the page's quick guess, on the
+   project list and on the Excel file name (Damjan 2026-12-13). */
+async function summaryA1(buf){ const JSZip=await loadJSZip(), z=await JSZip.loadAsync(buf);
+  const wbx=await z.file("xl/workbook.xml").async("string"), rels=await z.file("xl/_rels/workbook.xml.rels").async("string");
+  const sh=[...wbx.matchAll(/<sheet\b[^>]*>/g)].map(m=>m[0]).find(t=>/name="Summary"/.test(t)); if(!sh) return "";
+  const rid=(sh.match(/r:id="([^"]+)"/)||[])[1], tgt=((rels.match(new RegExp('Id="'+rid+'"[^>]*Target="([^"]+)"'))||rels.match(new RegExp('Target="([^"]+)"[^>]*Id="'+rid+'"'))||[])[1]||"").replace(/^\/?(xl\/)?/,"");
+  const xf=z.file("xl/"+tgt); if(!xf) return ""; const x=await xf.async("string");
+  const c=(x.match(/<c\b[^>]*\br="A1"[^>]*?(?:\/>|>[\s\S]*?<\/c>)/)||[])[0]; if(!c) return "";
+  const un=t=>t.replace(/<[^>]+>/g,"").replace(/&amp;/g,"&").replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&quot;/g,'"').replace(/&apos;/g,"'").trim();
+  if(/t="s"/.test(c)){ const i=+((c.match(/<v>(\d+)<\/v>/)||[])[1]); const ss=await z.file("xl/sharedStrings.xml").async("string"); const si=[...ss.matchAll(/<si>([\s\S]*?)<\/si>/g)][i]; return si?un(si[1]):""; }
+  const is=c.match(/<is>([\s\S]*?)<\/is>/); if(is) return un(is[1]); const v=c.match(/<v>([\s\S]*?)<\/v>/); return v?un(v[1]):""; }
+async function nameFromSummary(runId,fl){
+  let x=null; saveProjects(pr=>{ x=pr.find(p=>p.runId===runId); }); if(!x||!x.fromCovers) return;
+  const f=(fl||[]).find(f=>/\.xlsx$/i.test(f.name)); if(!f) return;
+  try{ const r=await liveFetch(`/api/run-file?id=${encodeURIComponent(runId)}&file=${encodeURIComponent(f.id)}`); if(!r.ok) return;
+    const n=(await summaryA1(await fixXlsxRels(await r.arrayBuffer()))).replace(/[\\/:*?"<>|]+/g," ").replace(/\s+/g," ").trim();
+    if(n.length<4||n.length>150||/^(buldee|daskal)\b/i.test(n)) return;
+    const est=(x.ids||[]).includes("estimate"); updateRun(runId,{job:n,outs:[outName(n,est)],fromCovers:false,coverName:true});
+  }catch(e){ console.warn("Buldee: job name from Summary",e); } }
 async function pollRun(runId,cb){
   if(POLLING.has(runId)&&!cb) return; POLLING.add(runId);
   const t0=Date.now();
@@ -2289,7 +2317,7 @@ async function pollRun(runId,cb){
     let d=null; try{ const r=await liveFetch("/api/run-status?id="+encodeURIComponent(runId)); d=r.ok?await r.json():null; }catch(e){}
     if(!d) continue;
     if(d.status==="payment_failed"){ updateRun(runId,{status:"payment_failed",bill:d.bill,usage:d.usage}); POLLING.delete(runId); if(cb&&cb.onPayFail) cb.onPayFail(d.bill); return; }
-    if(d.status==="done"){ updateRun(runId,{status:"done",files:d.files,usage:d.usage,bill:d.bill,timing:d.timing||{endedAt:new Date().toISOString()}}); POLLING.delete(runId); let x=null; saveProjects(pr=>{ x=pr.find(p=>p.runId===runId); }); if(cb&&cb.onDone) cb.onDone(x); return; }
+    if(d.status==="done"){ updateRun(runId,{status:"done",files:d.files,usage:d.usage,bill:d.bill,timing:d.timing||{endedAt:new Date().toISOString()}}); await nameFromSummary(runId,d.files); POLLING.delete(runId); let x=null; saveProjects(pr=>{ x=pr.find(p=>p.runId===runId); }); if(cb&&cb.onDone) cb.onDone(x); return; }
     if(d.status==="failed"){ updateRun(runId,{status:"failed",reason:d.reason}); POLLING.delete(runId); if(cb&&cb.onFail) cb.onFail(d.reason); return; }
     const m=document.getElementById("liveMsg"); const used=d.usage&&d.usage.costCents?` · $${(d.usage.costCents/100).toFixed(2)} used so far`+(BILLING?` (charged when done, plus ${BILLING.markupPercent}%)`:""):"";
     const wk=d.workers&&d.workers.total?` · Trade agents: ${d.workers.done} of ${d.workers.total} done`:"";
