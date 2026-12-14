@@ -399,7 +399,7 @@ table.costs td.num,table.costs th.num{text-align:right;white-space:nowrap}table.
     </div>
     <div class="toolrow" id="toolRow" hidden aria-label="Start with a tool">
       <button data-tool="daskal-takeoff">Take Off</button>
-      <button data-tool="dailylog">Daily Log</button>
+      <button data-tool="dailylog" disabled title="Daily Log is coming soon">Daily Log</button>
     </div>
     <div class="actions samples" id="samplesRow"><span>See a Sample:</span><button id="sampleEst">Take off</button></div>
     <p class="limit" id="landMsg" role="status"></p>
@@ -502,7 +502,7 @@ table.costs td.num,table.costs th.num{text-align:right;white-space:nowrap}table.
           <p class="sub" style="margin:12px 0 8px">What should Buldee do with this project?</p>
           <div class="toolrow left">
             <button data-tool="daskal-takeoff">Take Off</button>
-            <button data-tool="dailylog">Daily Log</button>
+            <button data-tool="dailylog" disabled title="Daily Log is coming soon">Daily Log</button>
           </div>
         </div>
         <span class="pill" id="pvPlanPill" hidden></span>
@@ -511,7 +511,7 @@ table.costs td.num,table.costs th.num{text-align:right;white-space:nowrap}table.
         <h2 id="pvTplH">Company template</h2>
         <p class="sub">Your logo, slogan and contact details go on every takeoff, estimate, schedule and daily log.</p>
         <div class="pv-tpl"><div class="sheet pv-sheet" id="pvSheet"></div><div><p id="pvTplTxt" class="sub"></p><button id="pvTplEdit">Edit company template</button>
-          <div class="pvtoolbox"><h3>Tools</h3><p class="sub">Pick a tool, then add your job files.</p><div class="pvtoolgrid" id="pvToolGrid"><button type="button" data-tool="daskal-takeoff">Job Take Off</button><button type="button" data-tool="dailylog">Daily Log</button><button type="button" data-soon="Schedule">Schedule<span class="soon">Soon</span></button><button type="button" data-soon="RFI" data-tip="Request for Information" aria-label="RFI, Request for Information">RFI<span class="soon">Soon</span></button><button type="button" data-soon="PCO" data-tip="Proposed Change Order" aria-label="PCO, Proposed Change Order">PCO<span class="soon">Soon</span></button><button type="button" data-soon="SOV" data-tip="Schedule of Values" aria-label="SOV, Schedule of Values">SOV<span class="soon">Soon</span></button><button type="button" data-soon="Submittal Schedule">Submittal Schedule<span class="soon">Soon</span></button><button type="button" data-soon="Delay Notice">Delay Notice<span class="soon">Soon</span></button><button type="button" data-soon="Estimate">Estimate<span class="soon">Soon</span></button><button type="button" data-soon="Closeout Package">Closeout Package<span class="soon">Soon</span></button><button type="button" data-soon="As Built Drawings">As Built Drawings<span class="soon">Soon</span></button></div><p class="sub" id="pvToolMsg" role="status"></p></div></div></div>
+          <div class="pvtoolbox"><h3>Tools</h3><p class="sub">Pick a tool, then add your job files.</p><div class="pvtoolgrid" id="pvToolGrid"><button type="button" data-tool="daskal-takeoff">Job Take Off</button><button type="button" data-tool="dailylog" data-soon="Daily Log">Daily Log<span class="soon">Soon</span></button><button type="button" data-soon="Schedule">Schedule<span class="soon">Soon</span></button><button type="button" data-soon="RFI" data-tip="Request for Information" aria-label="RFI, Request for Information">RFI<span class="soon">Soon</span></button><button type="button" data-soon="PCO" data-tip="Proposed Change Order" aria-label="PCO, Proposed Change Order">PCO<span class="soon">Soon</span></button><button type="button" data-soon="SOV" data-tip="Schedule of Values" aria-label="SOV, Schedule of Values">SOV<span class="soon">Soon</span></button><button type="button" data-soon="Submittal Schedule">Submittal Schedule<span class="soon">Soon</span></button><button type="button" data-soon="Delay Notice">Delay Notice<span class="soon">Soon</span></button><button type="button" data-soon="Estimate">Estimate<span class="soon">Soon</span></button><button type="button" data-soon="Closeout Package">Closeout Package<span class="soon">Soon</span></button><button type="button" data-soon="As Built Drawings">As Built Drawings<span class="soon">Soon</span></button></div><p class="sub" id="pvToolMsg" role="status"></p></div></div></div>
       </section>
       <section class="panel pv-wide" aria-labelledby="pvProjH">
         <h2 id="pvProjH">My projects</h2>
@@ -657,7 +657,10 @@ const KINDS = {
 };
 // Tools that aren't live yet: shown greyed out with a "Soon" tag and can't be picked (Damjan, 2026-12-03).
 // Daily log went live 2026-12-07 (Damjan: "make the button available").
-const SOON_SKILLS = new Set(["estimate","scheduling","purchase"]);
+/* Damjan 2026-12-14: Daily Log is inactive for now (buttons greyed out, not picked). Remove "dailylog" here and the
+   disabled attributes on its buttons, and set DAILY_LOG_ON to true, to switch it back on. */
+const DAILY_LOG_ON = false;
+const SOON_SKILLS = new Set(["estimate","scheduling","purchase","dailylog"]);
 const SKILLS = [
   {id:"daskal-takeoff", name:"Quantity takeoff", what:"Quantities by CSI division on the Buldee Estimate Template, with Walls, Flooring and ACT tabs. No prices.",
    needs:[["drawings","Drawings"],["specs","Specs"],["addenda","Addenda",true],["bidform","Bid form",true]],
@@ -1496,7 +1499,7 @@ function fillProfile(){
   pr.forEach((x,i)=>{ const k=projKey(x.job)||"(no job name)"; let g=byKey.get(k); if(!g){ g={k,job:x.job||"Untitled job",runs:[]}; byKey.set(k,g); groups.push(g); } g.runs.push(i); });
   const open=projOpen();
   $("#pvProjects").innerHTML = pr.length ? `<div class="tw"><table class="proj"><thead><tr><th>Job name</th><th>Files</th></tr></thead><tbody>${groups.map((g,gi)=>{ const isOpen=open[g.k]!==undefined?open[g.k]:gi===0;
-    return `<tr class="pgrp"><td colspan="2"><button type="button" class="primary pgdl" data-i="${g.runs[0]}" title="Fill in today's daily log for this job">Daily Log</button><button type="button" class="ptog" data-g="${esc(g.k)}" aria-expanded="${isOpen}"><span class="caret" aria-hidden="true">${isOpen?"&minus;":"+"}</span><b>${esc(g.job)}</b></button><div class="sub" style="margin:2px 0 0 28px">${g.runs.length} run${g.runs.length>1?"s":""}</div></td></tr>`+
+    return `<tr class="pgrp"><td colspan="2">${DAILY_LOG_ON?`<button type="button" class="primary pgdl" data-i="${g.runs[0]}" title="Fill in today's daily log for this job">Daily Log</button>`:""}<button type="button" class="ptog" data-g="${esc(g.k)}" aria-expanded="${isOpen}"><span class="caret" aria-hidden="true">${isOpen?"&minus;":"+"}</span><b>${esc(g.job)}</b></button><div class="sub" style="margin:2px 0 0 28px">${g.runs.length} run${g.runs.length>1?"s":""}</div></td></tr>`+
     g.runs.map(i=>{ const x=pr[i]; return `<tr class="prun"${isOpen?"":" hidden"} data-g="${esc(g.k)}"><td><span class="rlabel">${esc(runTypes([x]).map(t=>t[0]).join(", ")||"Run")}</span>${x.sample?' <span class="pill off">Sample</span>':""}<div class="sub" style="margin:2px 0 0">${projWhen(x)}${(x.tools||[]).some(t=>/split/.test(t))?" · split test":""}</div></td><td><div class="xrow"><span class="mono">${esc((x.outs||[])[0]||"")}</span>${x.live&&x.status==="payment_failed"?`<span class="pill off">Payment needed</span><button class="primary ppay" data-i="${i}" type="button">Pay</button>`:x.live&&x.status!=="done"?`<span class="pill ${x.status==="failed"?"off":"next"}">${x.status==="failed"?(x.reason==="stopped"?"Stopped":"Failed"):"Running"}</span><button class="stopbtn pstop" data-i="${i}" type="button"${x.status==="running"?"":" disabled"}>Stop</button>`:(x.live&&!isXlsxRun(x)?`<button class="primary vwl" data-i="${i}" type="button">View</button>`:`<button class="vwp" data-i="${i}" type="button">View</button><button class="primary dlp" data-i="${i}" type="button">Download</button>`)}<button class="xdel pdel" data-i="${i}" type="button" aria-label="Delete this ${esc(x.job)} run" title="Delete this run">&times;</button></div></td></tr>`; }).join(""); }).join("")}</tbody></table></div>`
     : '<p class="empty">No projects yet. Upload a job and it will show up here with its Excel file.</p>';
   $("#pvProjects").querySelectorAll(".dlp").forEach(b=>b.onclick=e=>downloadProject(pr[+b.dataset.i],e.target));
@@ -2454,6 +2457,7 @@ function dlWorked(){ return !dlNone(dly.answers.work)||!dlNone(dly.answers.crew)
 function dlPhotoText(){ const n=dlPhotos().length; return n?`${n} photo${n>1?"s":""} attached${dly.answers.photosLater?", more to be attached":""}`:dly.answers.photosLater?"To be attached":"None"; }
 /* Opens the job page on a daily log. From the start page (no files) or from "Run selected tools" with files. */
 function startDailyLog(withFiles){
+  if(!DAILY_LOG_ON) return;
   if(!user){ pendingDL=true; $("#signH").textContent="Sign in to fill in a daily log"; $("#signModal").hidden=false; return; }
   if(view==="profile"){ view=null; try{ if(location.hash) history.replaceState(null,"",location.pathname+location.search); }catch(e){} }
   if(!withFiles&&!files.length){ isSample=false; $("#jobName").value=""; }
