@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Buldee users and jobs</title>
+<style>
+  :root { --bg:#f6f5f1; --card:#fff; --ink:#1d1d1b; --muted:#6b6a65; --line:#e3e1da; --accent:#e8a317; --ok:#2f7d32; --bad:#b3261e; --hover:#faf8f2; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#161614; --card:#1f1f1c; --ink:#f1f0ea; --muted:#a3a29b; --line:#34332e; --ok:#7bc47f; --bad:#f2827a; --hover:#262622; } }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif; }
+  main { max-width:1180px; margin:40px auto; padding:0 16px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:22px; }
+  h1 { font-size:22px; margin:0 0 4px; }
+  p { color:var(--muted); margin:0 0 14px; }
+  label { display:block; font-weight:600; margin-bottom:6px; }
+  input { width:100%; padding:9px 12px; border:1px solid var(--line); border-radius:8px; background:transparent; color:var(--ink); font:inherit; }
+  button { padding:9px 16px; border:0; border-radius:8px; background:var(--accent); color:#1d1d1b; font:inherit; font-weight:600; cursor:pointer; }
+  button.ghost { background:transparent; color:var(--ink); border:1px solid var(--line); }
+  button:disabled { opacity:.6; cursor:wait; }
+  #login { max-width:420px; }
+  #login button { margin-top:12px; }
+  .bad { color:var(--bad); }
+  .stats { display:flex; gap:12px; flex-wrap:wrap; margin:18px 0; }
+  .stat { flex:1; min-width:150px; background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px 16px; }
+  .stat b { display:block; font-size:26px; font-variant-numeric:tabular-nums; }
+  .stat span { color:var(--muted); font-size:13px; }
+  .tools { display:flex; gap:8px; align-items:center; margin-bottom:12px; flex-wrap:wrap; }
+  .tools input { flex:1; min-width:200px; }
+  .wrap { overflow-x:auto; }
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  th, td { text-align:left; padding:9px 10px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { font-size:12px; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); font-weight:600; white-space:nowrap; }
+  td.num { text-align:right; font-variant-numeric:tabular-nums; }
+  tr.user { cursor:pointer; }
+  tr.user:hover { background:var(--hover); }
+  tr.user td:first-child::before { content:"\25B8"; display:inline-block; width:14px; color:var(--muted); }
+  tr.user.open td:first-child::before { content:"\25BE"; }
+  tr.runs td { background:var(--hover); padding:8px 10px 12px 34px; }
+  tr.runs table { font-size:13px; }
+  tr.runs th, tr.runs td { padding:5px 8px; background:transparent; }
+  .muted { color:var(--muted); }
+  .pill { display:inline-block; font-size:12px; padding:1px 8px; border-radius:999px; border:1px solid var(--line); color:var(--muted); white-space:nowrap; }
+  .pill.ok { color:var(--ok); border-color:currentColor; }
+  .pill.bad { color:var(--bad); border-color:currentColor; }
+  .tabs { display:flex; gap:4px; margin:0 0 12px; border-bottom:1px solid var(--line); }
+  .tabs button { background:transparent; color:var(--muted); border-radius:0; border-bottom:2px solid transparent; padding:8px 14px; }
+  .tabs button[aria-selected="true"] { color:var(--ink); border-bottom-color:var(--accent); }
+  .link { background:none; border:0; padding:0; color:inherit; text-decoration:underline; font-weight:400; cursor:pointer; text-align:left; }
+</style>
+</head>
+<body>
+<main>
+  <div class="card" id="login">
+    <h1>Buldee users and jobs</h1>
+    <p>Everyone who has registered on buldee.ai and every job they ran. Private: enter the access code (BULDEE_ACCESS_CODE in Vercel).</p>
+    <form id="f">
+      <label for="code">Access code</label>
+      <input id="code" type="password" autocomplete="current-password" required placeholder="BULDEE_ACCESS_CODE">
+      <button id="go" type="submit">Show users</button>
+    </form>
+    <p id="err" class="bad" aria-live="polite" style="margin:12px 0 0"></p>
+  </div>
+
+  <section id="list" hidden>
+    <div class="tools">
+      <h1 style="margin:0 auto 0 0">Buldee users and jobs</h1>
+      <button class="ghost" id="csv" type="button">Download CSV</button>
+      <button class="ghost" id="reload" type="button">Refresh</button>
+      <button class="ghost" id="out" type="button">Lock</button>
+    </div>
+    <div class="stats" id="stats"></div>
+    <div class="card">
+      <div class="tabs" role="tablist">
+        <button type="button" role="tab" id="tabUsers" aria-selected="true">Users</button>
+        <button type="button" role="tab" id="tabJobs" aria-selected="false">All jobs</button>
+      </div>
+      <div class="tools"><input id="q" type="search" placeholder="Search name, email or company" aria-label="Search"></div>
+      <div class="wrap" id="usersView">
+        <table>
+          <thead><tr><th>Name</th><th>Email</th><th>Company</th><th>Sign-in</th><th>Registered</th><th>Last active</th><th style="text-align:right">Runs</th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+      <div class="wrap" id="jobsView" hidden>
+        <table>
+          <thead><tr><th>Job</th><th>User</th><th>Tool</th><th>Uploaded</th><th>Status</th><th style="text-align:right">AI cost</th><th style="text-align:right">Charged</th><th>Output</th></tr></thead>
+          <tbody id="jobRows"></tbody>
+        </table>
+        <p class="muted" style="margin:12px 0 0;font-size:13px">Jobs run while signed in to an account. Costs show once a run has finished on the person's page.</p>
+      </div>
+      <p id="empty" class="muted" hidden style="margin:14px 0 0">Nothing matches.</p>
+    </div>
+  </section>
+</main>
+<script>
+const $ = (s) => document.querySelector(s);
+const MSG = {
+  no_access_code: "Set BULDEE_ACCESS_CODE in Vercel first and redeploy. This page stays locked without it.",
+  access_code: "That access code doesn't match BULDEE_ACCESS_CODE.",
+  not_configured: "There's no database connected (DATABASE_URL in Vercel), so there are no server accounts yet.",
+  site_locked: "Log in to the site first, then come back to buldee.ai/admin.",
+};
+let users = [];
+const KEY = "buldee-admin-code";
+const el = (tag, txt, cls) => { const e = document.createElement(tag); if (txt != null) e.textContent = txt; if (cls) e.className = cls; return e; };
+const fmtDate = (v) => { const d = new Date(v); return isNaN(d) ? "" : d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }); };
+const fmtWhen = (v) => { const d = new Date(v); return isNaN(d) ? "" : fmtDate(v) + ", " + d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }); };
+
+async function load(code) {
+  const go = $("#go"); go.disabled = true; $("#err").textContent = "";
+  try {
+    const r = await fetch("/api/admin-users", { headers: { "x-buldee-code": code }, cache: "no-store" });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) { sessionStorage.removeItem(KEY); $("#login").hidden = false; $("#list").hidden = true; $("#err").textContent = MSG[d.error] || ("Couldn't load users (" + r.status + ")."); return; }
+    sessionStorage.setItem(KEY, code);
+    users = d.users || [];
+    $("#login").hidden = true; $("#list").hidden = false;
+    stats(); render();
+  } catch (e) { $("#err").textContent = "Couldn't reach the server: " + e.message; }
+  finally { go.disabled = false; }
+}
+
+function stats() {
+  const week = Date.now() - 7 * 864e5;
+  const runs = users.reduce((n, u) => n + u.runCount, 0);
+  const box = $("#stats"); box.replaceChildren();
+  for (const [n, t] of [
+    [users.length, "registered users"],
+    [users.filter((u) => Date.parse(u.createdAt) > week).length, "new in the last 7 days"],
+    [users.filter((u) => u.runCount > 0).length, "have run a job"],
+    [runs, "jobs run in total"],
+    [money(allJobs().reduce((n, j) => n + (j.chargeCents || 0), 0)), "charged to customers"],
+  ]) { const s = el("div", null, "stat"); s.append(el("b", String(n)), el("span", t)); box.append(s); }
+}
+
+const money = (c) => (typeof c === "number" ? "$" + (c / 100).toFixed(2) : "");
+let tab = "users";
+const allJobs = () => users.flatMap((u) => u.runs.map((r) => ({ ...r, user: u })))
+  .sort((a, b) => (Date.parse(b.date) || 0) - (Date.parse(a.date) || 0));
+
+async function download(r, f) {
+  const res = await fetch("/api/run-file?id=" + encodeURIComponent(r.runId) + "&file=" + encodeURIComponent(f.id), { headers: { "x-buldee-code": sessionStorage.getItem(KEY) || "" } });
+  if (!res.ok) { const d = await res.json().catch(() => ({})); alert("Couldn't download: " + (d.error || res.status)); return; }
+  const a = el("a"); a.href = URL.createObjectURL(await res.blob()); a.download = f.name || "output.xlsx"; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+function outputCell(r) {
+  const td = el("td");
+  if (r.runId && r.files.length) r.files.forEach((f, i) => { const b = el("button", f.name || "Excel file", "link"); b.type = "button"; b.onclick = (e) => { e.stopPropagation(); download(r, f); }; if (i) td.append(el("br")); td.append(b); });
+  else td.append(el("span", r.outs.join(", "), "muted"));
+  return td;
+}
+function statusPill(r) {
+  const td = el("td");
+  td.append(el("span", r.status + (r.free ? " · free" : ""), r.status === "done" ? "pill ok" : /fail/.test(r.status) ? "pill bad" : "pill"));
+  return td;
+}
+
+function renderJobs(q) {
+  const list = allJobs().filter((j) => !q || [j.job, j.user.name, j.user.email, j.user.company, j.tools.join(" ")].join(" ").toLowerCase().includes(q));
+  const body = $("#jobRows"); body.replaceChildren();
+  $("#empty").hidden = list.length > 0;
+  for (const j of list) {
+    const tr = el("tr"), who = el("td");
+    who.append(j.user.name || j.user.email); if (j.user.name) who.append(el("div", j.user.email, "muted"));
+    tr.append(el("td", j.job || "(no name)"), who, el("td", j.tools.join(", ")), el("td", fmtWhen(j.date) || j.date), statusPill(j),
+      el("td", money(j.costCents), "num"), el("td", j.free ? "free" : money(j.chargeCents), "num"), outputCell(j));
+    body.append(tr);
+  }
+}
+
+function render() {
+  const q = $("#q").value.trim().toLowerCase();
+  $("#usersView").hidden = tab !== "users"; $("#jobsView").hidden = tab !== "jobs";
+  $("#tabUsers").setAttribute("aria-selected", tab === "users"); $("#tabJobs").setAttribute("aria-selected", tab === "jobs");
+  $("#q").placeholder = tab === "users" ? "Search name, email or company" : "Search job, user or tool";
+  if (tab === "jobs") return renderJobs(q);
+  const list = users.filter((u) => !q || [u.name, u.email, u.company].join(" ").toLowerCase().includes(q));
+  const body = $("#rows"); body.replaceChildren();
+  $("#empty").hidden = list.length > 0;
+  for (const u of list) {
+    const tr = el("tr", null, "user"); tr.tabIndex = 0;
+    const name = el("td"); name.append(u.name || el("span", "(no name)", "muted"));
+    const sign = el("td"); sign.append(el("span", u.signIn, "pill"), " ");
+    if (!u.verified) sign.append(el("span", "not confirmed", "pill"));
+    const co = el("td"); co.append(u.company || ""); if (u.role) co.append(el("div", u.role, "muted"));
+    tr.append(name, el("td", u.email), co, sign, el("td", fmtDate(u.createdAt)), el("td", fmtDate(u.lastActive)), el("td", String(u.runCount), "num"));
+    const det = el("tr", null, "runs"); det.hidden = true;
+    const cell = el("td"); cell.colSpan = 7; det.append(cell);
+    const extra = [u.phone && "Phone " + u.phone, u.industry, "Registered " + fmtWhen(u.createdAt), u.freeRuns ? u.freeRuns + " free take off" + (u.freeRuns > 1 ? "s" : "") + " used" : ""].filter(Boolean).join(" · ");
+    cell.append(el("p", extra, "muted"));
+    if (u.runs.length) {
+      const t = el("table"), h = el("tr");
+      ["Job", "Uploaded", "Tools", "Status", "AI cost", "Charged", "Output"].forEach((x) => h.append(el("th", x)));
+      t.append(h);
+      for (const r of u.runs) {
+        const row = el("tr");
+        row.append(el("td", r.job || "(no name)"), el("td", fmtWhen(r.date) || r.date), el("td", r.tools.join(", ")), statusPill(r),
+          el("td", money(r.costCents)), el("td", r.free ? "free" : money(r.chargeCents)), outputCell(r));
+        t.append(row);
+      }
+      cell.append(t);
+    } else cell.append(el("p", "No runs yet.", "muted"));
+    const toggle = () => { det.hidden = !det.hidden; tr.classList.toggle("open", !det.hidden); };
+    tr.onclick = toggle; tr.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(); } };
+    body.append(tr, det);
+  }
+}
+
+function csv() {
+  const q = (v) => '"' + String(v ?? "").replace(/"/g, '""') + '"';
+  if (tab === "jobs") {
+    const head = ["Job", "User name", "User email", "Company", "Tool", "Uploaded", "Status", "Free", "AI cost", "Charged", "Output"];
+    const rows = allJobs().map((j) => [j.job, j.user.name, j.user.email, j.user.company, j.tools.join(", "), j.date, j.status, j.free ? "yes" : "no",
+      money(j.costCents), money(j.chargeCents), (j.files.length ? j.files.map((f) => f.name) : j.outs).join("; ")].map(q).join(","));
+    return save([head.map(q).join(",")].concat(rows), "buldee-jobs-");
+  }
+  const head = ["Name", "Email", "Company", "Role", "Industry", "Phone", "Sign-in", "Confirmed", "Registered", "Last active", "Runs", "Free take offs used"];
+  const lines = [head.map(q).join(",")].concat(users.map((u) => [u.name, u.email, u.company, u.role, u.industry, u.phone, u.signIn, u.verified ? "yes" : "no", u.createdAt, u.lastActive, u.runCount, u.freeRuns].map(q).join(",")));
+  save(lines, "buldee-users-");
+}
+function save(lines, prefix) {
+  const a = el("a"); a.href = URL.createObjectURL(new Blob([lines.join("\r\n")], { type: "text/csv" }));
+  a.download = prefix + new Date().toISOString().slice(0, 10) + ".csv"; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+$("#f").addEventListener("submit", (e) => { e.preventDefault(); load($("#code").value); });
+$("#q").addEventListener("input", render);
+$("#tabUsers").onclick = () => { tab = "users"; render(); };
+$("#tabJobs").onclick = () => { tab = "jobs"; render(); };
+$("#csv").onclick = csv;
+$("#reload").onclick = () => load(sessionStorage.getItem(KEY) || "");
+$("#out").onclick = () => { sessionStorage.removeItem(KEY); users = []; $("#rows").replaceChildren(); $("#code").value = ""; $("#list").hidden = true; $("#login").hidden = false; };
+const saved = sessionStorage.getItem(KEY); if (saved) load(saved);
+</script>
+</body>
+</html>
