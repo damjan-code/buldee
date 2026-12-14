@@ -417,7 +417,7 @@ table.costs td.num,table.costs th.num{text-align:right;white-space:nowrap}table.
   </main>
   <div id="work" hidden>
   <header class="top">
-    <div class="brand"><div><button class="mini" id="home" aria-label="Back to start">Buld<i>ee</i></button><p>Daskal LLC</p></div><img class="logo" id="logoImg" alt="Company logo" hidden><button class="addlogo" id="addLogo">Set up company template</button></div>
+    <div class="brand"><div><button class="mini" id="home" aria-label="Back to start">Buld<i>ee</i></button><p></p></div><img class="logo" id="logoImg" alt="Company logo" hidden><button class="addlogo" id="addLogo">Set up company template</button></div>
     <span class="who"><span id="whoTxt"></span><button class="linkish" id="whoProfile" hidden>My profile</button><button class="linkish" id="signOut" hidden>Sign out</button><span class="proto" id="demoBadge">Free · 3 free take offs left</span><button class="mebtn" id="meWork" type="button" aria-label="My profile" title="My profile" hidden><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></button></span>
   </header>
 
@@ -542,14 +542,14 @@ table.costs td.num,table.costs th.num{text-align:right;white-space:nowrap}table.
 <div class="modal" id="logoModal" role="dialog" aria-modal="true" aria-labelledby="logoH" hidden>
   <div class="dialog wide">
     <h2 id="logoH">Set up your company template?</h2>
-    <p>Your files are in. Add your logo, slogan and contact details once, and Buldee puts them on every takeoff, estimate, schedule, daily log and letter it makes, the same way Daskal's letterhead looks.</p>
+    <p>Your files are in. Add your logo, slogan and contact details once, and Buldee puts them on every takeoff, estimate, schedule, daily log and letter it makes, on your own letterhead.</p>
     <div class="prof">
       <div class="form">
         <label class="full">Logo
           <span class="logo-row"><button type="button" id="logoChoose">Choose logo</button><img id="pfLogoThumb" alt="" hidden><span id="logoErr" class="sub" style="margin:0"></span></span>
         </label>
         <input type="file" id="logoPicker" accept="image/*" hidden>
-        <label class="full">Company name<input id="pf-name" placeholder="Daskal LLC"></label>
+        <label class="full">Company name<input id="pf-name" placeholder="Your company name"></label>
         <label class="full">Slogan<input id="pf-slogan" placeholder="Building for a solid future"></label>
         <label class="full">Address<input id="pf-addr" placeholder="15 Boonton Ave, Butler NJ 07405"></label>
         <label>Phone<input id="pf-tel" type="tel" placeholder="973-551-5407"></label>
@@ -1415,7 +1415,7 @@ function showLogo(){
   const im=$("#logoImg");
   if(profile&&profile.logo){ im.src=profile.logo; im.hidden=false; } else im.hidden=true;
   $("#addLogo").textContent=profile?"Edit company template":"Set up company template";
-  const sub=document.querySelector(".brand p"); if(sub) sub.textContent=(profile&&profile.name)||"Daskal LLC";
+  const sub=document.querySelector(".brand p"); if(sub) sub.textContent=(profile&&profile.name)||""; /* Buldee is its own company; Daskal is a trial user (Damjan 2026-12-14). */
 }
 PF.forEach(k=>$("#pf-"+k).addEventListener("input",e=>{ draft[k]=e.target.value; drawSheet(); }));
 $("#logoChoose").onclick=()=>$("#logoPicker").click();
