@@ -1185,7 +1185,7 @@ async function excelReady(){ for(let i=0;i<60&&typeof ExcelJS==="undefined";i++)
 /* The finished file's bytes: from the run (live) or built here (prototype). */
 async function projectBytes(rec){
   if(rec.live){ const f=(rec.files||[])[0]; if(!f) throw new Error("not_ready");
-    const r=await liveFetch(`/api/run-file?id=${encodeURIComponent(rec.runId)}&file=${encodeURIComponent(f.id)}`); if(!r.ok) throw new Error("file_"+r.status); return await fixXlsxRels(await r.arrayBuffer()); }
+    const r=await liveFetch(`/api/run-file?id=${encodeURIComponent(rec.runId)}&file=${encodeURIComponent(f.id)}`); if(!r.ok) throw new Error(await fileError(r)); return await fixXlsxRels(await r.arrayBuffer()); }
   await excelReady(); return await makeWorkbook(rec).xlsx.writeBuffer();
 }
 /* The job name the user typed in the Job bar (runs from before Dec 5 used the file name, so skip those). */
@@ -1206,7 +1206,8 @@ async function openProjectView(rec,btn){
   dlSay(btn,"Opening…");
   try{ const html=await projectViewHTML(rec), url=URL.createObjectURL(new Blob([html],{type:"text/html"}));
     if(w) w.location.href=url; else location.href=url; setTimeout(()=>URL.revokeObjectURL(url),60000); dlSay(btn,""); }
-  catch(err){ console.error("Buldee view failed",err); if(w){ try{ w.document.body.innerHTML='<p style="font:15px Arial;padding:24px">Couldn\'t open the take off in the browser. Go back to Buldee and press Download Excel.</p>'; }catch(e){ w.close(); } } dlSay(btn,"Couldn't open the take off. Try Download instead."); }
+  catch(err){ console.error("Buldee view failed",err); if(w){ try{ const why=err&&err.message&&/ /.test(err.message)?err.message:err&&err.message==="excel_builder"?"The Excel viewer didn't load. Check your connection and try again.":"";
+    w.document.body.innerHTML='<p style="font:15px Arial;padding:24px">Couldn\'t open the take off in the browser.'+(why?" "+esc(why):" Go back to Buldee and press Download Excel.")+'</p>'; }catch(e){ w.close(); } } dlSay(btn,"Couldn't open the take off."+(err&&err.message&&/ /.test(err.message)?" "+err.message:" Try Download instead.")); }
 }
 /* Finished job: "View in Browser" first; the Download Excel button appears once the take off has been opened. */
 function viewFirst(box,rec){
@@ -2395,17 +2396,25 @@ async function openLogView(rec,btn){
     logEmail(w,title,pb?{buf:pb,name:pdf.name,type:"application/pdf"}:{buf:wb,name:word.name,type:"application/vnd.openxmlformats-officedocument.wordprocessingml.document"});
   }catch(e){ try{ w.document.getElementById("msg").textContent=e&&e.message||"Couldn't open the daily log. Try again."; }catch(_){} }
 }
+/* Why a run's file couldn't be fetched, in plain words (the server's reason, not just "couldn't open"). */
+async function fileError(r){ let d={}; try{ d=await r.json(); }catch(e){}
+  if(r.status===402) return "The charge for this run hasn't gone through yet, so the file is held. Check the card in My profile > Payment, then try again.";
+  if(r.status===404) return "Buldee couldn't find this run's file any more.";
+  if(r.status===401) return "Buldee needs the access code again. Reload the page and try again.";
+  if(r.status===504||r.status===408) return "The file took too long to come back. Try again in a minute.";
+  return "The file couldn't be fetched ("+r.status+(d.error?" "+d.error:"")+(d.detail?": "+d.detail:"")+").";
+}
 async function liveDownload(rec,btn,idx){
   const f=(rec.files||[])[idx||0];
   if(!f){ dlSay(btn,"Not ready yet."); return; }
   dlSay(btn,"Preparing…");
   try{
     const r=await liveFetch(`/api/run-file?id=${encodeURIComponent(rec.runId)}&file=${encodeURIComponent(f.id)}`);
-    if(!r.ok) throw new Error(r.status);
+    if(!r.ok) throw new Error(await fileError(r));
     const xl=/\.xlsx$/i.test(f.name), raw=await r.arrayBuffer();
     const blob=new Blob([xl?await reshapeBytes(raw,jobTitle(rec)):raw],{type:r.headers.get("content-type")||"application/octet-stream"}); const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=xl?((rec.outs&&rec.outs[0])||f.name):f.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),5000);
     dlSay(btn,"Saved.");
-  }catch(e){ dlSay(btn,"Couldn't download the file. Try again."); }
+  }catch(e){ console.error("Buldee download failed",e); dlSay(btn,e&&e.message&&!/^\d+$/.test(e.message)?e.message:"Couldn't download the file. Try again."); }
 }
 
 /* ---------- Daily Log (Damjan 2026-12-07: his /dailylog skill on the site) ----------
