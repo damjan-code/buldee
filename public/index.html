@@ -399,7 +399,12 @@ table.costs td.num,table.costs th.num{text-align:right;white-space:nowrap}table.
     </div>
     <div class="toolrow" id="toolRow" hidden aria-label="Start with a tool">
       <button data-tool="daskal-takeoff">Take Off</button>
+<<<<<<< ours
       <button data-tool="dailylog" disabled title="Daily Log is coming soon">Daily Log</button>
+=======
+      <button data-tool="estimate">Estimate</button>
+      <button data-tool="dailylog" disabled title="Daily Log is coming soon">Daily Log</button>
+>>>>>>> theirs
     </div>
     <div class="actions samples" id="samplesRow"><span>See a Sample:</span><button id="sampleEst">Take off</button></div>
     <p class="limit" id="landMsg" role="status"></p>
@@ -502,7 +507,12 @@ table.costs td.num,table.costs th.num{text-align:right;white-space:nowrap}table.
           <p class="sub" style="margin:12px 0 8px">What should Buldee do with this project?</p>
           <div class="toolrow left">
             <button data-tool="daskal-takeoff">Take Off</button>
+<<<<<<< ours
             <button data-tool="dailylog" disabled title="Daily Log is coming soon">Daily Log</button>
+=======
+            <button data-tool="estimate">Estimate</button>
+            <button data-tool="dailylog" disabled title="Daily Log is coming soon">Daily Log</button>
+>>>>>>> theirs
           </div>
         </div>
         <span class="pill" id="pvPlanPill" hidden></span>
@@ -511,7 +521,11 @@ table.costs td.num,table.costs th.num{text-align:right;white-space:nowrap}table.
         <h2 id="pvTplH">Company template</h2>
         <p class="sub">Your logo, slogan and contact details go on every takeoff, estimate, schedule and daily log.</p>
         <div class="pv-tpl"><div class="sheet pv-sheet" id="pvSheet"></div><div><p id="pvTplTxt" class="sub"></p><button id="pvTplEdit">Edit company template</button>
+<<<<<<< ours
           <div class="pvtoolbox"><h3>Tools</h3><p class="sub">Pick a tool, then add your job files.</p><div class="pvtoolgrid" id="pvToolGrid"><button type="button" data-tool="daskal-takeoff">Job Take Off</button><button type="button" data-tool="dailylog" data-soon="Daily Log">Daily Log<span class="soon">Soon</span></button><button type="button" data-soon="Schedule">Schedule<span class="soon">Soon</span></button><button type="button" data-soon="RFI" data-tip="Request for Information" aria-label="RFI, Request for Information">RFI<span class="soon">Soon</span></button><button type="button" data-soon="PCO" data-tip="Proposed Change Order" aria-label="PCO, Proposed Change Order">PCO<span class="soon">Soon</span></button><button type="button" data-soon="SOV" data-tip="Schedule of Values" aria-label="SOV, Schedule of Values">SOV<span class="soon">Soon</span></button><button type="button" data-soon="Submittal Schedule">Submittal Schedule<span class="soon">Soon</span></button><button type="button" data-soon="Delay Notice">Delay Notice<span class="soon">Soon</span></button><button type="button" data-soon="Estimate">Estimate<span class="soon">Soon</span></button><button type="button" data-soon="Closeout Package">Closeout Package<span class="soon">Soon</span></button><button type="button" data-soon="As Built Drawings">As Built Drawings<span class="soon">Soon</span></button></div><p class="sub" id="pvToolMsg" role="status"></p></div></div></div>
+=======
+          <div class="pvtoolbox"><h3>Tools</h3><p class="sub">Pick a tool, then add your job files.</p><div class="pvtoolgrid" id="pvToolGrid"><button type="button" data-tool="daskal-takeoff">Job Take Off</button><button type="button" data-tool="estimate">Estimate</button><button type="button" data-tool="dailylog" data-soon="Daily Log">Daily Log<span class="soon">Soon</span></button><button type="button" data-soon="Schedule">Schedule<span class="soon">Soon</span></button><button type="button" data-soon="RFI" data-tip="Request for Information" aria-label="RFI, Request for Information">RFI<span class="soon">Soon</span></button><button type="button" data-soon="PCO" data-tip="Proposed Change Order" aria-label="PCO, Proposed Change Order">PCO<span class="soon">Soon</span></button><button type="button" data-soon="SOV" data-tip="Schedule of Values" aria-label="SOV, Schedule of Values">SOV<span class="soon">Soon</span></button><button type="button" data-soon="Submittal Schedule">Submittal Schedule<span class="soon">Soon</span></button><button type="button" data-soon="Delay Notice">Delay Notice<span class="soon">Soon</span></button><button type="button" data-soon="Closeout Package">Closeout Package<span class="soon">Soon</span></button><button type="button" data-soon="As Built Drawings">As Built Drawings<span class="soon">Soon</span></button></div><p class="sub" id="pvToolMsg" role="status"></p></div></div></div>
+>>>>>>> theirs
       </section>
       <section class="panel pv-wide" aria-labelledby="pvProjH">
         <h2 id="pvProjH">My projects</h2>
@@ -657,10 +671,17 @@ const KINDS = {
 };
 // Tools that aren't live yet: shown greyed out with a "Soon" tag and can't be picked (Damjan, 2026-12-03).
 // Daily log went live 2026-12-07 (Damjan: "make the button available").
+<<<<<<< ours
 /* Damjan 2026-12-14: Daily Log is inactive for now (buttons greyed out, not picked). Remove "dailylog" here and the
    disabled attributes on its buttons, and set DAILY_LOG_ON to true, to switch it back on. */
 const DAILY_LOG_ON = false;
 const SOON_SKILLS = new Set(["estimate","scheduling","purchase","dailylog"]);
+=======
+/* Damjan 2026-12-14: Daily Log is inactive for now (buttons greyed out, not picked). Remove "dailylog" here and the
+   disabled attributes on its buttons, and set DAILY_LOG_ON to true, to switch it back on. */
+const DAILY_LOG_ON = false;
+const SOON_SKILLS = new Set(["scheduling","purchase","dailylog"]); /* Estimate active since Damjan 2026-12-15 */
+>>>>>>> theirs
 const SKILLS = [
   {id:"daskal-takeoff", name:"Quantity takeoff", what:"Quantities by CSI division on the Buldee Estimate Template, with Walls, Flooring and ACT tabs. No prices.",
    needs:[["drawings","Drawings"],["specs","Specs"],["addenda","Addenda",true],["bidform","Bid form",true]],
