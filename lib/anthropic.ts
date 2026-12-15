@@ -34,6 +34,23 @@ export async function dailylogAgentId(): Promise<string> {
   return dailylogId;
 }
 
+// Estimate agent: BULDEE_ESTIMATE_AGENT_ID pins one; otherwise the agent setup.html created is found
+// by name, like the Daily Log agent (Damjan 2026-12-15: make Estimate active on the site).
+export const ESTIMATE_AGENT_NAME = "Buldee Estimate";
+let estimateId = ESTIMATE_AGENT_ID;
+export async function estimateAgentId(): Promise<string> {
+  if (estimateId) return estimateId;
+  if (!process.env.ANTHROPIC_API_KEY) return "";
+  try {
+    for await (const a of client.beta.agents.list()) {
+      if (a.name === ESTIMATE_AGENT_NAME && !a.archived_at) { estimateId = a.id; break; }
+    }
+  } catch (e) {
+    console.error("looking up the estimate agent failed", e);
+  }
+  return estimateId;
+}
+
 // Optional hard cap per run, in US cents (list price). No cap unless BULDEE_RUN_BUDGET_CENTS is set.
 export const RUN_BUDGET_CENTS = /^[1-9]\d*$/.test(process.env.BULDEE_RUN_BUDGET_CENTS ?? "") ? process.env.BULDEE_RUN_BUDGET_CENTS! : "";
 

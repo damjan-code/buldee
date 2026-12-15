@@ -4,7 +4,7 @@
 // The browser uploads each file to Vercel Blob (api/upload.ts), then /api/stage-file moves it into the Files API.
 import { toFile } from "@anthropic-ai/sdk";
 import {
-  AGENT_ID, ESTIMATE_AGENT_ID, dailylogAgentId, ENVIRONMENT_ID, RUN_BUDGET_CENTS,
+  AGENT_ID, estimateAgentId, dailylogAgentId, ENVIRONMENT_ID, RUN_BUDGET_CENTS,
   checkAccess, client, configured, fileSigOk, json, splitAgentId,
 } from "../lib/anthropic.js";
 import { MARKUP_PERCENT, billingOn, customerFromReq } from "../lib/billing.js";
@@ -46,7 +46,7 @@ export async function POST(req: Request): Promise<Response> {
 async function start(req: Request): Promise<Response> {
   const body = (await req.json().catch(() => ({}))) as Body;
   const tool = body.tool === "estimate" ? "estimate" : body.tool === "dailylog" ? "dailylog" : "takeoff";
-  const denied = checkAccess(req) ?? configured(tool === "dailylog" ? "any" : tool);
+  const denied = checkAccess(req) ?? configured(tool === "takeoff" ? "takeoff" : "any");
   if (denied) return denied;
   // Pay per run: a saved card is needed before the run starts; it's charged after the run finishes.
   // New users' first 3 take offs are free (counted on the page until accounts have a database).
@@ -66,7 +66,8 @@ async function start(req: Request): Promise<Response> {
   if (files.some((f) => !f.fileId || !fileSigOk(f.fileId, f.sig))) return json({ error: "bad_file" }, 400);
 
   // Test-only: the split take off (trade groups in parallel). Normal runs never use it.
-  let agent = tool === "estimate" ? ESTIMATE_AGENT_ID : AGENT_ID;
+  let agent = tool === "estimate" ? await estimateAgentId() : AGENT_ID;
+  if (!agent) return json({ error: "start_failed", detail: "The estimate agent isn't set up yet. Run buldee.ai/setup.html once." }, 503);
   if (daily) {
     agent = await dailylogAgentId();
     if (!agent) return json({ error: "not_configured", detail: "The Daily Log agent isn't set up yet. Run buldee.ai/setup.html once." }, 503);
@@ -160,7 +161,7 @@ async function saveToAccount(req: Request, project: unknown, runId: string): Pro
 export async function GET(req: Request): Promise<Response> {
   return json({
     ready: configured("takeoff") === null,
-    estimate: configured("estimate") === null,
+    estimate: configured("any") === null && !!(await estimateAgentId()),
     dailylog: configured("any") === null && !!(await dailylogAgentId()),
     needsCode: !!process.env.BULDEE_ACCESS_CODE,
     billing: billingOn() ? { markupPercent: MARKUP_PERCENT } : null,
