@@ -9,6 +9,17 @@ export async function GET(req: Request): Promise<Response> {
   const id = q.get("id") ?? "", fileId = q.get("file") ?? "";
   if (!/^sesn_[A-Za-z0-9]+$/.test(id) || !/^file_[A-Za-z0-9]+$/.test(fileId)) return json({ error: "bad_id" }, 400);
 
+  try {
+    return await serve(id, fileId);
+  } catch (e) {
+    // Say what went wrong, so the page can tell the person instead of a bare "couldn't open".
+    console.error("run-file failed", id, fileId, e);
+    const status = (e as { status?: number }).status;
+    return json({ error: "download_failed", detail: String((e as Error)?.message ?? e).slice(0, 300) }, status && status >= 400 && status < 600 ? status : 502);
+  }
+}
+
+async function serve(id: string, fileId: string): Promise<Response> {
   // A billed run's file is only served once its charge went through (see api/run-status.ts).
   const session = await client.beta.sessions.retrieve(id);
   const st = billFromMeta((session as { metadata?: Record<string, string> }).metadata, 0).state;

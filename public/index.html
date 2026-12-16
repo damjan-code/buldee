@@ -227,8 +227,8 @@ table.proj th{text-align:left;font-size:11.5px;text-transform:uppercase;letter-s
 table.proj td{padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
 table.proj tr.pgrp td{background:var(--surface-2,#f6f8fb);border-bottom:1px solid var(--line)}
 .ptog{border:0;background:none;padding:0;font:inherit;color:inherit;cursor:pointer;display:inline-flex;align-items:center;gap:8px;text-align:left}
-.ptog .caret{width:14px;color:var(--muted)}.ptypes{display:inline-flex;flex-wrap:wrap;gap:6px;margin-left:10px;vertical-align:middle}
-.pill.rtype{background:#e8eef8;color:#1F477B}table.proj tr.prun td:first-child{padding-left:30px}.rlabel{font-weight:600}
+.ptog .caret{width:20px;height:20px;border:1px solid var(--line);border-radius:5px;display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:15px;line-height:1;color:#1F477B;background:#fff;flex:none}.ptypes{display:inline-flex;flex-wrap:wrap;gap:6px;margin-left:10px;vertical-align:middle}
+.pgdl{float:right;margin:2px 0 0 10px}.pill.rtype{background:#e8eef8;color:#1F477B}table.proj tr.prun td:first-child{padding-left:30px}.rlabel{font-weight:600}
 table.proj td.mono{font-family:var(--mono);font-size:12px;color:var(--muted)}
 table.proj td:nth-child(2){white-space:nowrap}
 .tw{overflow-x:auto}
@@ -399,8 +399,6 @@ table.costs td.num,table.costs th.num{text-align:right;white-space:nowrap}table.
     </div>
     <div class="toolrow" id="toolRow" hidden aria-label="Start with a tool">
       <button data-tool="daskal-takeoff">Take Off</button>
-      <button data-tool="estimate">Estimate</button>
-      <button data-tool="dailylog">Daily Log</button>
     </div>
     <div class="actions samples" id="samplesRow"><span>See a Sample:</span><button id="sampleEst">Take off</button></div>
     <p class="limit" id="landMsg" role="status"></p>
@@ -503,8 +501,8 @@ table.costs td.num,table.costs th.num{text-align:right;white-space:nowrap}table.
           <p class="sub" style="margin:12px 0 8px">What should Buldee do with this project?</p>
           <div class="toolrow left">
             <button data-tool="daskal-takeoff">Take Off</button>
-            <button data-tool="estimate">Estimate</button>
-            <button data-tool="dailylog">Daily Log</button>
+            <button data-tool="estimate" disabled title="Estimate is coming soon">Estimate</button>
+            <button data-tool="dailylog" disabled title="Daily Log is coming soon">Daily Log</button>
           </div>
         </div>
         <span class="pill" id="pvPlanPill" hidden></span>
@@ -513,7 +511,7 @@ table.costs td.num,table.costs th.num{text-align:right;white-space:nowrap}table.
         <h2 id="pvTplH">Company template</h2>
         <p class="sub">Your logo, slogan and contact details go on every takeoff, estimate, schedule and daily log.</p>
         <div class="pv-tpl"><div class="sheet pv-sheet" id="pvSheet"></div><div><p id="pvTplTxt" class="sub"></p><button id="pvTplEdit">Edit company template</button>
-          <div class="pvtoolbox"><h3>Tools</h3><p class="sub">Pick a tool, then add your job files.</p><div class="pvtoolgrid" id="pvToolGrid"><button type="button" data-tool="daskal-takeoff">Job Take Off</button><button type="button" data-tool="estimate">Estimate</button><button type="button" data-tool="dailylog">Daily Log</button><button type="button" data-soon="Schedule">Schedule<span class="soon">Soon</span></button><button type="button" data-soon="RFI" data-tip="Request for Information" aria-label="RFI, Request for Information">RFI<span class="soon">Soon</span></button><button type="button" data-soon="PCO" data-tip="Proposed Change Order" aria-label="PCO, Proposed Change Order">PCO<span class="soon">Soon</span></button><button type="button" data-soon="SOV" data-tip="Schedule of Values" aria-label="SOV, Schedule of Values">SOV<span class="soon">Soon</span></button><button type="button" data-soon="Submittal Schedule">Submittal Schedule<span class="soon">Soon</span></button><button type="button" data-soon="Delay Notice">Delay Notice<span class="soon">Soon</span></button><button type="button" data-soon="Closeout Package">Closeout Package<span class="soon">Soon</span></button><button type="button" data-soon="As Built Drawings">As Built Drawings<span class="soon">Soon</span></button></div><p class="sub" id="pvToolMsg" role="status"></p></div></div></div>
+          <div class="pvtoolbox"><h3>Tools</h3><p class="sub">Pick a tool, then add your job files.</p><div class="pvtoolgrid" id="pvToolGrid"><button type="button" data-tool="daskal-takeoff">Take Off</button><button type="button" data-tool="estimate" data-soon="Estimate">Estimate<span class="soon">Soon</span></button><button type="button" data-tool="dailylog" data-soon="Daily Log">Daily Log<span class="soon">Soon</span></button><button type="button" data-soon="Schedule">Schedule<span class="soon">Soon</span></button><button type="button" data-soon="RFI" data-tip="Request for Information" aria-label="RFI, Request for Information">RFI<span class="soon">Soon</span></button><button type="button" data-soon="PCO" data-tip="Proposed Change Order" aria-label="PCO, Proposed Change Order">PCO<span class="soon">Soon</span></button><button type="button" data-soon="SOV" data-tip="Schedule of Values" aria-label="SOV, Schedule of Values">SOV<span class="soon">Soon</span></button><button type="button" data-soon="Submittal Schedule">Submittal Schedule<span class="soon">Soon</span></button><button type="button" data-soon="Delay Notice">Delay Notice<span class="soon">Soon</span></button><button type="button" data-soon="Closeout Package">Closeout Package<span class="soon">Soon</span></button><button type="button" data-soon="As Built Drawings">As Built Drawings<span class="soon">Soon</span></button></div><p class="sub" id="pvToolMsg" role="status"></p></div></div></div>
       </section>
       <section class="panel pv-wide" aria-labelledby="pvProjH">
         <h2 id="pvProjH">My projects</h2>
@@ -659,7 +657,10 @@ const KINDS = {
 };
 // Tools that aren't live yet: shown greyed out with a "Soon" tag and can't be picked (Damjan, 2026-12-03).
 // Daily log went live 2026-12-07 (Damjan: "make the button available").
-const SOON_SKILLS = new Set(["scheduling","purchase"]); /* Estimate active since Damjan 2026-12-15 */
+/* Damjan 2026-12-14: Daily Log is inactive for now (buttons greyed out, not picked). Remove "dailylog" here and the
+   disabled attributes on its buttons, and set DAILY_LOG_ON to true, to switch it back on. */
+const DAILY_LOG_ON = false;
+const SOON_SKILLS = new Set(["scheduling","purchase","dailylog","estimate"]); /* Damjan 2026-12-16: Estimate and Daily Log inactive again */
 const SKILLS = [
   {id:"daskal-takeoff", name:"Quantity takeoff", what:"Quantities by CSI division on the Buldee Estimate Template, with Walls, Flooring and ACT tabs. No prices.",
    needs:[["drawings","Drawings"],["specs","Specs"],["addenda","Addenda",true],["bidform","Bid form",true]],
@@ -1187,7 +1188,7 @@ async function excelReady(){ for(let i=0;i<60&&typeof ExcelJS==="undefined";i++)
 /* The finished file's bytes: from the run (live) or built here (prototype). */
 async function projectBytes(rec){
   if(rec.live){ const f=(rec.files||[])[0]; if(!f) throw new Error("not_ready");
-    const r=await liveFetch(`/api/run-file?id=${encodeURIComponent(rec.runId)}&file=${encodeURIComponent(f.id)}`); if(!r.ok) throw new Error("file_"+r.status); return await fixXlsxRels(await r.arrayBuffer()); }
+    const r=await liveFetch(`/api/run-file?id=${encodeURIComponent(rec.runId)}&file=${encodeURIComponent(f.id)}`); if(!r.ok) throw new Error(await fileError(r)); return await fixXlsxRels(await r.arrayBuffer()); }
   await excelReady(); return await makeWorkbook(rec).xlsx.writeBuffer();
 }
 /* The job name the user typed in the Job bar (runs from before Dec 5 used the file name, so skip those). */
@@ -1208,7 +1209,8 @@ async function openProjectView(rec,btn){
   dlSay(btn,"Opening…");
   try{ const html=await projectViewHTML(rec), url=URL.createObjectURL(new Blob([html],{type:"text/html"}));
     if(w) w.location.href=url; else location.href=url; setTimeout(()=>URL.revokeObjectURL(url),60000); dlSay(btn,""); }
-  catch(err){ console.error("Buldee view failed",err); if(w){ try{ w.document.body.innerHTML='<p style="font:15px Arial;padding:24px">Couldn\'t open the take off in the browser. Go back to Buldee and press Download Excel.</p>'; }catch(e){ w.close(); } } dlSay(btn,"Couldn't open the take off. Try Download instead."); }
+  catch(err){ console.error("Buldee view failed",err); if(w){ try{ const why=err&&err.message&&/ /.test(err.message)?err.message:err&&err.message==="excel_builder"?"The Excel viewer didn't load. Check your connection and try again.":"";
+    w.document.body.innerHTML='<p style="font:15px Arial;padding:24px">Couldn\'t open the take off in the browser.'+(why?" "+esc(why):" Go back to Buldee and press Download Excel.")+'</p>'; }catch(e){ w.close(); } } dlSay(btn,"Couldn't open the take off."+(err&&err.message&&/ /.test(err.message)?" "+err.message:" Try Download instead.")); }
 }
 /* Finished job: "View in Browser" first; the Download Excel button appears once the take off has been opened. */
 function viewFirst(box,rec){
@@ -1497,13 +1499,13 @@ function fillProfile(){
   pr.forEach((x,i)=>{ const k=projKey(x.job)||"(no job name)"; let g=byKey.get(k); if(!g){ g={k,job:x.job||"Untitled job",runs:[]}; byKey.set(k,g); groups.push(g); } g.runs.push(i); });
   const open=projOpen();
   $("#pvProjects").innerHTML = pr.length ? `<div class="tw"><table class="proj"><thead><tr><th>Job name</th><th>Files</th></tr></thead><tbody>${groups.map((g,gi)=>{ const isOpen=open[g.k]!==undefined?open[g.k]:gi===0;
-    const types=runTypes(g.runs.map(i=>pr[i])), last=pr[g.runs[0]];
-    return `<tr class="pgrp"><td colspan="2"><button type="button" class="ptog" data-g="${esc(g.k)}" aria-expanded="${isOpen}"><span class="caret" aria-hidden="true">${isOpen?"&#9662;":"&#9656;"}</span><b>${esc(g.job)}</b></button><span class="ptypes">${types.map(([t,n])=>`<span class="pill rtype">${esc(t)}${n>1?` &times;${n}`:""}</span>`).join("")}</span><div class="sub" style="margin:2px 0 0 22px">${g.runs.length} run${g.runs.length>1?"s":""} · last ${projWhen(last).replace(/^Uploaded /,"")}</div></td></tr>`+
+    return `<tr class="pgrp"><td colspan="2">${DAILY_LOG_ON?`<button type="button" class="primary pgdl" data-i="${g.runs[0]}" title="Fill in today's daily log for this job">Daily Log</button>`:""}<button type="button" class="ptog" data-g="${esc(g.k)}" aria-expanded="${isOpen}"><span class="caret" aria-hidden="true">${isOpen?"&minus;":"+"}</span><b>${esc(g.job)}</b></button><div class="sub" style="margin:2px 0 0 28px">${g.runs.length} run${g.runs.length>1?"s":""}</div></td></tr>`+
     g.runs.map(i=>{ const x=pr[i]; return `<tr class="prun"${isOpen?"":" hidden"} data-g="${esc(g.k)}"><td><span class="rlabel">${esc(runTypes([x]).map(t=>t[0]).join(", ")||"Run")}</span>${x.sample?' <span class="pill off">Sample</span>':""}<div class="sub" style="margin:2px 0 0">${projWhen(x)}${(x.tools||[]).some(t=>/split/.test(t))?" · split test":""}</div></td><td><div class="xrow"><span class="mono">${esc((x.outs||[])[0]||"")}</span>${x.live&&x.status==="payment_failed"?`<span class="pill off">Payment needed</span><button class="primary ppay" data-i="${i}" type="button">Pay</button>`:x.live&&x.status!=="done"?`<span class="pill ${x.status==="failed"?"off":"next"}">${x.status==="failed"?(x.reason==="stopped"?"Stopped":"Failed"):"Running"}</span><button class="stopbtn pstop" data-i="${i}" type="button"${x.status==="running"?"":" disabled"}>Stop</button>`:(x.live&&!isXlsxRun(x)?`<button class="primary vwl" data-i="${i}" type="button">View</button>`:`<button class="vwp" data-i="${i}" type="button">View</button><button class="primary dlp" data-i="${i}" type="button">Download</button>`)}<button class="xdel pdel" data-i="${i}" type="button" aria-label="Delete this ${esc(x.job)} run" title="Delete this run">&times;</button></div></td></tr>`; }).join(""); }).join("")}</tbody></table></div>`
     : '<p class="empty">No projects yet. Upload a job and it will show up here with its Excel file.</p>';
   $("#pvProjects").querySelectorAll(".dlp").forEach(b=>b.onclick=e=>downloadProject(pr[+b.dataset.i],e.target));
+  $("#pvProjects").querySelectorAll(".pgdl").forEach(b=>b.onclick=()=>dlForProject(pr[+b.dataset.i]));
   $("#pvProjects").querySelectorAll(".ptog").forEach(b=>b.onclick=()=>{ const k=b.dataset.g, on=b.getAttribute("aria-expanded")!=="true";
-    b.setAttribute("aria-expanded",on); b.querySelector(".caret").innerHTML=on?"&#9662;":"&#9656;";
+    b.setAttribute("aria-expanded",on); b.querySelector(".caret").innerHTML=on?"&minus;":"+";
     $("#pvProjects").querySelectorAll("tr.prun").forEach(r=>{ if(r.dataset.g===k) r.hidden=!on; });
     const o=projOpen(); o[k]=on; try{ localStorage.setItem("buldee-proj-open",JSON.stringify(o)); }catch(e){} });
   $("#pvProjects").querySelectorAll(".vwl").forEach(b=>b.onclick=e=>openLogView(pr[+b.dataset.i],e.target));
@@ -2397,25 +2399,33 @@ async function openLogView(rec,btn){
     logEmail(w,title,pb?{buf:pb,name:pdf.name,type:"application/pdf"}:{buf:wb,name:word.name,type:"application/vnd.openxmlformats-officedocument.wordprocessingml.document"});
   }catch(e){ try{ w.document.getElementById("msg").textContent=e&&e.message||"Couldn't open the daily log. Try again."; }catch(_){} }
 }
+/* Why a run's file couldn't be fetched, in plain words (the server's reason, not just "couldn't open"). */
+async function fileError(r){ let d={}; try{ d=await r.json(); }catch(e){}
+  if(r.status===402) return "The charge for this run hasn't gone through yet, so the file is held. Check the card in My profile > Payment, then try again.";
+  if(r.status===404) return "Buldee couldn't find this run's file any more.";
+  if(r.status===401) return "Buldee needs the access code again. Reload the page and try again.";
+  if(r.status===504||r.status===408) return "The file took too long to come back. Try again in a minute.";
+  return "The file couldn't be fetched ("+r.status+(d.error?" "+d.error:"")+(d.detail?": "+d.detail:"")+").";
+}
 async function liveDownload(rec,btn,idx){
   const f=(rec.files||[])[idx||0];
   if(!f){ dlSay(btn,"Not ready yet."); return; }
   dlSay(btn,"Preparing…");
   try{
     const r=await liveFetch(`/api/run-file?id=${encodeURIComponent(rec.runId)}&file=${encodeURIComponent(f.id)}`);
-    if(!r.ok) throw new Error(r.status);
+    if(!r.ok) throw new Error(await fileError(r));
     const xl=/\.xlsx$/i.test(f.name), raw=await r.arrayBuffer();
     const blob=new Blob([xl?await reshapeBytes(raw,jobTitle(rec)):raw],{type:r.headers.get("content-type")||"application/octet-stream"}); const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=xl?((rec.outs&&rec.outs[0])||f.name):f.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),5000);
     dlSay(btn,"Saved.");
-  }catch(e){ dlSay(btn,"Couldn't download the file. Try again."); }
+  }catch(e){ console.error("Buldee download failed",e); dlSay(btn,e&&e.message&&!/^\d+$/.test(e.message)?e.message:"Couldn't download the file. Try again."); }
 }
 
 /* ---------- Daily Log (Damjan 2026-12-07: his /dailylog skill on the site) ----------
    Like the skill: project info and weather are filled in first and shown for corrections, then each
    remaining field is asked one at a time, then the whole log is shown for review. The answers go to the
-   Daily Log agent (anthropic/skills/dailylog), which writes the Excel file with the supplementary sheet.
+   Daily Log agent (anthropic/skills/dailylog), which builds the 5-page Word + PDF log with the supplementary sheet.
    Weather comes from the National Weather Service through /api/weather. */
-const DL_HEADER=[["number","Job number"],["address","Job address"],["owner","Owner / client"],["gc","General contractor"],["super","Superintendent"],["architect","Architect / engineer"],["scope","Contract or scope summary"]];
+const DL_HEADER=[["number","Job number"],["address","Job address"],["owner","Owner / client"],["gc","General contractor"],["super","Superintendent"],["architect","Architect / engineer"],["scope","Contract or scope summary"],["report","Report No."]];
 const DL_WEATHER=[["conditions","Conditions"],["highF","High (°F)"],["lowF","Low (°F)"],["precip","Precipitation"],["wind","Wind"]];
 const DL_QS=[
   {k:"weatherDelays",l:"Weather delays or impacts",q:"Any weather delays or impacts today?",hint:"For example: rain stopped the masons at 1 PM."},
@@ -2447,6 +2457,7 @@ function dlWorked(){ return !dlNone(dly.answers.work)||!dlNone(dly.answers.crew)
 function dlPhotoText(){ const n=dlPhotos().length; return n?`${n} photo${n>1?"s":""} attached${dly.answers.photosLater?", more to be attached":""}`:dly.answers.photosLater?"To be attached":"None"; }
 /* Opens the job page on a daily log. From the start page (no files) or from "Run selected tools" with files. */
 function startDailyLog(withFiles){
+  if(!DAILY_LOG_ON) return;
   if(!user){ pendingDL=true; $("#signH").textContent="Sign in to fill in a daily log"; $("#signModal").hidden=false; return; }
   if(view==="profile"){ view=null; try{ if(location.hash) history.replaceState(null,"",location.pathname+location.search); }catch(e){} }
   if(!withFiles&&!files.length){ isSample=false; $("#jobName").value=""; }
