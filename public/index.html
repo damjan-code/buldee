@@ -1825,6 +1825,7 @@ function durationDays(info){ const g=k=>(info.find(([a])=>new RegExp("^"+k,"i").
   const s=dateVal(g("start date")), f=dateVal(g("finish date")); if(s==null||f==null||f<s) return null; return Math.round((f-s)/864e5)+" calendar days"; }
 /* Liquidated damages: the dollar value only (Damjan 2026-12-05). */
 function dollars(v){ const m=String(v).match(/\$\s?\d[\d,]*(?:\.\d+)?/); return m?m[0].replace(/\s/g,""):String(v).replace(/\s*[\[(][^\])]*[\])]/g,"").trim(); }
+const NOT_STATED="Not stated in the documents uploaded.";
 function parseSummary(ws){
   if(!ws) return null;
   const val=wsEval(ws), T=(r,c)=>{ const v=cellPlain(ws,val,r,c); return v==null?"":String(v).trim(); }, N=(r,c)=>{ const v=cellPlain(ws,val,r,c); return typeof v==="number"&&isFinite(v)?v:null; };
@@ -1832,6 +1833,8 @@ function parseSummary(ws){
   if(!hdr) return null;
   const info=[]; for(let r=2;r<hdr;r++){ const a=T(r,1), b=T(r,2); if(a&&!/^item$/i.test(a)&&b&&!/^info$/i.test(b)&&a.length<40) info.push([a,/^(owner|architect)\b/i.test(a)?ownerName(b):/^bid date/i.test(a)?bidDate(b):/^start date/i.test(a)?dateOnly(b):/^finish date/i.test(a)?dateOnly(b,true):/^liquidated/i.test(a)?dollars(b):b]); }
   { const dd=durationDays(info), di=info.findIndex(([a])=>/^duration/i.test(a)); if(dd&&di>=0) info[di][1]=dd; }
+  /* A value the documents don't give reads just "Not stated in the documents uploaded.", without notes or assumptions after it (Damjan 2026-12-20 video). */
+  info.forEach(x=>{ if(/^not (stated|found|given|shown)\b/i.test(String(x[1]).trim())) x[1]=NOT_STATED; });
   const divs=[], notes=[]; let cur=null, done=false;
   for(let r=hdr+1;r<=ws.rowCount;r++){
     const a=T(r,1); if(!a) continue;
@@ -1854,7 +1857,8 @@ function webTitle(wb,ws,p,job,sub,last){
     .forEach(([r,v,font])=>{ ws.mergeCells(`C${r}:${L}${r}`); const c=ws.getCell("C"+r); c.value=v||null; c.font=font; c.alignment=right; });
   for(let c=1;c<=last;c++) ws.getCell(4,c).border={bottom:{style:"medium",color:{argb:"FF4A90D9"}}};
   ws.getRow(4).height=8;
-  const t=ws.getCell("A5"); t.value=job; t.font={name:"Arial",size:14,bold:true}; ws.getRow(5).height=24; t.alignment={vertical:"middle"};
+  /* Job title merged across the full width, so it reads on one line instead of wrapping in column A (Damjan 2026-12-20 video). */
+  ws.mergeCells(`A5:${L}5`); const t=ws.getCell("A5"); t.value=job; t.font={name:"Arial",size:14,bold:true}; ws.getRow(5).height=24; t.alignment={vertical:"middle"};
   ws.mergeCells(`A6:${L}6`); const s=ws.getCell("A6"); s.value=sub; s.font={name:"Arial",size:9,color:{argb:"FF555555"}}; s.alignment={wrapText:true,vertical:"top"}; ws.getRow(6).height=24;
   const line=[p.tel&&"Tel "+p.tel,p.fax&&"Fax "+p.fax,p.email,p.web].filter(Boolean).join("  ·  ");
   ws.headerFooter={oddFooter:line?"&C&9&K4A90D9"+line.replace(/&/g,"&&"):""};
