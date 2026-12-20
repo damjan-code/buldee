@@ -65,9 +65,9 @@ export function json(body: unknown, status = 200): Response {
 
 // Until real sign-in exists, an access code keeps strangers from starting paid runs.
 export function checkAccess(req: Request): Response | null {
-  const code = process.env.BULDEE_ACCESS_CODE;
+  const code = (process.env.BULDEE_ACCESS_CODE ?? "").trim(); // stray spaces in Vercel or the typed code don't count (Damjan 2026-12-20)
   if (!code) return null;
-  if (req.headers.get("x-buldee-code") === code) return null;
+  if ((req.headers.get("x-buldee-code") ?? "").trim() === code) return null;
   return json({ error: "access_code" }, 401);
 }
 

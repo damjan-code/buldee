@@ -34,9 +34,9 @@ const run = (p: Proj) => {
 };
 
 export async function GET(req: Request): Promise<Response> {
-  const want = process.env.BULDEE_ACCESS_CODE ?? "";
+  const want = (process.env.BULDEE_ACCESS_CODE ?? "").trim();
   if (!want) return json({ error: "no_access_code" }, 403);
-  if (!codeOk(req.headers.get("x-buldee-code") ?? "", want)) return json({ error: "access_code" }, 401);
+  if (!codeOk((req.headers.get("x-buldee-code") ?? "").trim(), want)) return json({ error: "access_code" }, 401);
   if (!dbUrl()) return json({ error: "not_configured" }, 503);
 
   const { q, ready } = sql(); await ready;
