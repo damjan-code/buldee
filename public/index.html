@@ -377,7 +377,7 @@ table.costs td.num,table.costs th.num{text-align:right;white-space:nowrap}table.
 .sheet .lh{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;align-items:start}
 .sheet .lh .lg{grid-row:1 / 3;width:70px;height:56px;display:flex;align-items:center;justify-content:center;border:1px dashed #c9cfd8;color:#8a94a3;font-size:9px;text-align:center}
 .sheet .lh .lg img{max-width:100%;max-height:100%}
-.sheet .lh .lg.has{border:none}
+.sheet .lh .lg.has{border:none}.sheet .lh .lg.nm{color:var(--navy,#1f477b);font-weight:700;font-size:10px;line-height:1.15}
 .sheet .slogan{justify-self:end;font-style:italic;text-transform:uppercase;border-top:1px solid #b9c0ca;border-bottom:1px solid #b9c0ca;padding:4px 10px;font-size:11px;min-width:55%;text-align:center}
 .sheet .addr{font-size:9.5px;color:#1f477b}
 .sheet .cname{font-weight:700;font-size:10px;color:#1b1b1b}
@@ -958,7 +958,7 @@ function viewCSS(p){ return `
 @page{size:11in 8.5in;margin:.4in}
 .sheet{width:min(1400px,calc(100% - 32px));min-height:calc(min(1400px,100vw - 32px) * 8.5 / 11);margin:20px auto;background:var(--paper);border:1px solid var(--line);border-radius:4px;box-shadow:0 2px 10px rgba(15,23,42,.08);padding:32px 40px 36px}
 .head{display:grid;grid-template-columns:auto 1fr;gap:20px;align-items:center;border-bottom:2px solid var(--accent);padding-bottom:14px}
-.logo{max-width:150px;max-height:84px;object-fit:contain;display:block}.logo.none{font-size:30px;letter-spacing:-.02em}.logo.none i{font-style:normal;color:#c77d14}
+.logo{max-width:150px;max-height:84px;object-fit:contain;display:block}.logo.none{font-size:30px;letter-spacing:-.02em}.logo.none i{font-style:normal;color:#c77d14}.logo.none.cn{font-size:24px;font-weight:700;line-height:1.15;max-width:none;color:var(--accent)}
 .co{text-align:right}.co .slogan{font-style:italic;color:var(--accent);font-weight:bold;text-transform:uppercase;letter-spacing:.06em}.co .nm{font-weight:bold;font-size:16px}.co .ad{color:var(--muted)}
 .ttl{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:18px}h1{font-size:22px;margin:0 0 2px}.dlx{font:inherit;font-weight:bold;padding:9px 16px;border-radius:8px;border:1px solid #1d6f42;background:#1d6f42;color:#fff;cursor:pointer}.dlmsg{color:var(--muted);font-size:13px;margin:4px 0 0}.dlmsg:empty{display:none}.sub{color:var(--muted);margin:0 0 16px}.tag{display:inline-block;font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:#9a5b00;background:#fbf1e1;border:1px solid #efd3a6;border-radius:999px;padding:1px 8px;margin-left:6px;vertical-align:middle}
 h2{font-size:17px;margin:22px 0 8px}
@@ -974,8 +974,9 @@ tr.tot td{font-weight:bold}
 @media print{.bar{display:none}body{background:#fff}.sheet{border:0;margin:0;max-width:none}.pane{display:block!important}}
 `; }
 function viewHead(p){ const e=esc;
-  const logo=p.logo&&/^data:image\/(png|jpe?g|gif|webp|svg\+xml);base64,/.test(p.logo)?`<img class="logo" src="${p.logo}" alt="${e(p.name||"Company")} logo">`:`<div class="logo none"><b>Buld<i>ee</i></b></div>`;
-  return `<header class="head">${logo}<div class="co">${p.slogan?`<div class="slogan">${e(p.slogan)}</div>`:""}${p.name?`<div class="nm">${e(p.name)}</div>`:""}${p.addr?`<div class="ad">${e(p.addr)}</div>`:""}${!p.name&&!p.logo?`<div class="ad">Add your logo in My profile &gt; Company template to see it here.</div>`:""}</div></header>`; }
+  const logo=p.logo&&/^data:image\/(png|jpe?g|gif|webp|svg\+xml);base64,/.test(p.logo)?`<img class="logo" src="${p.logo}" alt="${e(p.name||"Company")} logo">`:p.name?`<div class="logo none cn">${e(p.name)}</div>`:`<div class="logo none"><b>Buld<i>ee</i></b></div>`;
+  /* No logo uploaded: the company name takes the logo's place (Damjan 2026-12-20). */
+  return `<header class="head">${logo}<div class="co">${p.slogan?`<div class="slogan">${e(p.slogan)}</div>`:""}${p.name&&p.logo?`<div class="nm">${e(p.name)}</div>`:""}${p.addr?`<div class="ad">${e(p.addr)}</div>`:""}${!p.name&&!p.logo?`<div class="ad">Add your logo in My profile &gt; Company template to see it here.</div>`:""}</div></header>`; }
 /* Sample drawings: one plan of Rooms 101-108, highlighted three ways to show how the Walls, Flooring and ACT quantities were measured. */
 function sampleDrawingsHTML(){
   const S=10, M=50, X=v=>M+v*S, Y=v=>M+v*S, W=76*S+2*M, H=44*S+2*M+30;
@@ -1401,7 +1402,7 @@ const esc=t=>String(t||"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&g
 function sheetHTML(d){
   d=d||{}; const c=d.color||"#5b9bd5";
   const ft=[d.tel&&"TEL: "+d.tel,d.fax&&"FAX: "+d.fax,d.email&&"email: "+d.email,d.web&&d.web,d.lic&&"Lic. "+d.lic].filter(Boolean);
-  return `<div class="lh"><div class="lg ${d.logo?"has":""}">${d.logo?`<img src="${d.logo}" alt="">`:"Your logo"}</div>
+  return `<div class="lh"><div class="lg ${d.logo?"has":d.name?"has nm":""}">${d.logo?`<img src="${d.logo}" alt="">`:d.name?esc(d.name):"Your logo"}</div>
     <div class="slogan" style="color:${c}">${esc(d.slogan)||"Your slogan"}</div>
     <div class="addr">${d.name?`<span class="cname">${esc(d.name)}</span> · `:""}${esc(d.addr)||"Company address"}</div></div>
     <div class="body">${"<i></i>".repeat(9)}<i style="width:60%"></i></div>
@@ -1655,7 +1656,10 @@ function btTitle(wb,ws,p,title,job){
   const hasLogo=!!(p&&p.logo&&/^data:image\/(png|jpe?g|gif);base64,/.test(p.logo));
   const a=ws.getCell("A1"); a.value=job||title; a.font={name:"Arial",size:16,bold:true}; a.alignment=hasLogo?{horizontal:"left",vertical:"middle",indent:9}:{vertical:"middle"};
   btLogo(wb,ws,p,0);
-  const c=ws.getCell("C1"); c.value=String((p&&p.slogan)||(p&&p.name)||"").toUpperCase(); c.font={name:"Arial",size:14,bold:true,color:{argb:"FF1F4E9E"}}; c.alignment={vertical:"middle"};
+  /* No logo: the company name goes in the logo slot (B1) instead (Damjan 2026-12-20). */
+  const nameSlot=!hasLogo&&!!(p&&p.name);
+  if(nameSlot){ const b=ws.getCell("B1"); b.value=p.name; b.font={name:"Arial",size:14,bold:true,color:{argb:"FF1F3864"}}; b.alignment={vertical:"middle",wrapText:true}; }
+  const c=ws.getCell("C1"); c.value=String((p&&p.slogan)||(!nameSlot&&p&&p.name)||"").toUpperCase(); c.font={name:"Arial",size:14,bold:true,color:{argb:"FF1F4E9E"}}; c.alignment={vertical:"middle"};
   const line=[p&&p.name,p&&p.addr,p&&p.tel&&"Tel "+p.tel,p&&p.email,p&&p.web].filter(Boolean).join("  ·  ");
   const s=ws.getCell("A2"); s.value=(title?title+(line?"  ·  ":""):"")+line; s.font={name:"Arial",size:9,color:{argb:"FF555555"}};
 }
@@ -1853,7 +1857,10 @@ function webTitle(wb,ws,p,job,sub,last){
   p=p||{}; const L=colName(last), right={horizontal:"right",vertical:"middle"};
   ws.getRow(1).height=20; ws.getRow(2).height=18; ws.getRow(3).height=18;
   btLogo(wb,ws,p,0);
-  [[1,String(p.slogan||"").toUpperCase(),{name:"Arial",size:11,bold:true,italic:true,color:{argb:"FF4A90D9"}}],[2,p.name||"",{name:"Arial",size:12,bold:true}],[3,p.addr||"",{name:"Arial",size:9,color:{argb:"FF666666"}}]]
+  const hasLogo=!!(p.logo&&/^data:image\/(png|jpe?g|gif);base64,/.test(p.logo));
+  /* No logo: the company name fills the logo area (A1:B3) instead (Damjan 2026-12-20). */
+  if(!hasLogo&&p.name){ ws.mergeCells("A1:B3"); const n=ws.getCell("A1"); n.value=p.name; n.font={name:"Arial",size:16,bold:true,color:{argb:"FF1F3864"}}; n.alignment={vertical:"middle",wrapText:true}; }
+  [[1,String(p.slogan||"").toUpperCase(),{name:"Arial",size:11,bold:true,italic:true,color:{argb:"FF4A90D9"}}],[2,hasLogo?(p.name||""):"",{name:"Arial",size:12,bold:true}],[3,p.addr||"",{name:"Arial",size:9,color:{argb:"FF666666"}}]]
     .forEach(([r,v,font])=>{ ws.mergeCells(`C${r}:${L}${r}`); const c=ws.getCell("C"+r); c.value=v||null; c.font=font; c.alignment=right; });
   for(let c=1;c<=last;c++) ws.getCell(4,c).border={bottom:{style:"medium",color:{argb:"FF4A90D9"}}};
   ws.getRow(4).height=8;
