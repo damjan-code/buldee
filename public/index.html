@@ -1087,7 +1087,7 @@ function fmtNum(v,f){
 }
 const cellFill=c=>{ const f=c.fill; return f&&f.type==="pattern"&&f.pattern!=="none"&&f.fgColor&&f.fgColor.argb?String(f.fgColor.argb).toUpperCase().slice(-6):""; };
 /* One worksheet as web-template tables: navy rows become table headers, filled rows become division bands, lone notes become paragraphs. */
-function sheetWebHTML(ws,sheetNames,qOnly){
+function sheetWebHTML(ws,sheetNames,qOnly,edit){
   const e=esc, val=wsEval(ws), rows=[];
   ws.eachRow({includeEmpty:false},(row,r)=>{
     const cells=[]; let last=0, navy=0, fill="", border=false, bold=false;
@@ -1105,7 +1105,7 @@ function sheetWebHTML(ws,sheetNames,qOnly){
       const t=fmtNum(v,cell.numFmt); if(t===""&&!cellFill(cell)) return;
       const note=cell.note?(typeof cell.note==="string"?cell.note:(cell.note.texts||[]).map(x=>x.text).join("")):"";
       const tab=sheetNames.find(n=>n!==ws.name&&note.includes(n+" tab")); if(tab) link=tab;
-      cells[c]={t,num:typeof v==="number",link,bold:!!(cell.font&&cell.font.bold)};
+      cells[c]={t,num:typeof v==="number",pct:!!(cell.numFmt&&String(cell.numFmt).includes("%")),link,bold:!!(cell.font&&cell.font.bold)};
       if(t!=="") last=Math.max(last,c);
       const fl=cellFill(cell); if(fl==="1F3864") navy++; else if(fl&&fl!=="FFFFFF") fill=fl;
       if(cell.border&&(cell.border.top||cell.border.bottom)) border=true;
@@ -1126,8 +1126,10 @@ function sheetWebHTML(ws,sheetNames,qOnly){
     cur.rows.push(x);
   });
   const txt=(x,c)=>(x.cells[c]&&x.cells[c].t)||"";
-  const td=(x,c,tag)=>{ const k=x.cells[c]; if(!k) return `<${tag}></${tag}>`;
-    const cl=[k.num&&"num",k.bold&&tag==="td"&&"b"].filter(Boolean).join(" "); return `<${tag}${cl?` class="${cl}"`:""}>${e(k.t)}${k.link?` <a href="#${e(k.link)}" class="tab-link" data-tab="${e(k.link)}">${e(k.link)} tab</a>`:""}</${tag}>`; };
+  /* Cell editing for the other tabs (off: Damjan 2026-12-21 wants only the Summary editable); data-a is its Excel address. */
+  const ce=(x,c,k)=>edit&&!(k&&k.link)?` contenteditable="plaintext-only" spellcheck="false" data-a="${colName(c)}${x.r}"${k&&k.num?` data-n="${k.pct?"p":"1"}"`:""}`:"";
+  const td=(x,c,tag)=>{ const k=x.cells[c]; if(!k) return `<${tag}${tag==="td"?ce(x,c,null):""}></${tag}>`;
+    const cl=[k.num&&"num",k.bold&&tag==="td"&&"b"].filter(Boolean).join(" "); return `<${tag}${cl?` class="${cl}"`:""}${tag==="td"?ce(x,c,k):""}>${e(k.t)}${k.link?` <a href="#${e(k.link)}" class="tab-link" data-tab="${e(k.link)}">${e(k.link)} tab</a>`:""}</${tag}>`; };
   let out="", sawInfo=false;
   blocks.forEach(b=>{
     if(b.note){ const x=b.note; out+=x.bold?`<h2>${e(txt(x,1))}</h2>`:`<p class="notes">${e(txt(x,1))}</p>`; return; }
@@ -1159,21 +1161,23 @@ function sheetWebHTML(ws,sheetNames,qOnly){
 function bytesB64(bytes){ const u=new Uint8Array(bytes); let s=""; for(let i=0;i<u.length;i+=32768) s+=String.fromCharCode.apply(null,u.subarray(i,i+32768)); return btoa(s); }
 function bookViewHTML(p,job,wb,bytes,filename,kind){
   p=p||{}; const e=esc, names=[]; wb.eachSheet(ws=>names.push(ws.name));
-  const panes=names.map((n,i)=>{ const sd=n==="Summary"?parseSummary(wb.getWorksheet(n)):null; return `<section class="pane" id="p-${e(n)}"${i?" hidden":""}>${i?`<h2>${e(n)}</h2>`:""}${sd?summaryWebHTML(sd,true):sheetWebHTML(wb.getWorksheet(n),names,false)}</section>`; }).join("");
+  const panes=names.map((n,i)=>{ const sd=n==="Summary"?parseSummary(wb.getWorksheet(n)):null; return `<section class="pane" id="p-${e(n)}"${i?" hidden":""}>${i?`<h2>${e(n)}</h2>`:""}${sd?summaryWebHTML(sd,true):sheetWebHTML(wb.getWorksheet(n),names,false,false)}</section>`; }).join("");
   const contact=[p.tel&&"Tel "+p.tel,p.fax&&"Fax "+p.fax,p.email,p.web].filter(Boolean).map(e).join(" &nbsp;·&nbsp; ");
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${e(kind)} - ${e(job)}</title>
 <style>${viewCSS(p)}
 td.b{font-weight:bold}.tw+.tw{margin-top:18px}td:empty{min-width:24px}
-input.ed{font:inherit;color:inherit;width:100%;min-width:72px;text-align:right;border:1px solid transparent;border-bottom-color:var(--line);background:transparent;padding:2px 4px;border-radius:3px}
-input.ed:hover{border-color:var(--line)}input.ed:focus{outline:none;border-color:var(--accent);background:var(--paper)}input.ed.chg{background:rgba(255,200,60,.18)}input.ed.bad{border-color:#c0392b}
+textarea.ed.tx{text-align:left;resize:none;overflow:hidden;width:100%;min-width:11em;display:block;white-space:pre-wrap}textarea.ed.tx[data-k=unit]{min-width:3.5em;width:4.5em}
+[contenteditable]{outline:none;cursor:text}[contenteditable]:hover{box-shadow:inset 0 0 0 1px var(--line)}[contenteditable]:focus{box-shadow:inset 0 0 0 2px var(--accent);background:var(--paper)}td.chg{background:rgba(255,200,60,.18)}
+input.ed,textarea.ed{font:inherit;color:inherit;width:6.5em;min-width:0;text-align:right;border:1px solid transparent;border-bottom-color:var(--line);background:transparent;padding:2px 4px;border-radius:3px}
+.ed:hover{border-color:var(--line)}.ed:focus{outline:none;border-color:var(--accent);background:var(--paper)}.ed.chg{background:rgba(255,200,60,.18)}.ed.bad{border-color:#c0392b}
 .edbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 12px;color:var(--muted);font-size:13px}.edbar:empty{display:none}.edbar button{font:inherit;padding:4px 10px;border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:6px;cursor:pointer}
-@media print{input.ed{border:0;padding:0}.edbar{display:none}}
+@media print{.ed{border:0;padding:0}.edbar{display:none}}
 </style></head><body>
 <div class="bar"><div class="tabs" role="tablist">${names.map((t,i)=>`<button role="tab" data-tab="${e(t)}" aria-selected="${i===0}">${e(t)}</button>`).join("")}</div>
 <div class="acts"><button type="button" id="print">Print</button><button type="button" class="primary" id="xlsx">Download Excel</button></div></div>
 <main class="sheet">
 ${viewHead(p)}
-<div class="ttl"><h1>${e(job)}</h1><button type="button" class="dlx" id="xlsx2">Download Excel file</button></div><p class="dlmsg" id="dlmsg" role="status"></p><p class="sub">${kind==="Daily log"?"Daily log and supplementary sheet":e(kind)+" on the Buldee Estimate Template"}. Use the tabs above to move between sheets.${names.includes("Summary")?" On the Summary you can type quantities, unit costs and mark ups; totals update as you type.":""}</p><p class="edbar" id="edbar" role="status"></p>
+<div class="ttl"><h1>${e(job)}</h1><button type="button" class="dlx" id="xlsx2">Download Excel file</button></div><p class="dlmsg" id="dlmsg" role="status"></p><p class="sub">${kind==="Daily log"?"Daily log and supplementary sheet":e(kind)+" on the Buldee Estimate Template"}. Use the tabs above to move between sheets.${names.includes("Summary")?" On the Summary every column can be typed in, and prices and totals update as you type. The other tabs are read-only.":""}</p><p class="edbar" id="edbar" role="status"></p>
 ${panes}
 ${contact?`<div class="foot">${contact}</div>`:""}
 </main>
@@ -1189,37 +1193,50 @@ m.textContent="Downloading "+XLSX_NAME+"…";setTimeout(()=>m.textContent="",500
 /* Interactive Summary: live totals, and Download Excel writes the typed values into the file. */
 const P=(s,pc)=>{s=String(s).replace(/[$,\\s]/g,"");if(s==="")return null;const p=/%$/.test(s),v=parseFloat(s);if(!isFinite(v))return NaN;return pc?(p||Math.abs(v)>1?v/100:v):v;};
 const M2=v=>v==null?"":"$"+v.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2}),M0=v=>v==null?"":"$"+Math.round(v).toLocaleString("en-US");
-const eds=[...document.querySelectorAll("input.ed")];eds.forEach(i=>i.dataset.o=i.value);
+const eds=[...document.querySelectorAll(".ed")];eds.forEach(i=>i.dataset.o=i.value);
+const ces=[...document.querySelectorAll("[data-a]")];ces.forEach(c=>c.dataset.o=c.textContent);
+const fit=t=>{t.style.height="auto";t.style.height=t.scrollHeight+"px";};document.querySelectorAll("textarea.ed").forEach(fit);
+const nChanged=()=>eds.filter(i=>i.value!==i.dataset.o).length+ces.filter(c=>c.textContent!==c.dataset.o).length;
 const items=()=>[...document.querySelectorAll("tr.it")].map(tr=>{const g=k=>tr.querySelector('[data-k="'+k+'"]');const ch=k=>g(k).value!==g(k).dataset.o;return{tr,qty:P(g("qty").value),cost:P(g("cost").value),mk:P(g("mk").value,true),ch};});
 function recalc(){let dt=0,dp=false,gt=0,any=false;
  document.querySelectorAll("tbody tr").forEach(tr=>{
   if(tr.classList.contains("it")){const g=k=>tr.querySelector('[data-k="'+k+'"]'),q=P(g("qty").value),c=P(g("cost").value),m=P(g("mk").value,true);
    [["qty",q],["cost",c],["mk",m]].forEach(([k,v])=>g(k).classList.toggle("bad",Number.isNaN(v)));
    const ok=v=>v!=null&&!Number.isNaN(v),up=ok(c)&&c?c*(1+(ok(m)?m:0)):null,t=up!=null&&ok(q)?q*up:null;
-   tr.querySelector(".up").textContent=M2(up);tr.querySelector(".tt").textContent=M0(t);if(t!=null){dt+=t;dp=true;}}
+   const su=(k,v)=>{const x=g(k);if(x!==document.activeElement)x.value=v;};su("up",M2(up));su("tt",M0(t));if(t!=null){dt+=t;dp=true;}}
   else if(tr.classList.contains("dt")){tr.querySelector(".dv").textContent=dp?M0(dt):"";if(dp){gt+=dt;any=true;}dt=0;dp=false;}});
  const b=document.getElementById("bond"),G=document.getElementById("gt");if(b)b.textContent=any?M0(gt*0.0185):"";if(G)G.textContent=any?M0(gt*1.0185):"";
- const n=eds.filter(i=>i.value!==i.dataset.o).length;eds.forEach(i=>i.classList.toggle("chg",i.value!==i.dataset.o));
+ const n=nChanged();eds.forEach(i=>i.classList.toggle("chg",i.value!==i.dataset.o));ces.forEach(c=>c.classList.toggle("chg",c.textContent!==c.dataset.o));
  const bar=document.getElementById("edbar");bar.innerHTML=n?n+" change"+(n>1?"s":"")+" on this page. Download Excel to keep them; they're not saved to Buldee. <button type=button id=undo>Undo all</button>":"";
- if(n)document.getElementById("undo").onclick=()=>{eds.forEach(i=>i.value=i.dataset.o);recalc();};}
-eds.forEach(i=>{i.addEventListener("input",recalc);i.addEventListener("keydown",ev=>{if(ev.key==="Enter"){ev.preventDefault();const k=eds.indexOf(i),nx=eds.slice(k+1).find(x=>x.dataset.k===i.dataset.k);if(nx){nx.focus();nx.select();}}});});
+ if(n)document.getElementById("undo").onclick=()=>{eds.forEach(i=>i.value=i.dataset.o);ces.forEach(c=>c.textContent=c.dataset.o);document.querySelectorAll("textarea.ed").forEach(fit);recalc();};}
+/* Typing a unit price or a total works back to the unit cost, so the Excel formulas stay. */
+function backCalc(i){const tr=i.closest("tr"),g=k=>tr.querySelector('[data-k="'+k+'"]'),m=P(g("mk").value,true),q=P(g("qty").value),v=P(i.value);
+ if(v==null||Number.isNaN(v))return;let up=v;if(i.dataset.k==="tt"){if(!q)return;up=v/q;}const c=up/(1+(m&&!Number.isNaN(m)?m:0));g("cost").value=M2(Math.round(c*100)/100);}
+ces.forEach(c=>{c.addEventListener("input",recalc);c.addEventListener("keydown",ev=>{if(ev.key==="Enter"){ev.preventDefault();c.blur();}});});
+document.querySelectorAll("textarea.ed").forEach(t=>t.addEventListener("input",()=>fit(t)));
+eds.forEach(i=>{i.addEventListener("input",()=>{if(i.dataset.k==="up"||i.dataset.k==="tt")backCalc(i);recalc();});i.addEventListener("keydown",ev=>{if(ev.key==="Enter"){ev.preventDefault();const k=eds.indexOf(i),nx=eds.slice(k+1).find(x=>x.dataset.k===i.dataset.k);if(nx){nx.focus();nx.select();}}});});
 const loadX=()=>window.ExcelJS?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement("script");s.src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js";s.onload=ok;s.onerror=no;document.head.appendChild(s);});
 async function editedBytes(){
  const s=atob(XLSX_B64),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);
- if(!eds.some(i=>i.value!==i.dataset.o))return u;
- await loadX();const wb=new ExcelJS.Workbook();await wb.xlsx.load(u.buffer);const ws=wb.getWorksheet("Summary");if(!ws)throw new Error("no_summary");
+ if(!nChanged())return u;
+ await loadX();const wb=new ExcelJS.Workbook();await wb.xlsx.load(u.buffer);
+ ces.filter(c=>c.textContent!==c.dataset.o).forEach(c=>{const w=wb.getWorksheet(c.closest(".pane").id.slice(2));if(!w)return;const t=c.textContent.trim();let v=t;
+  if(c.dataset.n){const x=P(t,c.dataset.n==="p");if(x!=null&&!Number.isNaN(x))v=x;}else if(/^-?[\\d,]*\\.?\\d+$/.test(t))v=Number(t.replace(/,/g,""));
+  w.getCell(c.dataset.a).value=t===""?null:v;});
+ const ws=wb.getWorksheet("Summary");if(!ws)return new Uint8Array(await wb.xlsx.writeBuffer());
  const T=(r,c)=>{let v=ws.getCell(r,c).value;if(v&&typeof v==="object")v=v.richText?v.richText.map(x=>x.text).join(""):v.text!=null?v.text:v.result;return v==null?"":String(v).trim();};
  let hdr=0;for(let r=1;r<=Math.min(ws.rowCount,60);r++)if(/^item$/i.test(T(r,1))&&/^spec/i.test(T(r,2))){hdr=r;break;}if(!hdr)throw new Error("no_header");
- const col=re=>{for(let c=ws.columnCount;c>=1;c--)if(re.test(T(hdr,c)))return c;return 0;},cq=col(/^qty/i),cc=col(/unit cost/i),cm=col(/mark ?up/i);
+ const col=re=>{for(let c=ws.columnCount;c>=1;c--)if(re.test(T(hdr,c)))return c;return 0;},cq=col(/^qty/i),cc=col(/unit cost/i),cm=col(/mark ?up/i),cu=col(/^unit$/i);
  const its=items();let k=0,inDiv=false;
  for(let r=hdr+1;r<=ws.rowCount&&k<its.length;r++){const a=T(r,1);if(!a)continue;
   if(/^division\\s+\\d/i.test(a)){inDiv=true;continue;}if(/^(total division|bond)/i.test(a))continue;if(/^grand total/i.test(a))break;if(!inDiv)continue;
-  const it=its[k++],put=(c,k)=>{if(c&&it.ch(k)&&!Number.isNaN(it[k]))ws.getCell(r,c).value=it[k];};put(cq,"qty");put(cc,"cost");put(cm,"mk");}
+  const it=its[k++],put=(c,k)=>{if(c&&it.ch(k)&&!Number.isNaN(it[k]))ws.getCell(r,c).value=it[k];};put(cq,"qty");put(cc,"cost");put(cm,"mk");
+  const tput=(c,k)=>{const x=it.tr.querySelector('[data-k="'+k+'"]');if(c&&x.value!==x.dataset.o)ws.getCell(r,c).value=x.value.trim()||null;};tput(1,"item");tput(2,"tag");tput(cu,"unit");}
  wb.calcProperties=Object.assign(wb.calcProperties||{},{fullCalcOnLoad:true});
  return new Uint8Array(await wb.xlsx.writeBuffer());}
 const dlEdited=async()=>{const m=document.getElementById("dlmsg");try{const u=await editedBytes();
  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([u],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}));a.download=XLSX_NAME;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
- m.textContent="Downloading "+XLSX_NAME+(eds.some(i=>i.value!==i.dataset.o)?" with your changes…":"…");setTimeout(()=>m.textContent="",5000);}
+ m.textContent="Downloading "+XLSX_NAME+(nChanged()?" with your changes…":"…");setTimeout(()=>m.textContent="",5000);}
  catch(e){console.error(e);m.textContent="Couldn't put your changes into the Excel file. Check your connection and try again.";}};
 document.getElementById("xlsx").onclick=dlEdited;document.getElementById("xlsx2").onclick=dlEdited;
 <\/script></body></html>`;
@@ -2056,7 +2073,8 @@ function summaryWebHTML(d,edit){
     rows+=`<tr class="div"><td colspan="8">Division ${e(dv.no)} - ${e(dv.name)}</td></tr>`+dv.items.map(it=>{ const up=it.cost?it.cost*(1+(it.mk||0)):null, t=up!=null&&it.qty!=null?it.qty*up:null; if(t!=null){ dt+=t; p=true; }
       /* Interactive web view (Damjan 2026-12-20): qty, unit cost and mark up are typed in; unit price and totals follow live. */
       const inp=(k,v,lab)=>`<input class="ed" data-k="${k}" inputmode="decimal" value="${e(v)}" aria-label="${lab} for ${e(it.item)}">`;
-      if(edit) return `<tr class="it"><td>${e(it.item)}</td><td>${e(it.tag)}</td><td class="num">${inp("qty",it.qty==null?"":n(it.qty),"Quantity")}</td><td>${e(it.unit)}</td><td class="num">${inp("cost",it.cost?m2(it.cost):"","Unit cost")}</td><td class="num">${inp("mk",it.mk==null?"":Math.round(it.mk*1000)/10+"%","Mark up")}</td><td class="num up">${m2(up)}</td><td class="num tt">${m0(t)}</td></tr>`;
+      const txa=(k,v,lab)=>`<textarea class="ed tx" data-k="${k}" rows="1" aria-label="${lab}">${e(v)}</textarea>`;
+      if(edit) return `<tr class="it"><td>${txa("item",it.item,"Item")}</td><td>${txa("tag",it.tag,"Spec / tag for "+it.item)}</td><td class="num">${inp("qty",it.qty==null?"":n(it.qty),"Quantity")}</td><td>${txa("unit",it.unit,"Unit for "+it.item)}</td><td class="num">${inp("cost",it.cost?m2(it.cost):"","Unit cost")}</td><td class="num">${inp("mk",it.mk==null?"":Math.round(it.mk*1000)/10+"%","Mark up")}</td><td class="num">${inp("up",up==null?"":m2(up),"Unit price")}</td><td class="num">${inp("tt",t==null?"":m0(t),"Total")}</td></tr>`;
       return `<tr><td>${e(it.item)}</td><td>${e(it.tag)}</td><td class="num">${n(it.qty)}</td><td>${e(it.unit)}</td><td class="num">${m2(it.cost||null)}</td><td class="num">${it.mk==null?"":Math.round(it.mk*100)+"%"}</td><td class="num">${m2(up)}</td><td class="num">${m0(t)}</td></tr>`; }).join("")+
       `<tr class="tot dt"><td colspan="7">Total Division ${e(dv.no)} - ${e(dv.name)}</td><td class="num dv">${p?m0(dt):""}</td></tr>`;
     if(p){ gt+=dt; anyP=true; } });
