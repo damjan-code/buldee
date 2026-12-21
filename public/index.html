@@ -770,14 +770,16 @@ async function loadAccount(){ if(!sess) return; const x=await acctApi("GET");
   else if(x.status===401){ setSess(""); user=null; try{localStorage.removeItem("buldee-user");}catch(e){} showUser(); if(view==="profile") closeProfile(); } }
 function signIn(via,name,details){ const d=details||{}, known=findAcct(d.email); user=Object.assign({}, known||{}, {via}, name?{name}:{}, d, known&&known.email?{email:known.email}:{}); saveAcct(user); $("#regModal").hidden=true; try{localStorage.setItem("buldee-user",JSON.stringify(user));}catch(e){} $("#signModal").hidden=true; showUser(); if(pendingDL){ pendingDL=false; pending=null; startDailyLog(); } else if(pending){ const p=pending; pending=null; addFiles(p,false); } else openProfile(); }
 function updateBadge(){ $("#demoBadge").textContent = isSample ? "Sample project · free" : !demoUsed ? "Free · "+leftTxt() : BILLING ? "Pay per run" : "Free take offs used"; }
-function addFiles(list, sample){ if(view==="profile"){ view=null; try{ if(location.hash) history.replaceState(null,"",location.pathname+location.search); }catch(e){} } if(!files.length){ if(!sample && !user){ pending=list; $("#signH").textContent="Sign in to start your free take off"; $("#signModal").hidden=false; return; } if(!sample && demoUsed && !BILLING && !dlMode){ wireGate($("#gateBox2")); $("#gateModal").hidden=false; return; } isSample=!!sample; if(!sample&&list.length&&!dlMode){ $("#jobName").value=""; askJobName(); } }
+function addFiles(list, sample){ if(view==="profile"){ view=null; try{ if(location.hash) history.replaceState(null,"",location.pathname+location.search); }catch(e){} } if(!files.length){ if(!sample && !user){ pending=list; $("#signH").textContent="Sign in to start your free take off"; $("#signModal").hidden=false; return; } if(!sample && demoUsed && !BILLING && !dlMode){ wireGate($("#gateBox2")); $("#gateModal").hidden=false; return; } isSample=!!sample; if(!sample&&list.length&&!dlMode){ $("#jobName").value=""; $(".job").classList.remove("need"); } }
   const first=!files.length; const notes=[];
   const big=list.filter(([n,sz])=>sz>MAX_BYTES); if(big.length) notes.push(`${big.map(b=>b[0]).join(", ")} ${big.length>1?"are":"is"} over 500 MB and ${big.length>1?"were":"was"} not added.`);
   let ok=list.filter(([n,sz])=>sz<=MAX_BYTES); const room=MAX_FILES-files.length;
   if(ok.length>room){ notes.push(`A job can have up to ${MAX_FILES} files. ${ok.length-Math.max(room,0)} file${ok.length-room>1?"s were":" was"} left out.`); ok=ok.slice(0,Math.max(room,0)); }
   const msg=notes.join(" "); $("#limitMsg").textContent=msg; $("#landMsg").textContent=files.length||ok.length?"":msg;
   if(!ok.length && !files.length){ return; }
-  list=ok; list.forEach(([name,size]) => files.push({name,size,kind:classify(name)})); render(); updateBadge(); if(first && list.length && !profile && !logoAsked){ logoAsked=true; openLogo(); } }
+  list=ok; list.forEach(([name,size]) => files.push({name,size,kind:classify(name)})); render(); updateBadge(); if(first && list.length && !profile && !logoAsked){ logoAsked=true; openLogo(); }
+  /* The Job bar fills itself from the cover pages as soon as the files are in (Damjan 2026-12-20: "just update the name when the files are uploaded"). */
+  if(first && list.length && !sample && !dlMode) coverName().then(n=>{ if(n&&!$("#jobName").value.trim()){ $("#jobName").value=n; jobNeedOff(); } }).catch(()=>{}); }
 
 function have(k){ return files.some(f=>f.kind===k); }
 
