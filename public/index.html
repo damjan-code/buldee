@@ -41,7 +41,6 @@ header.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:spac
 .proto{font-family:var(--mono);font-size:12px;background:var(--amber-soft);color:var(--warn);padding:4px 10px;border-radius:4px}
 .job{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:16px}
 .job.need input{border-color:#c0392b;box-shadow:0 0 0 3px rgba(192,57,43,.15)}
-.job .jobhint{flex-basis:100%;font-size:13px;color:#c0392b;margin:0}
 .job label{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
 .job input{font:inherit;font-weight:600;border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:6px 10px;border-radius:6px;min-width:0;flex:1 1 320px}
 .grid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:20px}
@@ -423,7 +422,6 @@ table.costs td.num,table.costs th.num{text-align:right;white-space:nowrap}table.
   <div class="job">
     <label for="jobName">Job</label>
     <input id="jobName" value="12-03-2026 Bridgewater-Raritan Middle School Classroom Interior Renovations" placeholder="Job name: read from the drawing and spec cover pages">
-    <p class="jobhint" id="jobHint" hidden>Enter the job name here for the daily log.</p>
   </div>
 
   <div class="grid">
@@ -867,8 +865,10 @@ function askMarkup(){
   });
 }
 /* Damjan 2026-12-05: ask the user for the job name in the Job bar (not the file name) and use it on the Excel file. */
-function askJobName(){ const b=$(".job"), i=$("#jobName"); b.classList.add("need"); $("#jobHint").hidden=false; setTimeout(()=>{ try{ i.focus(); }catch(e){} },50); }
-$("#jobName").addEventListener("input",()=>{ if($("#jobName").value.trim()){ $(".job").classList.remove("need"); $("#jobHint").hidden=true; } });
+function askJobName(){ const b=$(".job"), i=$("#jobName"); b.classList.add("need"); setTimeout(()=>{ try{ i.focus(); }catch(e){} },50); }
+/* The red outline goes as soon as the Job bar has a name, typed or filled in by Buldee (the red hint line was removed, Damjan 2026-12-20). */
+function jobNeedOff(){ if($("#jobName").value.trim()) $(".job").classList.remove("need"); }
+$("#jobName").addEventListener("input",jobNeedOff);
 /* Damjan 2026-12-13: take offs and estimates take the job name only from the front pages of the drawings and/or
    specifications (the agent writes it on the Summary), so the Job bar is no longer required for them. Before the run
    the page shows its own quick read of the cover pages; the name on the Summary replaces it when the run is done. */
@@ -879,7 +879,7 @@ async function coverName(){
   return ""; }
 async function run(){
   if(!isSample&&picked.has("dailylog")&&!$("#jobName").value.trim()){ askJobName(); $(".job").scrollIntoView({block:"center",behavior:"smooth"}); return; }
-  if(!isSample&&!picked.has("dailylog")&&!$("#jobName").value.trim()){ $("#jobName").value=await coverName(); }
+  if(!isSample&&!picked.has("dailylog")&&!$("#jobName").value.trim()){ $("#jobName").value=await coverName(); jobNeedOff(); }
   const job = $("#jobName").value.trim().replace(/^\d{2}-\d{2}-\d{4}\s*/,"") || "Job";
   if(picked.has("dailylog")){
     if(picked.size>1){ $("#runNote").textContent="Daily log runs on its own. Uncheck the other tools, or run them first."; return; }
@@ -2468,7 +2468,7 @@ function startDailyLog(withFiles){
   dlMode=true; manual=true; picked=new Set(["dailylog"]); render();
   const job=$("#jobName").value.trim();
   if(!dly){ try{ const d=JSON.parse(localStorage.getItem("buldee-dl-draft")||"null"); if(d&&d.date===dlToday()&&(!job||dlKey(d.job)===dlKey(job))) dly=d; }catch(e){} }
-  if(dly&&dly.job&&!job) $("#jobName").value=dly.job;
+  if(dly&&dly.job&&!job) $("#jobName").value=dly.job; jobNeedOff();
   if(!dly||(job&&dlKey(dly.job)!==dlKey(job))) dly=dlNew(job);
   if(!$("#jobName").value.trim()) askJobName(); else dlUseProject($("#jobName").value.trim());
   dlShow(); $(".job").scrollIntoView({block:"start",behavior:"smooth"});
@@ -2476,7 +2476,7 @@ function startDailyLog(withFiles){
 /* My projects > Daily Log: the job name entered for the take off, and its uploaded files. */
 function dlForProject(x){ if(!x) return;
   if(view==="profile"){ view=null; try{ if(location.hash) history.replaceState(null,"",location.pathname+location.search); }catch(e){} }
-  files=[]; isSample=false; $("#jobName").value=x.job||""; if(dly&&dlKey(dly.job)!==dlKey(x.job)) dly=null;
+  files=[]; isSample=false; $("#jobName").value=x.job||""; jobNeedOff(); if(dly&&dlKey(dly.job)!==dlKey(x.job)) dly=null;
   startDailyLog(true); }
 function dlNew(job){ const known=dlJobs()[dlKey(job)]||{};
   return {job, date:dlToday(), preparedBy:known.preparedBy||(user&&([user.first,user.last].filter(Boolean).join(" ")||user.name))||"", header:Object.assign({},known.header||{}), weather:{}, answers:{}, step:-1}; }
