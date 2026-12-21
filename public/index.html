@@ -1126,7 +1126,7 @@ function sheetWebHTML(ws,sheetNames,qOnly,edit){
     cur.rows.push(x);
   });
   const txt=(x,c)=>(x.cells[c]&&x.cells[c].t)||"";
-  /* In the web view every table cell can be typed in (Damjan 2026-12-20: "make all columns editable"); data-a is its Excel address. */
+  /* Cell editing for the other tabs (off: Damjan 2026-12-21 wants only the Summary editable); data-a is its Excel address. */
   const ce=(x,c,k)=>edit&&!(k&&k.link)?` contenteditable="plaintext-only" spellcheck="false" data-a="${colName(c)}${x.r}"${k&&k.num?` data-n="${k.pct?"p":"1"}"`:""}`:"";
   const td=(x,c,tag)=>{ const k=x.cells[c]; if(!k) return `<${tag}${tag==="td"?ce(x,c,null):""}></${tag}>`;
     const cl=[k.num&&"num",k.bold&&tag==="td"&&"b"].filter(Boolean).join(" "); return `<${tag}${cl?` class="${cl}"`:""}${tag==="td"?ce(x,c,k):""}>${e(k.t)}${k.link?` <a href="#${e(k.link)}" class="tab-link" data-tab="${e(k.link)}">${e(k.link)} tab</a>`:""}</${tag}>`; };
@@ -1161,7 +1161,7 @@ function sheetWebHTML(ws,sheetNames,qOnly,edit){
 function bytesB64(bytes){ const u=new Uint8Array(bytes); let s=""; for(let i=0;i<u.length;i+=32768) s+=String.fromCharCode.apply(null,u.subarray(i,i+32768)); return btoa(s); }
 function bookViewHTML(p,job,wb,bytes,filename,kind){
   p=p||{}; const e=esc, names=[]; wb.eachSheet(ws=>names.push(ws.name));
-  const panes=names.map((n,i)=>{ const sd=n==="Summary"?parseSummary(wb.getWorksheet(n)):null; return `<section class="pane" id="p-${e(n)}"${i?" hidden":""}>${i?`<h2>${e(n)}</h2>`:""}${sd?summaryWebHTML(sd,true):sheetWebHTML(wb.getWorksheet(n),names,false,true)}</section>`; }).join("");
+  const panes=names.map((n,i)=>{ const sd=n==="Summary"?parseSummary(wb.getWorksheet(n)):null; return `<section class="pane" id="p-${e(n)}"${i?" hidden":""}>${i?`<h2>${e(n)}</h2>`:""}${sd?summaryWebHTML(sd,true):sheetWebHTML(wb.getWorksheet(n),names,false,false)}</section>`; }).join("");
   const contact=[p.tel&&"Tel "+p.tel,p.fax&&"Fax "+p.fax,p.email,p.web].filter(Boolean).map(e).join(" &nbsp;·&nbsp; ");
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${e(kind)} - ${e(job)}</title>
 <style>${viewCSS(p)}
@@ -1177,7 +1177,7 @@ input.ed,textarea.ed{font:inherit;color:inherit;width:6.5em;min-width:0;text-ali
 <div class="acts"><button type="button" id="print">Print</button><button type="button" class="primary" id="xlsx">Download Excel</button></div></div>
 <main class="sheet">
 ${viewHead(p)}
-<div class="ttl"><h1>${e(job)}</h1><button type="button" class="dlx" id="xlsx2">Download Excel file</button></div><p class="dlmsg" id="dlmsg" role="status"></p><p class="sub">${kind==="Daily log"?"Daily log and supplementary sheet":e(kind)+" on the Buldee Estimate Template"}. Use the tabs above to move between sheets.${names.includes("Summary")?" Every cell can be typed in; on the Summary, prices and totals update as you type.":""}</p><p class="edbar" id="edbar" role="status"></p>
+<div class="ttl"><h1>${e(job)}</h1><button type="button" class="dlx" id="xlsx2">Download Excel file</button></div><p class="dlmsg" id="dlmsg" role="status"></p><p class="sub">${kind==="Daily log"?"Daily log and supplementary sheet":e(kind)+" on the Buldee Estimate Template"}. Use the tabs above to move between sheets.${names.includes("Summary")?" On the Summary every column can be typed in, and prices and totals update as you type. The other tabs are read-only.":""}</p><p class="edbar" id="edbar" role="status"></p>
 ${panes}
 ${contact?`<div class="foot">${contact}</div>`:""}
 </main>
