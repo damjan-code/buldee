@@ -8,6 +8,7 @@ import {
   checkAccess, client, configured, fileSigOk, json, splitAgentId,
 } from "../lib/anthropic.js";
 import { MARKUP_PERCENT, PRICE_TEXT, PRICING, billingOn, customerFromReq } from "../lib/billing.js";
+import { modeOf } from "../lib/live.js";
 import { readSession, sql } from "../lib/accounts.js";
 
 // Damjan 2026-12-13: the job name always comes from the front pages of the drawings and/or the
@@ -51,8 +52,8 @@ async function start(req: Request): Promise<Response> {
   // Pay per run: a saved card is needed before the run starts; it's charged after the run finishes.
   // New users' first 3 take offs are free (counted on the page until accounts have a database).
   const free = tool === "takeoff" && body.free === true;
-  const customer = billingOn() && !free ? customerFromReq(req) : null;
-  if (billingOn() && !free && !customer) return json({ error: "card_required" }, 402);
+  const customer = billingOn(modeOf(req)) && !free ? customerFromReq(req) : null;
+  if (billingOn(modeOf(req)) && !free && !customer) return json({ error: "card_required" }, 402);
   const markup = Math.min(100, Math.max(0, Number(body.markup ?? 15) || 0));
   const job = safeName((body.job ?? "").trim() || "Job");
   const files = body.files ?? [];
@@ -114,7 +115,7 @@ async function start(req: Request): Promise<Response> {
     environment_id: ENVIRONMENT_ID,
     title: `${tool === "estimate" ? "Estimate" : daily ? `Daily Log ${logDate}` : split ? "Take Off (split test)" : "Take Off"} - ${job}`,
     resources,
-    metadata: { job, tool, ...(split ? { split: "1" } : {}), ...(free ? { free: "1" } : {}), ...(customer ? { stripe_customer: customer, pricing: PRICING } : {}) },
+    metadata: { job, tool, ...(split ? { split: "1" } : {}), ...(free ? { free: "1" } : {}), ...(customer ? { stripe_customer: customer, pricing: PRICING, stripe_mode: modeOf(req) } : {}) },
     ...(RUN_BUDGET_CENTS ? { budget: { type: "limit" as const, max_list_cost: { amount: RUN_BUDGET_CENTS, currency: "USD" } } } : {}),
     initial_events: [
       {
@@ -164,7 +165,7 @@ export async function GET(req: Request): Promise<Response> {
     estimate: configured("any") === null && !!(await estimateAgentId()),
     dailylog: configured("any") === null && !!(await dailylogAgentId()),
     needsCode: !!process.env.BULDEE_ACCESS_CODE,
-    billing: billingOn() ? { markupPercent: MARKUP_PERCENT, priceText: PRICE_TEXT } : null,
+    billing: billingOn(modeOf(req)) ? { markupPercent: MARKUP_PERCENT, priceText: PRICE_TEXT } : null,
     codeOk: checkAccess(req) === null,
   });
 }

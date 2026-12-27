@@ -3,6 +3,7 @@
 // Body: { email, first?, company?, reset? } (reset: true sends a login link instead, for "Forgot user name or password?"). Uses Resend (https://resend.com):
 // RESEND_API_KEY and BULDEE_EMAIL_FROM (e.g. "Buldee <hello@buldee.ai>", on a domain verified in Resend).
 import { json } from "../lib/anthropic.js";
+import { homePath, modeOf } from "../lib/live.js";
 import { makeToken } from "../lib/confirm.js";
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
@@ -27,12 +28,12 @@ export async function POST(req: Request): Promise<Response> {
   if (limited("e:" + email, 2) || limited("i:" + ip, 5)) return json({ sent: false, error: "rate_limited" }, 429);
 
   const first = esc(clip(body.first, 40)), company = esc(clip(body.company, 80));
-  const site = process.env.BULDEE_SITE_URL ?? "https://buldee.ai";
+  const site = process.env.BULDEE_SITE_URL ?? "https://buldee.ai", home = site + homePath(modeOf(req));
   if (body.reset === true) {
-    const rlink = `${site}/?confirm=${encodeURIComponent(makeToken(email, 3, "", true))}`;
+    const rlink = `${home}?confirm=${encodeURIComponent(makeToken(email, 3, "", true))}`;
     return send(key, from, email, "Your Buldee login link", resetHtml(rlink), resetText(rlink));
   }
-  const link = `${site}/?confirm=${encodeURIComponent(makeToken(email, 3, clip(body.first, 40)))}`;
+  const link = `${home}?confirm=${encodeURIComponent(makeToken(email, 3, clip(body.first, 40)))}`;
   const html = `<div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;color:#13203a;max-width:560px">
 <p style="font-size:28px;font-weight:800;margin:0 0 16px">Buld<span style="color:#c97a12">ee</span></p>
 <p>Hi${first ? " " + first : ""},</p>
