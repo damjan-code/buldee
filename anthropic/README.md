@@ -73,6 +73,17 @@ In Vercel add:
 | `BULDEE_MARKUP_PERCENT` | optional, defaults to `30` |
 | `BULDEE_SITE_URL` | optional, defaults to `https://buldee.ai` (where Stripe sends people back) |
 
+### buldee.ai/live (try the site as a real customer)
+
+`buldee.ai/live` is the same page as `buldee.ai`, behind the same private login, run the way a customer will get it: no access code, prototype notes hidden, and **real cards really charged**. It keeps its own login, projects and free take offs in the browser; `/live?new=1` starts over as a new visitor. Accounts are shared with the normal site, but each keeps its own saved card. See `public/live.js` and `lib/live.ts`.
+
+| Name | Value |
+|---|---|
+| `STRIPE_LIVE_SECRET_KEY` | `sk_live_...` (Stripe, live mode, Developers > API keys). Test keys are ignored here. Payment is off on `/live` until this is set, unless `STRIPE_SECRET_KEY` is already a live key. |
+| `STRIPE_LIVE_PUBLISHABLE_KEY` | `pk_live_...` from the same page |
+
+Set `STRIPE_SECRET_KEY` and `STRIPE_PUBLISHABLE_KEY` to the test keys to keep the normal site on test cards.
+
 Charges show in the Stripe dashboard under Payments, each with the run id, the Anthropic cost and the markup in its metadata.
 
 ## Split take off (test only)
