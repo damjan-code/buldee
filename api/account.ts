@@ -5,7 +5,7 @@
 // PUT  (Bearer) {profile?, company?, projects?, password?}     -> saves, returns { account }
 // Without a database it answers 503 not_configured and the page keeps working from the browser.
 import { json } from "../lib/anthropic.js";
-import { checkPassword, dbUrl, getAccount, hashPassword, makeSession, normEmail, readSession, sql, toAccount, validEmail } from "../lib/accounts.js";
+import { checkPassword, dbUrl, getAccount, hashPassword, makeSession, normEmail, readSession, sql, strongPassword, toAccount, validEmail } from "../lib/accounts.js";
 
 const emailOn = () => !!process.env.RESEND_API_KEY && !!process.env.BULDEE_EMAIL_FROM;
 const size = (v: unknown) => JSON.stringify(v ?? null).length;
@@ -27,7 +27,7 @@ export async function POST(req: Request): Promise<Response> {
   if (!validEmail(email)) return json({ error: "bad_email" }, 400);
 
   if (b.action === "register") {
-    if (pw.length < 8 || pw.length > 200) return json({ error: "weak_password" }, 400);
+    if (!strongPassword(pw)) return json({ error: "weak_password" }, 400);
     const big = tooBig(b); if (big) return json({ error: "too_large", field: big }, 413);
     const old = await getAccount(email);
     if (old && old.pass_hash && (old.verified || !emailOn())) return json({ error: "exists" }, 409);
@@ -78,7 +78,7 @@ export async function PUT(req: Request): Promise<Response> {
   if (company || b.company === null) await q`UPDATE buldee_accounts SET company = ${company ? JSON.stringify(company) : null}::jsonb, updated_at = now() WHERE email = ${email}`;
   if (projects) await q`UPDATE buldee_accounts SET projects = ${JSON.stringify(projects)}::jsonb, updated_at = now() WHERE email = ${email}`;
   if (typeof b.password === "string") {
-    if (b.password.length < 8 || b.password.length > 200) return json({ error: "weak_password" }, 400);
+    if (!strongPassword(b.password)) return json({ error: "weak_password" }, 400);
     await q`UPDATE buldee_accounts SET pass_hash = ${await hashPassword(b.password)}, updated_at = now() WHERE email = ${email}`;
   }
   const rows = await q`SELECT * FROM buldee_accounts WHERE email = ${email}`;
