@@ -8,6 +8,9 @@
     "api/stage-file.ts": {
       "maxDuration": 300
     },
+    "api/import-link.ts": {
+      "maxDuration": 300
+    },
     "api/run-file.ts": {
       "maxDuration": 300
     },

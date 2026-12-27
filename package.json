@@ -14,10 +14,12 @@
     "@neondatabase/serverless": "^1.0.2",
     "@vercel/blob": "^2.9.0",
     "stripe": "^23.2.0",
-    "yaml": "^2.6.1"
+    "yaml": "^2.6.1",
+    "yauzl": "^3.4.0"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",
+    "@types/yauzl": "^3.4.0",
     "typescript": "^7.0.2"
   }
 }
