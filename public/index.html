@@ -701,6 +701,11 @@ const fmt = b => b>=1e6 ? (b/1e6).toFixed(1)+" MB" : Math.max(1,Math.round(b/1e3
 let BILLING=null;
 const FREE_TAKEOFFS=3; let freeUsed=0, demoUsed=false, isSample=false;
 try{ freeUsed=parseInt(localStorage.getItem("buldee-free-used")||"",10)||(localStorage.getItem("buldee-demo-used")==="1"?1:0); }catch(e){}
+/* Until Dec 27, 2026 a take off whose files never reached Buldee was filled with sample numbers and still used up a
+   free take off. Once per browser, count only the free take offs that really ran. */
+try{ if(freeUsed&&localStorage.getItem("buldee-free-fixed")!=="1"){ const pr=JSON.parse(localStorage.getItem("buldee-projects")||"[]")||[];
+    freeUsed=Math.min(freeUsed,pr.filter(x=>x&&x.live&&x.free).length); localStorage.setItem("buldee-free-used",String(freeUsed)); localStorage.removeItem("buldee-demo-used"); }
+  localStorage.setItem("buldee-free-fixed","1"); }catch(e){}
 demoUsed=freeUsed>=FREE_TAKEOFFS;
 function freeLeft(){ return Math.max(0,FREE_TAKEOFFS-freeUsed); }
 function useFree(){ freeUsed++; demoUsed=freeUsed>=FREE_TAKEOFFS; try{localStorage.setItem("buldee-free-used",String(freeUsed)); localStorage.removeItem("buldee-demo-used");}catch(e){} }
