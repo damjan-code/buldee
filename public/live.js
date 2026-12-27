@@ -5,7 +5,8 @@
  *      /live starts out like a first visit. /live?new=1 clears it to be a new visitor again;
  *   2. marks every call to the site's API as live: Stripe's live keys (STRIPE_LIVE_*) are used, so cards are
  *      really charged, and no access code is asked for (see lib/live.ts);
- *   3. hides the notes left over from the prototype.
+ *   3. hides the notes left over from the prototype;
+ *   4. shows a bar with the reason when the Stripe live keys are wrong.
  * Stripe sends people back to card-saved.html?live=1, which counts as /live too.
  */
 (function () {
@@ -45,4 +46,17 @@
   var css = document.createElement("style");
   css.textContent = ".how,#resetDemo2{display:none!important}";
   document.head.appendChild(css);
+
+  // Only when the Stripe live keys are wrong: say why. Customers never see this once cards work.
+  if (location.pathname !== "/card-saved.html") addEventListener("load", function () {
+    fetch("/api/billing?check=1", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+      if (!d || !d.problem) return;
+      var bar = document.createElement("div");
+      bar.id = "liveProblem";
+      bar.setAttribute("role", "status");
+      bar.style.cssText = "position:fixed;left:0;right:0;bottom:0;z-index:9998;background:#7a2e0e;color:#fff;padding:12px 16px;font:14px/1.45 system-ui,sans-serif;text-align:center";
+      bar.textContent = "Card payments aren't fully set up on /live. " + d.problem + " After changing it, redeploy.";
+      document.body.appendChild(bar);
+    }).catch(function () {});
+  });
 })();

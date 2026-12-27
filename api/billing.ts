@@ -11,7 +11,7 @@
 import type Stripe from "stripe";
 import { checkAccess, json } from "../lib/anthropic.js";
 import {
-  MARKUP_PERCENT, PRICE_TEXT, TOPUP_MAX_CENTS, TOPUP_MIN_CENTS, balanceCents, billingOn, billingToken, customerFromReq, defaultCard, publishableKey, siteUrl, stripe,
+  MARKUP_PERCENT, PRICE_TEXT, TOPUP_MAX_CENTS, TOPUP_MIN_CENTS, balanceCents, billingOn, billingToken, customerFromReq, defaultCard, liveProblem, publishableKey, siteUrl, stripe,
 } from "../lib/billing.js";
 import { modeOf } from "../lib/live.js";
 
@@ -75,6 +75,8 @@ export async function POST(req: Request): Promise<Response> {
 
 export async function GET(req: Request): Promise<Response> {
   const mode = modeOf(req);
+  // /live asks this once per visit, to say on the page why cards don't work there.
+  if (mode === "live" && new URL(req.url).searchParams.has("check")) return json({ problem: await liveProblem() });
   if (!billingOn(mode)) return json({ on: false });
   const cs = new URL(req.url).searchParams.get("cs") ?? "";
   if (cs) {

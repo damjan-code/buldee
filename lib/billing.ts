@@ -23,6 +23,36 @@ export const publishableKey = (mode: Mode): string => {
 
 export const billingOn = (mode: Mode) => !!secretKey(mode);
 
+// Why card payments aren't working on /live, in words for the person setting it up; null when they are.
+// Says only what kind of value was saved, never any of the value itself.
+function kindOfKey(v: string): string {
+  if (/^["']/.test(v)) return "a value with quotation marks around it";
+  const m = /^(sk|rk|pk)_(test|live)_/.exec(v);
+  if (!m) return "something that isn't a Stripe API key";
+  return `a ${m[2]} ${m[1] === "pk" ? "publishable" : m[1] === "rk" ? "restricted" : "secret"} key (${m[0]}...)`;
+}
+export async function liveProblem(): Promise<string | null> {
+  if (!billingOn("live")) {
+    const v = (process.env.STRIPE_LIVE_SECRET_KEY ?? "").trim();
+    return v ? `STRIPE_LIVE_SECRET_KEY in Vercel holds ${kindOfKey(v)}. It needs the live secret key, which starts with sk_live_.`
+      : "STRIPE_LIVE_SECRET_KEY is empty or missing in Vercel.";
+  }
+  try {
+    await stripe("live").customers.list({ limit: 1 });
+  } catch (e) {
+    const type = (e as { type?: string }).type;
+    if (type === "StripeAuthenticationError") return "Stripe doesn't accept the key in STRIPE_LIVE_SECRET_KEY. It may be cut off, expired or deleted.";
+    if (type === "StripePermissionError") return "The key in STRIPE_LIVE_SECRET_KEY isn't allowed to read customers. Use the full secret key (sk_live_).";
+    return "Stripe couldn't be reached to check the key. Reload to try again.";
+  }
+  if (!publishableKey("live")) {
+    const v = (process.env.STRIPE_LIVE_PUBLISHABLE_KEY ?? "").trim();
+    return v ? `STRIPE_LIVE_PUBLISHABLE_KEY in Vercel holds ${kindOfKey(v)}. It needs the live publishable key, which starts with pk_live_.`
+      : "STRIPE_LIVE_PUBLISHABLE_KEY is empty or missing in Vercel.";
+  }
+  return null;
+}
+
 const envNumber = (name: string, fallback: number, min: number, max: number) => {
   const raw = process.env[name]?.trim();
   const v = Number(raw);
