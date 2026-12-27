@@ -57,7 +57,7 @@ Each run is charged to the person's card after it finishes: what the run cost, p
 
 - Claude is the run's own Anthropic cost.
 - Vercel and GitHub are monthly bills, split evenly over the expected paid runs a month ($20 and $0 over 50 runs, so $0.40 a run).
-- Stripe's fee (2.9% + $0.30) depends on the final price, so `priceCents` in `lib/billing.ts` solves for it. A $14.58 Claude cost comes to $21.71.
+- Stripe's fee (2.9% + $0.30) depends on the final price, so `priceCents` in `lib/billing.ts` solves for it. A $14.58 Claude cost comes to $21.72.
 - The database and the domain aren't counted separately; the overhead covers them.
 - A run keeps the price rule it started under (`pricing` in the run's metadata). Runs started before this rule are charged the Anthropic cost plus the markup.
 
