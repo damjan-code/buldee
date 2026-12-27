@@ -333,10 +333,11 @@ table.costs td.num,table.costs th.num{text-align:right;white-space:nowrap}table.
 #signModal .signh2 #signH{color:var(--ink)}
 #signModal .dialog{max-width:540px}
 #signModal .fine{margin-top:22px}
-.pwform{display:grid;grid-template-columns:auto 1fr auto;gap:10px 10px;align-items:center}
+.pwform{display:grid;grid-template-columns:auto 1fr;gap:10px 10px;align-items:center}
 .pwform label{font-size:14px;color:var(--muted)}
 .pwform input{font:inherit;font-size:14px;min-width:0;border:1px solid var(--line);border-radius:6px;padding:8px 10px;background:var(--surface);color:var(--ink)}
-.pwform button{min-width:96px}
+.pwform .pwbtns{grid-column:2;display:flex;gap:10px}
+.pwform .pwbtns button{flex:1;min-width:0}
 #signModal .forgot{margin:8px 0 0;font-size:14px;text-align:right}
 #signModal .forgot .reglink{font-weight:500;text-decoration-thickness:1px;color:var(--muted)}
 .forgotbox{margin-top:10px;padding:12px 14px;border:1px solid var(--line);border-radius:8px;font-size:14px}
@@ -603,8 +604,9 @@ table.costs td.num,table.costs th.num{text-align:right;white-space:nowrap}table.
     <h2 class="signh2"><span id="signH">Sign in to start your free take off</span> <span class="orreg">or <button class="reglink" id="toReg2" type="button">Register for a free Take off</button></span></h2>
     <p>Registering is free. Your take offs are saved to your account.</p>
     <form class="pwform" id="emailSign">
-      <label for="signEmail">Login:</label><input type="email" id="signEmail" required placeholder="you@company.com" autocomplete="username"><span></span>
-      <label for="signPass">Password:</label><input type="password" id="signPass" required placeholder="Password" autocomplete="current-password"><button class="primary">Login</button>
+      <label for="signEmail">Login:</label><input type="email" id="signEmail" required placeholder="you@company.com" autocomplete="username">
+      <label for="signPass">Password:</label><input type="password" id="signPass" required placeholder="Password" autocomplete="current-password">
+      <div class="pwbtns"><button class="primary">Login</button><button type="button" id="signReg">Register</button></div>
     </form>
     <p class="regerr" id="signErr" role="alert"></p>
     <p class="forgot"><button class="reglink" id="forgotLink" type="button" aria-expanded="false" aria-controls="forgotBox">Forgot user name or password?</button></p>
@@ -1286,7 +1288,7 @@ $("#forgotBox").addEventListener("submit",async e=>{ e.preventDefault(); const e
   else if(!r||r.status===404||(d&&d.error==="not_configured")) msg.textContent="Email isn't set up on this site yet, so we can't send a link right now.";
   else msg.textContent="We couldn't send the email. Check the address and try again."; });
 $("#ltLine").addEventListener("click",e=>{ if(e.target.closest("#ltReg")) $("#toReg").onclick(); });
-$("#toReg").onclick=$("#toReg2").onclick=()=>{ $("#signModal").hidden=true; $("#regErr").textContent=""; $("#regModal").hidden=false; $("#rg-first").focus(); };
+$("#toReg").onclick=$("#toReg2").onclick=$("#signReg").onclick=()=>{ $("#signModal").hidden=true; $("#regErr").textContent=""; $("#regModal").hidden=false; $("#rg-first").focus(); };
 $("#regX").onclick=()=>{ pending=null; $("#regModal").hidden=true; };
 $("#signX").onclick=()=>{ pending=null; $("#signModal").hidden=true; };
 document.addEventListener("keydown",e=>{ if(e.key==="Escape"){ ["regModal","signModal"].forEach(id=>{ if(!$("#"+id).hidden){ pending=null; $("#"+id).hidden=true; } }); } });
