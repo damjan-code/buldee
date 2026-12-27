@@ -33,6 +33,10 @@ export type Account = { email: string; verified: boolean; profile: Record<string
 export const normEmail = (e: unknown) => (typeof e === "string" ? e.trim().toLowerCase() : "");
 export const validEmail = (e: string) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e) && e.length <= 200;
 
+// New passwords: at least 9 characters with a number and a symbol (Damjan 2026-12-27). Checked only when one
+// is set, so people with an older, shorter password can still log in. public/index.html has the same rule.
+export const strongPassword = (pw: string) => pw.length >= 9 && pw.length <= 200 && /\d/.test(pw) && /[^\p{L}\p{M}\p{N}\s]/u.test(pw);
+
 export async function hashPassword(pw: string): Promise<string> {
   const salt = randomBytes(16);
   const h = await scrypt(pw, salt, 32);

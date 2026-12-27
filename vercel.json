@@ -9,7 +9,7 @@
       "maxDuration": 300
     },
     "api/run-file.ts": {
-      "maxDuration": 60
+      "maxDuration": 300
     },
     "api/setup.ts": {
       "maxDuration": 300,
@@ -23,6 +23,14 @@
     }
   },
   "rewrites": [
+    {
+      "source": "/live",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/live/",
+      "destination": "/index.html"
+    },
     {
       "source": "/setup",
       "destination": "/setup.html"

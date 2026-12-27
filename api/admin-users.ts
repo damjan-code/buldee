@@ -34,9 +34,9 @@ const run = (p: Proj) => {
 };
 
 export async function GET(req: Request): Promise<Response> {
-  const want = process.env.BULDEE_ACCESS_CODE ?? "";
+  const want = (process.env.BULDEE_ACCESS_CODE ?? "").trim();
   if (!want) return json({ error: "no_access_code" }, 403);
-  if (!codeOk(req.headers.get("x-buldee-code") ?? "", want)) return json({ error: "access_code" }, 401);
+  if (!codeOk((req.headers.get("x-buldee-code") ?? "").trim(), want)) return json({ error: "access_code" }, 401);
   if (!dbUrl()) return json({ error: "not_configured" }, 503);
 
   const { q, ready } = sql(); await ready;
@@ -54,6 +54,9 @@ export async function GET(req: Request): Promise<Response> {
       role: str(p.role),
       industry: str(p.industry),
       phone: str(p.phone),
+      address: [str(p.street), str(p.street2), str(p.city), [str(p.state), str(p.zip)].filter(Boolean).join(" ")].filter(Boolean).join(", "),
+      country: str(p.country),
+      language: str(p.lang),
       signIn: r.has_password ? "Email" : "Google / email link",
       verified: !!r.verified,
       createdAt: r.created_at,

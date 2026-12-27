@@ -1,45 +1,92 @@
 // Pay per run: a person saves a card once (Stripe Checkout, setup mode), and after each run
-// finishes Buldee charges that card the run's Anthropic cost plus the Buldee markup (30% by default).
+// finishes Buldee charges that card what the run cost (Claude, Vercel, GitHub and Stripe), plus 5%
+// overhead, plus the Buldee markup (30% by default) on top of all of that.
 // There is no database yet, so the run itself (its Anthropic session metadata) records who pays
 // and whether it was charged, and Stripe holds the card.
 import Stripe from "stripe";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { client } from "./anthropic.js";
+import { type Mode, modeOf } from "./live.js";
 
-export const billingOn = () => !!process.env.STRIPE_SECRET_KEY;
+// buldee.ai/live charges real cards, so it only takes live keys: STRIPE_LIVE_SECRET_KEY, or
+// STRIPE_SECRET_KEY once that is a live key too. The normal site uses STRIPE_SECRET_KEY, test or live.
+const secretKey = (mode: Mode): string => {
+  const site = (process.env.STRIPE_SECRET_KEY ?? "").trim();
+  if (mode === "site") return site;
+  return [(process.env.STRIPE_LIVE_SECRET_KEY ?? "").trim(), site].find((k) => /^(sk|rk)_live_/.test(k)) ?? "";
+};
+export const publishableKey = (mode: Mode): string => {
+  const site = (process.env.STRIPE_PUBLISHABLE_KEY ?? "").trim();
+  if (mode === "site") return site;
+  return [(process.env.STRIPE_LIVE_PUBLISHABLE_KEY ?? "").trim(), site].find((k) => k.startsWith("pk_live_")) ?? "";
+};
 
-// Buldee's markup on top of the Anthropic cost, in percent. 30 unless BULDEE_MARKUP_PERCENT is set.
-export const MARKUP_PERCENT = (() => {
-  const v = Number(process.env.BULDEE_MARKUP_PERCENT);
-  return Number.isFinite(v) && v >= 0 && v <= 500 ? v : 30;
-})();
+export const billingOn = (mode: Mode) => !!secretKey(mode);
+
+const envNumber = (name: string, fallback: number, min: number, max: number) => {
+  const raw = process.env[name]?.trim();
+  const v = Number(raw);
+  return raw && Number.isFinite(v) && v >= min && v <= max ? v : fallback;
+};
+
+// Buldee's markup, in percent, on top of the run's costs and overhead.
+export const MARKUP_PERCENT = envNumber("BULDEE_MARKUP_PERCENT", 30, 0, 500);
+// Overhead, in percent, on top of the run's costs. Covers what isn't counted per run (database, domain).
+export const OVERHEAD_PERCENT = envNumber("BULDEE_OVERHEAD_PERCENT", 5, 0, 100);
+// Vercel and GitHub are monthly bills, so each paid run carries an equal share of them.
+export const VERCEL_MONTHLY_CENTS = envNumber("BULDEE_VERCEL_MONTHLY_CENTS", 2000, 0, 1000000);
+export const GITHUB_MONTHLY_CENTS = envNumber("BULDEE_GITHUB_MONTHLY_CENTS", 0, 0, 1000000);
+export const RUNS_PER_MONTH = envNumber("BULDEE_RUNS_PER_MONTH", 50, 1, 1000000);
+// Stripe's fee on a US card: 2.9% of the charge plus $0.30.
+export const STRIPE_PERCENT = envNumber("BULDEE_STRIPE_PERCENT", 2.9, 0, 10);
+export const STRIPE_FIXED_CENTS = envNumber("BULDEE_STRIPE_FIXED_CENTS", 30, 0, 1000);
+
+// How the price is worked out, for the page and the card form ("each run's ...").
+export const PRICE_TEXT = `costs (AI, hosting and card processing) plus ${OVERHEAD_PERCENT}% overhead, then a ${MARKUP_PERCENT}% markup`;
+
+// Recorded on each run when it starts, so a run is charged by the price the person was shown.
+// Runs without it started under the earlier price: the Anthropic cost plus the markup.
+export const PRICING = "costs";
 
 // Stripe can't charge a card less than $0.50, so smaller runs are not charged.
 export const MIN_CHARGE_CENTS = 50;
 
-let _stripe: Stripe | null = null;
-export const stripe = () => (_stripe ??= new Stripe(process.env.STRIPE_SECRET_KEY ?? ""));
+const _stripe: Partial<Record<Mode, Stripe>> = {};
+export const stripe = (mode: Mode) => (_stripe[mode] ??= new Stripe(secretKey(mode)));
 
 export const siteUrl = () => (process.env.BULDEE_SITE_URL || "https://buldee.ai").replace(/\/+$/, "");
 
 // The page keeps a signed token for its Stripe customer, so nobody can bill someone else's card.
-const key = () => "buldee-billing:" + (process.env.BULDEE_EMAIL_SECRET || process.env.STRIPE_SECRET_KEY || "");
-const sign = (cus: string) => createHmac("sha256", key()).update(cus).digest("base64url");
-export const billingToken = (cus: string) => `${cus}.${sign(cus)}`;
-export function customerFromToken(token: string | null | undefined): string | null {
+// Tokens from /live are signed apart: its customers don't exist under the normal site's test key.
+const key = (mode: Mode) => (mode === "live" ? "buldee-billing-live:" : "buldee-billing:") + (process.env.BULDEE_EMAIL_SECRET || secretKey(mode));
+const sign = (cus: string, mode: Mode) => createHmac("sha256", key(mode)).update(cus).digest("base64url");
+export const billingToken = (cus: string, mode: Mode) => `${cus}.${sign(cus, mode)}`;
+export function customerFromToken(token: string | null | undefined, mode: Mode): string | null {
   const m = /^(cus_[A-Za-z0-9]+)\.([A-Za-z0-9_-]+)$/.exec(token ?? "");
   if (!m) return null;
-  const a = Buffer.from(sign(m[1])), b = Buffer.from(m[2]);
+  const a = Buffer.from(sign(m[1], mode)), b = Buffer.from(m[2]);
   return a.length === b.length && timingSafeEqual(a, b) ? m[1] : null;
 }
-export const customerFromReq = (req: Request) => customerFromToken(req.headers.get("x-buldee-billing"));
+export const customerFromReq = (req: Request) => customerFromToken(req.headers.get("x-buldee-billing"), modeOf(req));
 
-export const priceCents = (costCents: number) => Math.ceil(costCents * (1 + MARKUP_PERCENT / 100));
+// Round up to the cent, ignoring floating point dust (so 130.00000000000001 stays 130).
+const ceilCents = (v: number) => Math.ceil(Number(v.toFixed(6)));
+
+// The price of a run. Stripe takes its percentage from the final price, so the price is solved for:
+//   price = (claude + vercel + github + stripe) x overhead x markup, where stripe = price x 2.9% + 30c
+export function priceCents(costCents: number, pricing: string | undefined): number {
+  if (!(costCents > 0)) return 0; // no Anthropic cost reported: nothing to charge for
+  const markup = 1 + MARKUP_PERCENT / 100;
+  if (pricing !== PRICING) return ceilCents(costCents * markup);
+  const factor = (1 + OVERHEAD_PERCENT / 100) * markup;
+  const share = (VERCEL_MONTHLY_CENTS + GITHUB_MONTHLY_CENTS) / RUNS_PER_MONTH;
+  return ceilCents((factor * (costCents + share + STRIPE_FIXED_CENTS)) / (1 - (factor * STRIPE_PERCENT) / 100));
+}
 
 // Prepaid balance: people can add funds ahead of time. Stripe keeps it as the customer's credit
 // balance (customer.balance is negative when they have credit). Runs use it before the card.
-export async function balanceCents(cus: string): Promise<number> {
-  const c = await stripe().customers.retrieve(cus);
+export async function balanceCents(cus: string, mode: Mode): Promise<number> {
+  const c = await stripe(mode).customers.retrieve(cus);
   if ((c as Stripe.DeletedCustomer).deleted) return 0;
   return Math.max(0, -((c as Stripe.Customer).balance || 0));
 }
@@ -47,8 +94,8 @@ export const TOPUP_MIN_CENTS = 1000; // $10
 export const TOPUP_MAX_CENTS = 1000000; // $10,000
 
 export type Card = { brand: string; last4: string } | null;
-export async function defaultCard(cus: string): Promise<Card> {
-  const c = await stripe().customers.retrieve(cus, { expand: ["invoice_settings.default_payment_method"] });
+export async function defaultCard(cus: string, mode: Mode): Promise<Card> {
+  const c = await stripe(mode).customers.retrieve(cus, { expand: ["invoice_settings.default_payment_method"] });
   if ((c as Stripe.DeletedCustomer).deleted) return null;
   const pm = (c as Stripe.Customer).invoice_settings?.default_payment_method;
   if (!pm || typeof pm === "string") return null;
@@ -59,7 +106,8 @@ export async function defaultCard(cus: string): Promise<Card> {
 export type Bill = {
   state: "none" | "pending" | "paid" | "waived" | "declined";
   costCents: number; // Anthropic cost
-  chargeCents: number; // what the run costs the person (cost + markup)
+  chargeCents: number; // what the run costs the person (see priceCents)
+  pricing?: string; // PRICING, or missing for runs under the earlier price
   fromBalanceCents?: number; // the part paid from their prepaid balance
   message?: string;
 };
@@ -67,12 +115,13 @@ type Meta = Record<string, string>;
 
 export function billFromMeta(meta: Meta | undefined, costCents: number): Bill {
   const m = meta ?? {};
+  const pricing = m.pricing;
   if (!m.stripe_customer) return { state: "none", costCents, chargeCents: 0 };
   if (m.billed?.startsWith("pi_") || m.billed === "balance")
-    return { state: "paid", costCents: Number(m.billed_cost_cents) || costCents, chargeCents: Number(m.billed_cents) || 0, fromBalanceCents: Number(m.balance_used) || 0 };
+    return { state: "paid", pricing, costCents: Number(m.billed_cost_cents) || costCents, chargeCents: Number(m.billed_cents) || 0, fromBalanceCents: Number(m.balance_used) || 0 };
   if (m.billed === "waived") return { state: "waived", costCents, chargeCents: 0 };
-  if (m.billing_error) return { state: "declined", costCents, chargeCents: priceCents(costCents), message: m.billing_error };
-  return { state: "pending", costCents, chargeCents: priceCents(costCents) };
+  if (m.billing_error) return { state: "declined", pricing, costCents, chargeCents: priceCents(costCents, pricing), message: m.billing_error };
+  return { state: "pending", pricing, costCents, chargeCents: priceCents(costCents, pricing) };
 }
 
 // Charge a finished run once. Safe to call again: a charged run is left alone, and the
@@ -82,12 +131,14 @@ export async function chargeRun(runId: string, costCents: number, meta: Meta): P
   const bill = billFromMeta(meta, costCents);
   if (bill.state === "none" || bill.state === "paid" || bill.state === "waived") return bill;
   const cus = meta.stripe_customer;
-  const amount = priceCents(costCents);
+  const pricing = meta.pricing;
+  const amount = priceCents(costCents, pricing);
   if (amount < MIN_CHARGE_CENTS) {
     await client.beta.sessions.update(runId, { metadata: { billed: "waived", billing_error: null } });
     return { state: "waived", costCents, chargeCents: 0 };
   }
-  const s = stripe();
+  // The run remembers where its customer was made, whichever page asks for its status.
+  const s = stripe(meta.stripe_mode === "live" ? "live" : "site");
   const c = (await s.customers.retrieve(cus)) as Stripe.Customer;
 
   // Prepaid balance first. What was taken is recorded on the run, so a retry (after a decline, or
@@ -109,7 +160,7 @@ export async function chargeRun(runId: string, costCents: number, meta: Meta): P
     await client.beta.sessions.update(runId, {
       metadata: { billed: "balance", billed_cents: String(amount), billed_cost_cents: String(costCents), billing_error: null },
     });
-    return { state: "paid", costCents, chargeCents: amount, fromBalanceCents: used };
+    return { state: "paid", pricing, costCents, chargeCents: amount, fromBalanceCents: used };
   }
 
   const pm = c.invoice_settings?.default_payment_method;
@@ -131,7 +182,7 @@ export async function chargeRun(runId: string, costCents: number, meta: Meta): P
         off_session: true,
         confirm: true,
         description: `Buldee run: ${meta.job || runId}`,
-        metadata: { run_id: runId, anthropic_cost_cents: String(costCents), markup_percent: String(MARKUP_PERCENT), from_balance_cents: String(used) },
+        metadata: { run_id: runId, anthropic_cost_cents: String(costCents), pricing: pricing ?? "cost_plus_markup", markup_percent: String(MARKUP_PERCENT), ...(pricing === PRICING ? { overhead_percent: String(OVERHEAD_PERCENT) } : {}), from_balance_cents: String(used) },
       },
       { idempotencyKey: `buldee-run-${runId}-${attempt}-${pmId}` },
     );
@@ -139,10 +190,10 @@ export async function chargeRun(runId: string, costCents: number, meta: Meta): P
     await client.beta.sessions.update(runId, {
       metadata: { billed: pi.id, billed_cents: String(amount), billed_cost_cents: String(costCents), billing_error: null },
     });
-    return { state: "paid", costCents, chargeCents: amount, fromBalanceCents: used };
+    return { state: "paid", pricing, costCents, chargeCents: amount, fromBalanceCents: used };
   } catch (e) {
     const msg = (e as { message?: string }).message?.slice(0, 300) || "The card was declined.";
     await client.beta.sessions.update(runId, { metadata: { billing_error: msg, billing_attempt: String(attempt + 1) } });
-    return { state: "declined", costCents, chargeCents: amount, fromBalanceCents: used, message: msg };
+    return { state: "declined", pricing, costCents, chargeCents: amount, fromBalanceCents: used, message: msg };
   }
 }

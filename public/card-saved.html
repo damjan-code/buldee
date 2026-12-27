@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Buldee card</title>
+<script src="/live.js"></script>
 <style>
   :root { --bg:#f6f5f1; --card:#fff; --ink:#1d1d1b; --muted:#6b6a65; --line:#e3e1da; --ok:#2f7d32; --bad:#b3261e; }
   @media (prefers-color-scheme: dark) { :root { --bg:#161614; --card:#1f1f1c; --ink:#f1f0ea; --muted:#a3a29b; --line:#34332e; --ok:#7bc47f; --bad:#f2827a; } }
@@ -30,6 +31,7 @@
 // where buldee.ai can read it; the Buldee tab that opened Checkout picks it up and continues the run.
 (async () => {
   const q = new URLSearchParams(location.search), h = document.getElementById("h"), p = document.getElementById("p");
+  const home = `<a href="${window.BULDEE_LIVE ? "/live" : "/"}">Buldee</a>`;
   const done = (title, text, cls) => { h.textContent = title; h.className = cls || ""; p.innerHTML = text; };
   if (q.get("app")) {
     // Opened from the Buldee phone app: hand the result back to the app, which finishes the step.
@@ -39,10 +41,10 @@
     location.replace(back);
     return;
   }
-  if (q.get("cancelled")) { done("No card saved", 'You can close this tab and try again from <a href="/">Buldee</a>.'); return; }
+  if (q.get("cancelled")) { done("No card saved", 'You can close this tab and try again from ' + home + '.'); return; }
   let d = null;
   try { const r = await fetch("/api/billing?cs=" + encodeURIComponent(q.get("cs") || ""), { cache: "no-store" }); d = r.ok ? await r.json() : null; } catch (e) {}
-  if (!d || !d.token) { done("Couldn't save the card", 'Close this tab and try again from <a href="/">Buldee</a>.', "bad"); return; }
+  if (!d || !d.token) { done("Couldn't save the card", 'Close this tab and try again from ' + home + '.', "bad"); return; }
   try {
     localStorage.setItem("buldee-billing", d.token);
     localStorage.setItem("buldee-card", JSON.stringify(d.card || null));

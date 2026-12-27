@@ -189,7 +189,7 @@ function render() {
     tr.append(name, el("td", u.email), co, sign, el("td", fmtDate(u.createdAt)), el("td", fmtDate(u.lastActive)), el("td", String(u.runCount), "num"));
     const det = el("tr", null, "runs"); det.hidden = true;
     const cell = el("td"); cell.colSpan = 7; det.append(cell);
-    const extra = [u.phone && "Phone " + u.phone, u.industry, "Registered " + fmtWhen(u.createdAt), u.freeRuns ? u.freeRuns + " free take off" + (u.freeRuns > 1 ? "s" : "") + " used" : ""].filter(Boolean).join(" · ");
+    const extra = [u.phone && "Phone " + u.phone, u.address, u.country && "Country " + u.country, u.language && "Language " + u.language, u.industry, "Registered " + fmtWhen(u.createdAt), u.freeRuns ? u.freeRuns + " free take off" + (u.freeRuns > 1 ? "s" : "") + " used" : ""].filter(Boolean).join(" · ");
     cell.append(el("p", extra, "muted"));
     if (u.runs.length) {
       const t = el("table"), h = el("tr");
@@ -217,8 +217,8 @@ function csv() {
       money(j.costCents), money(j.chargeCents), (j.files.length ? j.files.map((f) => f.name) : j.outs).join("; ")].map(q).join(","));
     return save([head.map(q).join(",")].concat(rows), "buldee-jobs-");
   }
-  const head = ["Name", "Email", "Company", "Role", "Industry", "Phone", "Sign-in", "Confirmed", "Registered", "Last active", "Runs", "Free take offs used"];
-  const lines = [head.map(q).join(",")].concat(users.map((u) => [u.name, u.email, u.company, u.role, u.industry, u.phone, u.signIn, u.verified ? "yes" : "no", u.createdAt, u.lastActive, u.runCount, u.freeRuns].map(q).join(",")));
+  const head = ["Name", "Email", "Company", "Role", "Industry", "Phone", "Address", "Country", "Language", "Sign-in", "Confirmed", "Registered", "Last active", "Runs", "Free take offs used"];
+  const lines = [head.map(q).join(",")].concat(users.map((u) => [u.name, u.email, u.company, u.role, u.industry, u.phone, u.address, u.country, u.language, u.signIn, u.verified ? "yes" : "no", u.createdAt, u.lastActive, u.runCount, u.freeRuns].map(q).join(",")));
   save(lines, "buldee-users-");
 }
 function save(lines, prefix) {

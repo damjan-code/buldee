@@ -11,9 +11,9 @@ function codeOk(given: string, want: string): boolean {
 }
 
 export async function POST(req: Request): Promise<Response> {
-  const want = process.env.BULDEE_ACCESS_CODE ?? "";
+  const want = (process.env.BULDEE_ACCESS_CODE ?? "").trim();
   if (!want) return json({ error: "no_access_code" }, 403);
-  if (!codeOk(req.headers.get("x-buldee-code") ?? "", want)) return json({ error: "access_code" }, 401);
+  if (!codeOk((req.headers.get("x-buldee-code") ?? "").trim(), want)) return json({ error: "access_code" }, 401);
   if (!process.env.ANTHROPIC_API_KEY) return json({ error: "no_api_key" }, 503);
 
   try {
