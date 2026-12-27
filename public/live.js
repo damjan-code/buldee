@@ -57,6 +57,10 @@
       bar.style.cssText = "position:fixed;left:0;right:0;bottom:0;z-index:9998;background:#7a2e0e;color:#fff;padding:12px 16px;font:14px/1.45 system-ui,sans-serif;text-align:center";
       bar.textContent = "Card payments aren't fully set up on /live. " + d.problem + " After changing it, redeploy.";
       document.body.appendChild(bar);
+      // Leave room under the page so the bar never covers its last lines.
+      var room = function () { document.body.style.paddingBottom = bar.offsetHeight + "px"; };
+      room();
+      addEventListener("resize", room);
     }).catch(function () {});
   });
 })();
