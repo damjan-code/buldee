@@ -190,6 +190,7 @@ table.dl-rev .warn{color:var(--amber)}
 .reglink{background:none;border:none;padding:0;font:inherit;font-weight:700;color:var(--navy);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .regform{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .regform .full{grid-column:1 / -1}
+.regform .adrs{display:contents}
 .regform label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;min-width:0}
 .regform input,.regform select{font:inherit;font-size:14px;text-transform:none;letter-spacing:0;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:7px 9px;min-width:0}
 .regform .chk{flex-direction:row;align-items:center;gap:8px;text-transform:none;letter-spacing:0;font-size:13px;color:var(--ink)}
@@ -473,6 +474,7 @@ table.costs td.num,table.costs th.num{text-align:right;white-space:nowrap}table.
           <label class="full">Company<input required id="pv-company" autocomplete="organization"></label>
           <label>Role<select id="pv-role"><option>Owner / principal</option><option>Estimator</option><option>Project manager</option><option>Superintendent</option><option>Other</option></select></label>
           <label>Phone<input required id="pv-phone" type="tel" autocomplete="tel"></label>
+          <div class="adrs" id="pvAdrs"></div>
           <label class="full">Work email<input required id="pv-email" type="email" autocomplete="email"></label>
           <label class="full">Industry<select id="pv-industry"><option value="">Select your industry</option><option>General contractor</option><option>Construction manager</option><option>Subcontractor / trade</option><option>Owner / developer</option><option>Architect / engineer</option><option>Supplier / vendor</option><option>Other</option></select></label>
           <div class="row full"><span class="pv-saved" id="pvSaved" role="status"></span><button type="button" id="pvCancel">Cancel</button><button class="primary">Save changes</button></div>
@@ -571,6 +573,7 @@ table.costs td.num,table.costs th.num{text-align:right;white-space:nowrap}table.
       <label class="full">Company<input id="rg-company" autocomplete="organization" required></label>
       <label>Role<select id="rg-role"><option>Owner / principal</option><option>Estimator</option><option>Project manager</option><option>Superintendent</option><option>Other</option></select></label>
       <label>Your phone<input id="rg-phone" type="tel" autocomplete="tel"></label>
+      <div class="adrs" id="rgAdrs"></div>
       <label class="full">Work email<input id="rg-email" type="email" autocomplete="email" required></label>
       <label class="full">Password<input id="rg-pass" type="password" autocomplete="new-password" minlength="8" required placeholder="At least 8 characters"></label>
       <div class="full rg-lh" hidden>
@@ -1303,11 +1306,12 @@ $("#regCancel").onclick=()=>{ pending=null; $("#regModal").hidden=true; };
 $("#regForm").addEventListener("submit",e=>{ e.preventDefault();
   const v=id=>$("#"+id).value.trim(); const miss=[];
   if(!v("rg-first")) miss.push("first name"); if(!v("rg-last")) miss.push("last name"); if(!v("rg-company")) miss.push("company");
+  const adr=readAdr("rg"); miss.push(...adrMissing(adr));
   if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v("rg-email"))) miss.push("a valid work email");
   if($("#rg-pass").value.length<8) miss.push("a password of at least 8 characters");
   if(!$("#rg-terms").checked) miss.push("agreement to the Terms");
   if(miss.length){ $("#regErr").textContent="Please add "+miss.join(", ")+"."; return; }
-  const name=v("rg-first")+" "+v("rg-last"), det={first:v("rg-first"),last:v("rg-last"),company:v("rg-company"),role:$("#rg-role").value,phone:v("rg-phone"),email:v("rg-email")};
+  const name=v("rg-first")+" "+v("rg-last"), det={first:v("rg-first"),last:v("rg-last"),company:v("rg-company"),role:$("#rg-role").value,phone:v("rg-phone"),email:v("rg-email"),...adr};
   registerAccount(name,det); });
 async function registerAccount(name,det){
   const btn=$("#regForm button[type=submit]")||$("#regForm button.primary"); if(btn) btn.disabled=true;
@@ -1451,7 +1455,7 @@ function sheetHTML(d){
 }
 function drawSheet(){ $("#sheet").innerHTML=sheetHTML(draft); }
 function openLogo(){
-  draft=Object.assign({color:"#5b9bd5"}, user&&!profile?{name:user.company||"",email:user.email||"",tel:user.phone||""}:{}, profile||{});
+  draft=Object.assign({color:"#5b9bd5"}, user&&!profile?{name:user.company||"",email:user.email||"",tel:user.phone||"",addr:adrLine(user)}:{}, profile||{});
   PF.forEach(k=>{ $("#pf-"+k).value=draft[k]||(k==="color"?"#5b9bd5":""); });
   $("#pfLogoThumb").hidden=!draft.logo; if(draft.logo) $("#pfLogoThumb").src=draft.logo;
   $("#logoErr").textContent=""; drawSheet(); lm.hidden=false; $("#logoChoose").focus();
@@ -1481,7 +1485,7 @@ function cardHTML(){
   const u=user||{}, c=profile||{};
   const nm=[u.first,u.last].filter(Boolean).join(" ")||u.name||"Your name";
   const ini=nm.split(/\s+/).map(w=>w[0]||"").join("").slice(0,2).toUpperCase()||"B";
-  const rows=[["Email",u.email],["Phone",u.phone],["Industry",u.industry],["Signed in with",u.via==="email"?"Email and password":u.via],["Company address",c.addr],["Company phone",c.tel],["Company email",c.email],["Website",c.web]].filter(r=>r[1]);
+  const rows=[["Email",u.email],["Phone",u.phone],["Industry",u.industry],["Signed in with",u.via==="email"?"Email and password":u.via],["Address",adrLine(u)],["Country",countryName(u.country)],["Company address",c.addr!==adrLine(u)&&c.addr],["Company phone",c.tel],["Company email",c.email],["Website",c.web]].filter(r=>r[1]);
   const face=u.photo&&/^data:image\/(jpeg|png|webp);base64,/.test(u.photo)?`<img class="photo" src="${u.photo}" alt="Your photo">`:AVATARS[u.avatar]!==undefined?avatarSvg(u.avatar):c.logo?`<img src="${c.logo}" alt="Company logo">`:esc(ini);
   return `<div class="avwrap" id="avWrap"><div class="av" tabindex="0" role="button" aria-haspopup="menu" aria-label="Change profile picture" title="Change profile picture">${face}</div>
       <div class="avmenu" role="menu"><div class="in"><button type="button" role="menuitem" id="avImg">Add image</button><button type="button" role="menuitem" id="avPickBtn">Avatar</button></div></div></div>
@@ -1514,6 +1518,34 @@ function wireFace(){ const w=$("#avWrap"); if(!w) return; const av=w.querySelect
   if($("#avNone")) $("#avNone").onclick=()=>{ avPickOpen=false; saveFace({avatar:undefined,photo:undefined}); };
   if($("#avClose")) $("#avClose").onclick=()=>{ avPickOpen=false; fillProfile(); }; }
 document.addEventListener("click",e=>{ const w=$("#avWrap"); if(w&&!w.contains(e.target)) w.classList.remove("open"); });
+/* Address on registration and My profile (Damjan 2026-12-27: all address fields with the country, so the
+   person's language is known). Kept on the account as street, street2, city, state, zip, country (ISO code) and lang. */
+const COUNTRIES="AD AE AF AG AI AL AM AO AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG US UY UZ VA VC VE VG VI VN VU WF WS XK YE YT ZA ZM ZW".split(" ");
+const ADR=["country","street","street2","city","state","zip"];
+const ADR_LABELS={US:["State","ZIP code"],CA:["Province","Postal code"],AU:["State","Postcode"],GB:["County","Postcode"]};
+function countryName(c){ try{ return c?new Intl.DisplayNames(["en"],{type:"region"}).of(c):""; }catch(e){ return c||""; } }
+/* The browser's language when it is set for that country (fr-CA in Canada, es-US in the United States),
+   otherwise the country's main language. */
+function langFor(c){ if(!c) return "";
+  for(const l of navigator.languages||[]){ const m=/^([a-z]{2,3})-(?:[a-z]{4}-)?([a-z]{2})$/i.exec(l); if(m&&m[2].toUpperCase()===c) return m[1].toLowerCase(); }
+  try{ return new Intl.Locale("und-"+c).maximize().language; }catch(e){ return ""; } }
+function drawAdr(box,p,req){ const star=req?" required":"";
+  const all=COUNTRIES.filter(c=>c!=="US").map(c=>[c,countryName(c)]).sort((a,b)=>a[1].localeCompare(b[1]));
+  box.innerHTML=`<label class="full">Country<select id="${p}-country" autocomplete="country"${star}><option value="">Select your country</option>${[["US",countryName("US")],...all].map(([c,n])=>`<option value="${c}">${esc(n)}</option>`).join("")}</select></label>
+    <label class="full">Street address<input id="${p}-street" autocomplete="address-line1"${star}></label>
+    <label>Suite, unit or floor<input id="${p}-street2" autocomplete="address-line2" placeholder="Optional"></label>
+    <label>City<input id="${p}-city" autocomplete="address-level2"${star}></label>
+    <label><span id="${p}-stateL"></span><input id="${p}-state" autocomplete="address-level1"></label>
+    <label><span id="${p}-zipL"></span><input id="${p}-zip" autocomplete="postal-code"></label>`;
+  $("#"+p+"-country").addEventListener("change",()=>adrLabels(p)); adrLabels(p); }
+function adrLabels(p){ const [st,zip]=ADR_LABELS[$("#"+p+"-country").value]||["State, province or region","Postal code"]; $("#"+p+"-stateL").textContent=st; $("#"+p+"-zipL").textContent=zip; }
+function readAdr(p){ const a={}; ADR.forEach(k=>a[k]=$("#"+p+"-"+k).value.trim()); a.lang=langFor(a.country); return a; }
+/* Not every country has states or postal codes, so those two are asked for only where every address has them. */
+function adrMissing(a){ const l=ADR_LABELS[a.country], both=l&&a.country!=="GB";
+  return [!a.country&&"country",!a.street&&"street address",!a.city&&"city",both&&!a.state&&l[0].toLowerCase(),l&&!a.zip&&l[1].replace(/^P/,"p")].filter(Boolean); }
+/* One line, as on the letterhead: the country is written only outside the United States. */
+function adrLine(u){ return u&&u.street?[u.street,u.street2,u.city,[u.state,u.zip].filter(Boolean).join(" "),u.country!=="US"&&countryName(u.country)].filter(Boolean).join(", "):""; }
+drawAdr($("#rgAdrs"),"rg",true); drawAdr($("#pvAdrs"),"pv",false);
 function regDone(){ return !!(user&&user.first&&user.last&&user.company&&user.phone&&user.email); }
 function setEdit(on){ $("#pvForm").hidden=!on; $("#pvCard").hidden=on; if(on){ $("#pvDone").textContent=""; $("#pv-first").focus(); } }
 function fillProfile(){
@@ -1522,6 +1554,7 @@ function fillProfile(){
   $("#pvHello").textContent = nm ? `Welcome, ${user.first||nm}` : "Welcome to Buldee";
   $("#pvVia").textContent = user.via==="email" ? `Registered with ${user.email||"email"}` : `Signed in with ${user.via}`;
   [["first","first"],["last","last"],["company","company"],["phone","phone"],["email","email"]].forEach(([k,id])=>$("#pv-"+id).value=user[k]||"");
+  ADR.forEach(k=>$("#pv-"+k).value=user[k]||""); adrLabels("pv");
   if(user.role) $("#pv-role").value=user.role;
   $("#pv-industry").value=user.industry||""; $("#pv-email").readOnly=!!sess; $("#pv-email").title=sess?"This is your login email.":"";
   $("#pvSaved").textContent="";
@@ -1576,9 +1609,12 @@ $("#pvOut").onclick=()=>{ endSession(); user=null; try{localStorage.removeItem("
 $("#pvForm").addEventListener("submit",e=>{ e.preventDefault();
   const v=id=>$("#pv-"+id).value.trim();
   if(v("email") && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v("email"))){ $("#pvSaved").style.color="var(--warn)"; $("#pvSaved").textContent="Enter a valid email."; return; }
-  Object.assign(user,{first:v("first"),last:v("last"),company:v("company"),phone:v("phone"),email:v("email"),role:$("#pv-role").value,industry:$("#pv-industry").value});
+  const oldLine=adrLine(user);
+  Object.assign(user,readAdr("pv"),{first:v("first"),last:v("last"),company:v("company"),phone:v("phone"),email:v("email"),role:$("#pv-role").value,industry:$("#pv-industry").value});
   user.name=[user.first,user.last].filter(Boolean).join(" ")||user.name;
   try{localStorage.setItem("buldee-user",JSON.stringify(user));}catch(e){} saveAcct(user); syncProfile();
+  /* A letterhead still showing the old address follows the change; one typed differently is left alone. */
+  if(profile&&oldLine&&profile.addr===oldLine&&adrLine(user)){ profile.addr=adrLine(user); try{localStorage.setItem("conny-profile",JSON.stringify(profile));}catch(e){} syncCompany(); }
   showUser(); fillProfile(); setEdit(false); $("#pvDone").textContent=regDone()?"Registration complete. You can upload your first project now.":"Profile saved."; window.scrollTo(0,0); });
 $("#pvCancel").onclick=()=>{ fillProfile(); if(regDone()) setEdit(false); };
 $("#pvTplEdit").onclick=()=>openLogo();
