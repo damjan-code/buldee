@@ -7,7 +7,7 @@ import {
   AGENT_ID, estimateAgentId, dailylogAgentId, ENVIRONMENT_ID, RUN_BUDGET_CENTS,
   checkAccess, client, configured, fileSigOk, json, splitAgentId,
 } from "../lib/anthropic.js";
-import { MARKUP_PERCENT, billingOn, customerFromReq } from "../lib/billing.js";
+import { MARKUP_PERCENT, PRICE_TEXT, PRICING, billingOn, customerFromReq } from "../lib/billing.js";
 import { modeOf } from "../lib/live.js";
 import { readSession, sql } from "../lib/accounts.js";
 
@@ -115,7 +115,7 @@ async function start(req: Request): Promise<Response> {
     environment_id: ENVIRONMENT_ID,
     title: `${tool === "estimate" ? "Estimate" : daily ? `Daily Log ${logDate}` : split ? "Take Off (split test)" : "Take Off"} - ${job}`,
     resources,
-    metadata: { job, tool, ...(split ? { split: "1" } : {}), ...(free ? { free: "1" } : {}), ...(customer ? { stripe_customer: customer, stripe_mode: modeOf(req) } : {}) },
+    metadata: { job, tool, ...(split ? { split: "1" } : {}), ...(free ? { free: "1" } : {}), ...(customer ? { stripe_customer: customer, pricing: PRICING, stripe_mode: modeOf(req) } : {}) },
     ...(RUN_BUDGET_CENTS ? { budget: { type: "limit" as const, max_list_cost: { amount: RUN_BUDGET_CENTS, currency: "USD" } } } : {}),
     initial_events: [
       {
@@ -165,7 +165,7 @@ export async function GET(req: Request): Promise<Response> {
     estimate: configured("any") === null && !!(await estimateAgentId()),
     dailylog: configured("any") === null && !!(await dailylogAgentId()),
     needsCode: !!process.env.BULDEE_ACCESS_CODE,
-    billing: billingOn(modeOf(req)) ? { markupPercent: MARKUP_PERCENT } : null,
+    billing: billingOn(modeOf(req)) ? { markupPercent: MARKUP_PERCENT, priceText: PRICE_TEXT } : null,
     codeOk: checkAccess(req) === null,
   });
 }
