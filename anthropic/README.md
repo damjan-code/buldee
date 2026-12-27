@@ -51,13 +51,21 @@ Until these are set, registration signs people in right away and no email is sen
 
 ## Pay per run (Stripe)
 
-Each run is charged to the person's card after it finishes: the run's Anthropic cost (what the page shows as "used so far") plus Buldee's markup, 30% by default.
+Each run is charged to the person's card after it finishes: what the run cost, plus 5% overhead, plus Buldee's 30% markup on top of all of that.
+
+`price = (Claude + Vercel + GitHub + Stripe) x 1.05 x 1.30`
+
+- Claude is the run's own Anthropic cost.
+- Vercel and GitHub are monthly bills, split evenly over the expected paid runs a month ($20 and $0 over 50 runs, so $0.40 a run).
+- Stripe's fee (2.9% + $0.30) depends on the final price, so `priceCents` in `lib/billing.ts` solves for it. A $14.58 Claude cost comes to $21.71.
+- The database and the domain aren't counted separately; the overhead covers them.
+- A run keeps the price rule it started under (`pricing` in the run's metadata). Runs started before this rule are charged the Anthropic cost plus the markup.
 
 How it works:
 - Before the first paid run the page asks for a card. "Add a card" opens Stripe Checkout in a new tab (setup mode, nothing is charged), which returns to `card-saved.html`; the run then starts in the original tab with the files still selected.
 - `api/runs.ts` refuses a run without a saved card and records the Stripe customer on the run.
 - When the run is done, `api/run-status.ts` charges the card once (`lib/billing.ts`) and records the charge on the run. The Excel file downloads only after the charge goes through. If the card is declined, the page and My projects show "Payment needed" with a button to use another card.
-- Failed or stopped runs, and runs that hit the spending cap, are not charged. Runs under $0.50 are not charged (Stripe's minimum).
+- Failed or stopped runs, and runs that hit the spending cap, are not charged. Runs priced under $0.50 (Stripe's minimum), or with no Anthropic cost reported, are not charged.
 - My profile (after login) has a Payment section with Stripe's card form ("Payment Not Required for free trials" while free take offs are left). Registration itself asks for no card and no letterhead.
 - Prepaid balance (optional): My profile > Payment has "Add funds" ($25 to $1,000, Stripe Checkout; the card used is also saved). Stripe keeps it as the customer's credit balance. Each run is paid from the balance first; anything left over goes on the card (a leftover under $0.50 is waived).
 - New users get 3 free take offs: no card needed and no charge. After that (and for every Estimate run) a card is needed. The free count is kept in the browser until accounts have a database, so someone who clears their browser can get 3 more.
@@ -71,6 +79,11 @@ In Vercel add:
 | `STRIPE_SECRET_KEY` | Secret key from the Stripe dashboard (Developers > API keys). Use the `sk_test_...` key to try it with Stripe's test cards, then the `sk_live_...` key. Billing is off until this is set. |
 | `STRIPE_PUBLISHABLE_KEY` | Publishable key (`pk_test_...`, then `pk_live_...`) from the same page. Shows Stripe's card form inside the registration form; without it, registration shows an "Add a card" button that opens Stripe in a new tab. |
 | `BULDEE_MARKUP_PERCENT` | optional, defaults to `30` |
+| `BULDEE_OVERHEAD_PERCENT` | optional, defaults to `5` |
+| `BULDEE_VERCEL_MONTHLY_CENTS` | optional, defaults to `2000` ($20) |
+| `BULDEE_GITHUB_MONTHLY_CENTS` | optional, defaults to `0` |
+| `BULDEE_RUNS_PER_MONTH` | optional, defaults to `50`; the paid runs the two monthly bills are split over |
+| `BULDEE_STRIPE_PERCENT`, `BULDEE_STRIPE_FIXED_CENTS` | optional, default to `2.9` and `30` |
 | `BULDEE_SITE_URL` | optional, defaults to `https://buldee.ai` (where Stripe sends people back) |
 
 Charges show in the Stripe dashboard under Payments, each with the run id, the Anthropic cost and the markup in its metadata.

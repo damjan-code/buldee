@@ -1,6 +1,6 @@
 // GET /api/run-status?id=sesn_... - where a run is, and its Excel file once done.
 import { checkAccess, client, configured, json } from "../lib/anthropic.js";
-import { billFromMeta, chargeRun } from "../lib/billing.js";
+import { billFromMeta, chargeRun, priceCents } from "../lib/billing.js";
 
 export async function GET(req: Request): Promise<Response> {
   const denied = checkAccess(req) ?? configured();
@@ -11,9 +11,11 @@ export async function GET(req: Request): Promise<Response> {
   const session = await client.beta.sessions.retrieve(id);
   // What the run has used so far, at list prices, and how long it has been working.
   const u = (session as { usage?: { list_cost?: { amount?: string }; active_seconds?: number } }).usage;
-  const usage = { costCents: Number(u?.list_cost?.amount ?? 0) || 0, activeSeconds: u?.active_seconds ?? 0 };
-  const out = (b: Record<string, unknown>) => json({ ...b, usage });
   const meta = (session as { metadata?: Record<string, string> }).metadata ?? {};
+  const costCents = Number(u?.list_cost?.amount ?? 0) || 0;
+  // priceCents: what the person would be charged if the run ended now (paid runs only).
+  const usage = { costCents, activeSeconds: u?.active_seconds ?? 0, ...(meta.stripe_customer ? { priceCents: priceCents(costCents, meta.pricing) } : {}) };
+  const out = (b: Record<string, unknown>) => json({ ...b, usage });
   // Stopped with the Stop button: no Excel file and no charge.
   if (meta.stopped) return out({ status: "failed", reason: "stopped" });
   if (session.status === "terminated") return out({ status: "failed", reason: "terminated" });
@@ -48,7 +50,7 @@ export async function GET(req: Request): Promise<Response> {
   files.sort((a, b) => rank(a.name) - rank(b.name));
   // Outputs can take a few seconds to show up after the run goes idle.
   if (!files.length) return out({ status: "finishing" });
-  // Pay per run: charge the saved card the run's cost plus the markup, once. The Excel file is
+  // Pay per run: charge the saved card the run's price, once. The Excel file is
   // released after the charge goes through (or right away when billing is off).
   const bill = meta.stripe_customer ? await chargeRun(id, usage.costCents, meta) : billFromMeta(meta, usage.costCents);
   if (bill.state === "declined") return out({ status: "payment_failed", bill });
