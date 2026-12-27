@@ -547,7 +547,7 @@ table.costs td.num,table.costs th.num{text-align:right;white-space:nowrap}table.
         </label>
         <input type="file" id="logoPicker" accept="image/*" hidden>
         <label class="full">Company name<input id="pf-name" placeholder="Daskal LLC"></label>
-        <label class="full">Slogan<input id="pf-slogan" placeholder="Building for a solid future"></label>
+        <label class="full">Slogan<input id="pf-slogan" placeholder="I built this with Buldee.ai"></label>
         <label class="full">Address<input id="pf-addr" placeholder="15 Boonton Ave, Butler NJ 07405"></label>
         <label>Phone<input id="pf-tel" type="tel" placeholder="973-551-5407"></label>
         <label>Fax<input id="pf-fax" type="tel" placeholder="optional"></label>
@@ -931,7 +931,7 @@ $("#sampleEst").onclick=()=>openSampleView(true);
 /* Web view of the sample take off, opened in a new tab, on the visitor's company letterhead (logo from My profile > Company template). */
 const SAMPLE_MARKUP=15;
 function openSampleView(est){
-  const html=sampleViewHTML(profile,SAMPLE_JOB,est), url=URL.createObjectURL(new Blob([html],{type:"text/html"}));
+  const html=sampleViewHTML(branded(profile),SAMPLE_JOB,est), url=URL.createObjectURL(new Blob([html],{type:"text/html"}));
   const w=window.open(url,"_blank"); if(!w) location.href=url; setTimeout(()=>URL.revokeObjectURL(url),60000);
 }
 /* Shared look of the web views (sample and finished take offs): landscape sheet on the company letterhead */
@@ -1245,7 +1245,7 @@ async function projectViewHTML(rec){
   // Title: the project name the take off read from the drawings (Summary A1), not the job/file name (Damjan 2026-12-05).
   let sd=null; try{ sd=parseSummary(wb.getWorksheet("Summary")); }catch(e){}
   const pname=sd&&sd.title&&sd.title.length<200&&!/^(buldee|daskal)\b/i.test(sd.title)?sd.title:"";
-  return bookViewHTML(profile,jobTitle(rec)||pname||(rec.info&&rec.info.name)||rec.job||"Job",wb,out,name,kind);
+  return bookViewHTML(branded(profile),jobTitle(rec)||pname||(rec.info&&rec.info.name)||rec.job||"Job",wb,out,name,kind);
 }
 /* Opens the web view in a new tab. The tab is opened right away (inside the click) so popup blockers allow it. */
 async function openProjectView(rec,btn){
@@ -1443,20 +1443,25 @@ $("#run").onclick=run;
 
 const PF=["name","slogan","addr","tel","fax","email","web","lic","color"];
 let profile=null, logoAsked=false, draft={};
+/* Damjan 2026-12-27: until someone sets their own, the slogan is this one and the logo is the Buldee logo with buldee.ai.
+   A slogan the person cleared ("") stays blank. The stand-in logo is never saved to their template. */
+const DEFAULT_SLOGAN="I built this with Buldee.ai";
+const BULDEE_LOGO="data:image/png;base64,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";
+function branded(p){ p=p||{}; return Object.assign({},p,{slogan:p.slogan==null?DEFAULT_SLOGAN:p.slogan,logo:p.logo||BULDEE_LOGO}); }
 const lm=$("#logoModal");
 const esc=t=>String(t||"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 function sheetHTML(d){
-  d=d||{}; const c=d.color||"#5b9bd5";
+  d=branded(d); const c=d.color||"#5b9bd5";
   const ft=[d.tel&&"TEL: "+d.tel,d.fax&&"FAX: "+d.fax,d.email&&"email: "+d.email,d.web&&d.web,d.lic&&"Lic. "+d.lic].filter(Boolean);
-  return `<div class="lh"><div class="lg ${d.logo?"has":d.name?"has nm":""}">${d.logo?`<img src="${d.logo}" alt="">`:d.name?esc(d.name):"Your logo"}</div>
-    <div class="slogan" style="color:${c}">${esc(d.slogan)||"Your slogan"}</div>
+  return `<div class="lh"><div class="lg has"><img src="${d.logo}" alt=""></div>
+    <div class="slogan" style="color:${c}">${esc(d.slogan)||"&nbsp;"}</div>
     <div class="addr">${d.name?`<span class="cname">${esc(d.name)}</span> · `:""}${esc(d.addr)||"Company address"}</div></div>
     <div class="body">${"<i></i>".repeat(9)}<i style="width:60%"></i></div>
     <div class="ft" style="color:${c}">${ft.length?ft.map(x=>`<span>${esc(x)}</span>`).join(""):"<span>Phone · Fax · Email · Website</span>"}</div>`;
 }
 function drawSheet(){ $("#sheet").innerHTML=sheetHTML(draft); }
 function openLogo(){
-  draft=Object.assign({color:"#5b9bd5"}, user&&!profile?{name:user.company||"",email:user.email||"",tel:user.phone||"",addr:adrLine(user)}:{}, profile||{});
+  draft=Object.assign({color:"#5b9bd5",slogan:DEFAULT_SLOGAN}, user&&!profile?{name:user.company||"",email:user.email||"",tel:user.phone||"",addr:adrLine(user)}:{}, profile||{});
   PF.forEach(k=>{ $("#pf-"+k).value=draft[k]||(k==="color"?"#5b9bd5":""); });
   $("#pfLogoThumb").hidden=!draft.logo; if(draft.logo) $("#pfLogoThumb").src=draft.logo;
   $("#logoErr").textContent=""; drawSheet(); lm.hidden=false; $("#logoChoose").focus();
@@ -1623,7 +1628,7 @@ $("#logoUse").addEventListener("click",()=>{ if(view==="profile") fillProfile();
 function hashRoute(){ if(location.hash==="#profile"){ if(user){ view="profile"; fillProfile(); } } else view=null; render(); }
 window.addEventListener("hashchange",hashRoute);
 let rgLogo=null;
-function rgDraft(){ const v=id=>$("#"+id).value.trim(); return {logo:rgLogo||(profile&&profile.logo)||null,name:v("rg-company"),addr:v("rg-addr"),tel:v("rg-ctel"),fax:v("rg-fax"),email:v("rg-cemail"),web:v("rg-web"),slogan:v("rg-slogan"),color:(profile&&profile.color)||"#5b9bd5"}; }
+function rgDraft(){ const v=id=>$("#"+id).value.trim(); return {logo:rgLogo||(profile&&profile.logo)||null,name:v("rg-company"),addr:v("rg-addr"),tel:v("rg-ctel"),fax:v("rg-fax"),email:v("rg-cemail"),web:v("rg-web"),slogan:v("rg-slogan")||undefined,color:(profile&&profile.color)||"#5b9bd5"}; }
 function drawRgSheet(){ $("#rgSheet").innerHTML=sheetHTML(rgDraft()); }
 ["rg-company","rg-addr","rg-ctel","rg-fax","rg-cemail","rg-web","rg-slogan"].forEach(id=>$("#"+id).addEventListener("input",drawRgSheet));
 $("#rgLogoBtn").onclick=()=>$("#rgLogoPick").click();
@@ -1869,9 +1874,9 @@ function makeWorkbook(rec){
   const wb=new ExcelJS.Workbook(); wb.creator="Buldee"; const job=(rec.info&&rec.info.name)||rec.job||"Job"; const ids=rec.ids||[];
   const tabs=SKILLS.filter(s=>ids.includes(s.id)).flatMap(s=>s.out);
   const hasT=ids.includes("daskal-takeoff"), hasE=ids.includes("estimate");
-  if(rec.dl&&ids.includes("dailylog")&&!hasT&&!hasE){ dlWorkbook(wb,profile,rec.dl,job); return wb; }
-  if(hasT||hasE||!tabs.length) btSummary(wb,profile,job,hasE?"priced":"takeoff",rec.sample?SAMPLE_INFO:rec.info,rec.markup,rec.noPrices);
-  tabs.forEach(t=>{ const b=BT_TABS[t]; if(b) b(wb,profile,job); });
+  if(rec.dl&&ids.includes("dailylog")&&!hasT&&!hasE){ dlWorkbook(wb,branded(profile),rec.dl,job); return wb; }
+  if(hasT||hasE||!tabs.length) btSummary(wb,branded(profile),job,hasE?"priced":"takeoff",rec.sample?SAMPLE_INFO:rec.info,rec.markup,rec.noPrices);
+  tabs.forEach(t=>{ const b=BT_TABS[t]; if(b) b(wb,branded(profile),job); });
   return wb;
 }
 /* ---------- Summary in the web layout (Damjan 2026-12-05: the Excel file must look like the web view) ----------
@@ -2043,7 +2048,7 @@ function fitText(ws){
 }
 /* Column header row (navy fill) of a tab, so it can stay on top while scrolling (Damjan 2026-12-05). */
 function navyHeaderRow(ws){ for(let r=1;r<=Math.min(ws.rowCount,40);r++){ const f=ws.getCell(r,1).fill, c=f&&f.fgColor&&f.fgColor.argb; if(c&&/1F3864$/i.test(c)&&ws.getCell(r,1).value) return r; } return 0; }
-function reshapeBook(wb,keepEmpty,name){ const d=parseSummary(wb.getWorksheet("Summary")); if(!d) return false; if(name) d.title=name; writeWebSummary(wb,profile,d,keepEmpty||!d.divs.some(x=>x.items.length)); wb.eachSheet(ws=>{ if(ws.name==="Summary") return; moveImagesBelow(ws); const h=navyHeaderRow(ws); ws.pageSetup=Object.assign({},ws.pageSetup,{orientation:"landscape",fitToPage:true,fitToWidth:1,fitToHeight:0},h?{printTitlesRow:h+":"+h}:{}); if(h) ws.views=[{state:"frozen",ySplit:h,topLeftCell:"A"+(h+1)}]; }); wb.eachSheet(ws=>{ try{ fitText(ws); }catch(e){ console.warn("Buldee: fit text",ws.name,e); } }); return true; }
+function reshapeBook(wb,keepEmpty,name){ const d=parseSummary(wb.getWorksheet("Summary")); if(!d) return false; if(name) d.title=name; writeWebSummary(wb,branded(profile),d,keepEmpty||!d.divs.some(x=>x.items.length)); wb.eachSheet(ws=>{ if(ws.name==="Summary") return; moveImagesBelow(ws); const h=navyHeaderRow(ws); ws.pageSetup=Object.assign({},ws.pageSetup,{orientation:"landscape",fitToPage:true,fitToWidth:1,fitToHeight:0},h?{printTitlesRow:h+":"+h}:{}); if(h) ws.views=[{state:"frozen",ySplit:h,topLeftCell:"A"+(h+1)}]; }); wb.eachSheet(ws=>{ try{ fitText(ws); }catch(e){ console.warn("Buldee: fit text",ws.name,e); } }); return true; }
 /* Files saved by openpyxl (the take off agents) write their drawings without the "xdr:" prefix and
    point relationships at absolute paths ("/xl/drawings/drawing1.xml"). Excel accepts both, but ExcelJS
    can't read the drawings and fails ("reading 'anchors'"), so View and Download broke on real runs.
@@ -2130,8 +2135,8 @@ async function addDrawingSheets(wb,p){
     ws.pageSetup=Object.assign({},ws.pageSetup,{orientation:"landscape",fitToPage:true,fitToWidth:1,fitToHeight:0});
   }
 }
-async function buildWorkbook(rec){ const wb=makeWorkbook(rec); reshapeBook(wb); if(rec.sample) await addDrawingSheets(wb,profile); return await wb.xlsx.writeBuffer(); }
-async function buildBlankTemplate(){ const wb=new ExcelJS.Workbook(); wb.creator="Buldee"; btSummary(wb,profile,"NAME OF PROJECT","blank"); reshapeBook(wb,true); return await wb.xlsx.writeBuffer(); }
+async function buildWorkbook(rec){ const wb=makeWorkbook(rec); reshapeBook(wb); if(rec.sample) await addDrawingSheets(wb,branded(profile)); return await wb.xlsx.writeBuffer(); }
+async function buildBlankTemplate(){ const wb=new ExcelJS.Workbook(); wb.creator="Buldee"; btSummary(wb,branded(profile),"NAME OF PROJECT","blank"); reshapeBook(wb,true); return await wb.xlsx.writeBuffer(); }
 let dlP=null; function dl(){ if(!dlP) dlP=(window.claude&&window.claude.use)?Promise.resolve(window.claude.use("downloads")).catch(()=>null):Promise.resolve(null); return dlP; }
 function dlSay(btn,t){ const box=btn&&btn.parentElement; if(!box) return; const old=box.querySelector(".dlmsg"); if(old) old.remove(); if(!t) return; const m=document.createElement("span"); m.className="dlmsg"; m.textContent=t; box.appendChild(m); }
 async function saveXlsx(filename,make,btn){
@@ -2291,7 +2296,7 @@ async function runLive(job,tool,markup,dlog){
   const inputs=blobs.map(b=>({fileId:b.fileId,name:b.name,sig:b.sig})), inputNames=files.map(f=>({name:f.name,kind:f.kind})).concat(reuse.length?(dlReuse.names||[]):[]);
   lis[0].className="done"; lis[1].className="active"; msg.textContent="Starting the run…";
   // Each user's own company template goes on their outputs: the logo is sent as PNG whatever format it was uploaded in.
-  const company=profile?{name:profile.name,slogan:profile.slogan,addr:profile.addr,tel:profile.tel,fax:profile.fax,email:profile.email,web:profile.web,color:profile.color,logo:await logoPng(profile.logo)}:null;
+  const co=branded(profile), company={name:co.name,slogan:co.slogan,addr:co.addr,tel:co.tel,fax:co.fax,email:co.email,web:co.web,color:co.color,logo:await logoPng(co.logo)};
   let r; try{ r=await liveFetch("/api/runs",{method:"POST",headers:Object.assign({"content-type":"application/json"},sess?{authorization:"Bearer "+sess}:{}),body:JSON.stringify({job,files:blobs,company,tool,markup,free,split,log:daily?dlog:undefined,project:{job:$("#jobName").value.trim()||job,named:daily,fromCovers:!daily,uploadedAt:upAt,date:upAt.slice(0,10),ids:[tid],markup,tools:[s.name+(split?" (split test)":"")],outs:[xname],free:!!free,split,inputs,inputNames}})}); }catch(e){ return fail("Couldn't reach Buldee. Check your connection."); }
   if(!r.ok){ const d=await r.json().catch(()=>({})); if(daily&&d.error==="not_configured") return fail("Daily Log isn't switched on for live runs yet. Your answers are kept: try again later."); return fail(d.error==="access_code"?"That access code didn't work.":d.error==="card_required"?"Add a card first, then press Run selected tools again.":"The run couldn't start ("+(d.detail?d.detail:(d.error||r.status))+"). You weren't charged."); }
   const {runId,outFile}=await r.json(); if(daily&&outFile) xname=outFile;
