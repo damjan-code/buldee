@@ -1,11 +1,11 @@
 ---
-name: "daskal-takeoff"
-description: "Build a Daskal LLC quantity takeoff (quantities only, no pricing) from a Current Bids project's plans, specs and addenda in the Daskal Estimating Template."
+name: "buldee-takeoff"
+description: "Build a quantity takeoff (quantities only, no pricing) from a job's plans, specs and addenda in the Buldee Estimate Template."
 ---
 
-# Daskal Takeoff
+# Takeoff
 
-Use whenever the user asks for a takeoff or "takeoff by division" for a Daskal LLC job (General Contractor, 15 Boonton Ave, Butler NJ 07405). Past jobs built this way: Randolph HS Art Room, Wayne Library, Franklin Library, Wallington Municipal, Highlawn Pavilion, Andover Morris ES. When the user says "Randolph format" or "our template", this is the format.
+Use whenever the user asks for a takeoff or "takeoff by division" for a construction job.
 
 The deliverable is always an .xlsx file built on the **Estimating Template** (load the xlsx skill before building).
 
@@ -15,7 +15,8 @@ The deliverable is always an .xlsx file built on the **Estimating Template** (lo
 You run unattended on the Buldee website: nobody can answer questions during the run. Never stop to ask (no AskUserQuestion). Make the most reasonable assumption, write it under Key Assumptions, and keep going. Skip the "pick the project from Current Bids" and download steps: the files were already uploaded.
 - **Job files:** everything under `/mnt/session/uploads/job/` (drawings, specs, addenda, bid form, Project Info, site photos). List them all with sizes, then read each one. Don't skip files.
 - **Template:** `assets/Buldee Estimate Template.xlsx` in this skill's directory (the Estimating Template layout). Use it wherever this skill says Estimating Template. Always copy it; never edit the original.
-- **Company letterhead (optional):** `/mnt/session/uploads/company/company.json` (name, slogan, address, phone, email, website) and `/mnt/session/uploads/company/logo.png`. If present, put the logo at B1 (~200x200 px) and the slogan in C1 (uppercase, Arial 14 bold, color 1F4E9E). If there is no logo.png, put the company name from company.json in the logo slot B1 instead (Arial 14 bold, color 1F3864, wrapped); if there is no company file at all, leave B1 empty and keep C1 as in the template.
+- **Company letterhead (optional):** `/mnt/session/uploads/company/company.json` (name, slogan, address, phone, email, website) and `/mnt/session/uploads/company/logo.png`. If present, put the logo at B1 (~200x200 px) and the slogan in C1 (uppercase, Arial 14 bold, color 1F4E9E). With no logo.png leave B1 empty; with no slogan clear C1, so the template's "COMPANY SLOGAN" never stays on the file.
+- **Company names:** the only company details on the output are the ones in `company.json` and in the uploaded job files. Never put another contractor's name, address, slogan or logo on it, and never write the name of this skill in the file.
 - **Output:** save exactly one file in `/mnt/session/outputs/`, named exactly as the kickoff message says (`<Job name> - Buldee Estimate Template.xlsx`). Save nothing else in `/mnt/session/outputs/`.
 - **Tools:** the same as in Claude. `pdftotext` (with `-layout` and `-bbox`) and `pdftoppm` (poppler-utils), LibreOffice (headless recalculation), tesseract OCR, and Python with openpyxl, PyMuPDF, Pillow, python-docx and pdfplumber are preinstalled. Use them exactly as the steps below say. If one is ever missing, `pip install` it (or use PyMuPDF for text and page renders).
 - **Read every file and every page.** Map every page of every PDF to its sheet number, read the spec book's table of contents and the sections the steps name, and render the drawings and look at them, as the steps below say. Plans are often vector-only: count from the renderings. Use each sheet's scale. Never skip a file or a page because the set is large; this run has time for all of it.
@@ -29,7 +30,7 @@ You run unattended on the Buldee website: nobody can answer questions during the
 - Write each value in full, with its source in brackets, the way the Claude runs do: owner and architect with address and contact (add the MEP or other engineers to B6), bid date with time and any pre-bid meeting, start and finish with their section numbers, duration both as contract time and as on-site weeks. A2 = "Quantity takeoff (no pricing) - <architect's project number>".
 
 ### The standard to meet (a full Claude run of this skill)
-A Claude run of this skill on a real bid set (Art Room Alterations at Randolph High School, PSA 9559HS-ART) produced about 190 Summary line items, 18 trade tabs and 45 marked-up drawing crops. Every web run must reach the same depth for its job:
+A Claude run of this skill on a real bid set (a high school art room renovation) produced about 190 Summary line items, 18 trade tabs and 45 marked-up drawing crops. Every web run must reach the same depth for its job:
 - **Trade tabs**, each with its own marked-up drawing crops and linked to its Summary lines: Walls, Flooring, ACT, Paint, Doors-Hardware, Demo, Concrete-Structural, Masonry, Metals, Carpentry, Thermal-Moisture, Specialties-Equipment, Casework-Furnishings, Fire Protection, Plumbing, HVAC, Electrical, FA-Comm-Security. Add a tab for any other trade in the drawings; leave a tab out only when the job has no work in that trade, and say so under KEY ASSUMPTIONS.
 - **Every sheet is read.** Demolition, architectural, structural and all MEP sheets, plus every schedule and keynote. MEP sheets with no searchable text are rendered and counted visually, and the counts are marked "counted visually".
 - **Lengths and areas without dimensions are measured from the drawing scale** on the rendered sheet and marked "scaled ±%".
@@ -37,8 +38,8 @@ A Claude run of this skill on a real bid set (Art Room Alterations at Randolph H
 
 ## 1. Gather inputs
 - Drawings (PDF plans, finish schedules, door/window/fixture schedules), spec book, bid form, addenda.
-- The template file `Estimating Template.xlsx` from the Current Bids root (it carries the Daskal logo). If it can't be reached, ask for it. If the user can't supply it, rebuild the layout in section 3 exactly and leave the logo slot (B1) empty, and say so.
-- Read the bid form / scope of work to learn exactly what Daskal must install vs. what is by owner, by others, or alternates. Read every addendum and apply changes.
+- The template file `assets/Buldee Estimate Template.xlsx` (section 0).
+- Read the bid form / scope of work to learn exactly what the contractor must install vs. what is by owner, by others, or alternates. Read every addendum and apply changes.
 
 ## 2. Do the takeoff
 - Go sheet by sheet through the drawings; read schedules and keynotes, not just plan graphics. Use the drawing scale to measure (LF, SF, SY, CY, EA, LS, etc.).
@@ -190,12 +191,12 @@ Besides Summary, the workbook gets **one tab per trade**, each with its own take
 
 ## 3. Template layout (sheet "Summary" plus the trade tabs described in section 2, each with drawing renderings; Arial 10, thin borders)
 Header block:
-- A1 project name (Arial 16 bold, row height 62); Daskal logo image anchored at B1 (~200x200 px); C1 "BUILDING FOR A SOLID FUTURE" (Arial 14 bold, color 1F4E9E).
+- A1 project name (Arial 16 bold, row height 62); company logo at B1 and company slogan in C1, as section 0 says.
 - Row 4 header: A "Item", B "Info" — bold white text on fill 1F3864, centered.
 - Rows 5-11: Owner, Architect, Bid date / time, Start date, Finish date, Duration, Liquidated damages (labels bold in A, values in B). Fill from the bid documents.
 
 Estimate table header, row 13 (height 42, bold white on 1F3864, centered):
-A Item | B Spec / tag | C Net qty | D Qty incl. waste | E Unit | F Price Each | G Cost Item | H Mark up % | I Mark up Value | J (spacer, width 2) | K Total Value | L Price basis (past Daskal bids)
+A Item | B Spec / tag | C Net qty | D Qty incl. waste | E Unit | F Price Each | G Cost Item | H Mark up % | I Mark up Value | J (spacer, width 2) | K Total Value | L Price basis
 
 Column widths: A 95.7, B 106.6, C 12, D 15, E 7, F 12, G 14, H 11, I 14, J 2, K 36.1, L 132.6.
 

@@ -129,9 +129,9 @@ async function start(req: Request): Promise<Response> {
               `Save the Word file as /mnt/session/outputs/${outFile} and its PDF as /mnt/session/outputs/${outFile.replace(/\.docx$/, ".pdf")}.`
             : tool === "estimate"
             ? `Run the estimate skill with a markup of ${markup}%. The job files are in /mnt/session/uploads/job/. ${JOB_NAME_RULE}` +
-              `If they include a takeoff (.xlsx), price it; otherwise run the daskal-takeoff skill first, then price it. ` +
+              `If they include a takeoff (.xlsx), price it; otherwise run the takeoff skill first, then price it. ` +
               `Save the result as /mnt/session/outputs/${outFile}.`
-            : `Run the daskal-takeoff skill. The job files are in /mnt/session/uploads/job/. ${JOB_NAME_RULE}` +
+            : `Run the takeoff skill. The job files are in /mnt/session/uploads/job/. ${JOB_NAME_RULE}` +
               `Save the result as /mnt/session/outputs/${outFile}.`,
         }],
       },

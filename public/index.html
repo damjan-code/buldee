@@ -401,7 +401,7 @@ table.costs td.num,table.costs th.num{text-align:right;white-space:nowrap}table.
       <button class="primary" type="button" tabindex="-1">Upload</button>
     </div>
     <div class="toolrow" id="toolRow" hidden aria-label="Start with a tool">
-      <button data-tool="daskal-takeoff">Take Off</button>
+      <button data-tool="buldee-takeoff">Take Off</button>
     </div>
     <div class="actions samples" id="samplesRow"><span>See a Sample:</span><button id="sampleEst">Take off</button></div>
     <p class="limit" id="landMsg" role="status"></p>
@@ -412,7 +412,7 @@ table.costs td.num,table.costs th.num{text-align:right;white-space:nowrap}table.
   </main>
   <div id="work" hidden>
   <header class="top">
-    <div class="brand"><div><button class="mini" id="home" aria-label="Back to start">Buld<i>ee</i></button><p>Daskal LLC</p></div><img class="logo" id="logoImg" alt="Company logo" hidden><button class="addlogo" id="addLogo">Set up company template</button></div>
+    <div class="brand"><div><button class="mini" id="home" aria-label="Back to start">Buld<i>ee</i></button><p>Buldee.ai</p></div><img class="logo" id="logoImg" alt="Company logo" hidden><button class="addlogo" id="addLogo">Set up company template</button></div>
     <span class="who"><span id="whoTxt"></span><button class="linkish" id="whoProfile" hidden>My profile</button><button class="linkish" id="signOut" hidden>Sign out</button><span class="proto" id="demoBadge">Free · 3 free take offs left</span><button class="mebtn" id="meWork" type="button" aria-label="My profile" title="My profile" hidden><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></button></span>
   </header>
 
@@ -497,7 +497,7 @@ table.costs td.num,table.costs th.num{text-align:right;white-space:nowrap}table.
         <div class="pvtools" id="pvTools" hidden>
           <p class="sub" style="margin:12px 0 8px">What should Buldee do with this project?</p>
           <div class="toolrow left">
-            <button data-tool="daskal-takeoff">Take Off</button>
+            <button data-tool="buldee-takeoff">Take Off</button>
             <button data-tool="estimate" disabled title="Estimate is coming soon">Estimate</button>
             <button data-tool="dailylog" disabled title="Daily Log is coming soon">Daily Log</button>
           </div>
@@ -508,7 +508,7 @@ table.costs td.num,table.costs th.num{text-align:right;white-space:nowrap}table.
         <h2 id="pvTplH">Company template</h2>
         <p class="sub">Your logo, slogan and contact details go on every takeoff, estimate, schedule and daily log.</p>
         <div class="pv-tpl"><div class="sheet pv-sheet" id="pvSheet"></div><div><p id="pvTplTxt" class="sub"></p><button id="pvTplEdit">Edit company template</button>
-          <div class="pvtoolbox"><h3>Tools</h3><p class="sub">Pick a tool, then add your job files.</p><div class="pvtoolgrid" id="pvToolGrid"><button type="button" data-tool="daskal-takeoff">Take Off</button><button type="button" data-tool="estimate" data-soon="Estimate">Estimate<span class="soon">Soon</span></button><button type="button" data-tool="dailylog" data-soon="Daily Log">Daily Log<span class="soon">Soon</span></button><button type="button" data-soon="Schedule">Schedule<span class="soon">Soon</span></button><button type="button" data-soon="RFI" data-tip="Request for Information" aria-label="RFI, Request for Information">RFI<span class="soon">Soon</span></button><button type="button" data-soon="PCO" data-tip="Proposed Change Order" aria-label="PCO, Proposed Change Order">PCO<span class="soon">Soon</span></button><button type="button" data-soon="SOV" data-tip="Schedule of Values" aria-label="SOV, Schedule of Values">SOV<span class="soon">Soon</span></button><button type="button" data-soon="Submittal Schedule">Submittal Schedule<span class="soon">Soon</span></button><button type="button" data-soon="Delay Notice">Delay Notice<span class="soon">Soon</span></button><button type="button" data-soon="Closeout Package">Closeout Package<span class="soon">Soon</span></button><button type="button" data-soon="As Built Drawings">As Built Drawings<span class="soon">Soon</span></button></div><p class="sub" id="pvToolMsg" role="status"></p></div></div></div>
+          <div class="pvtoolbox"><h3>Tools</h3><p class="sub">Pick a tool, then add your job files.</p><div class="pvtoolgrid" id="pvToolGrid"><button type="button" data-tool="buldee-takeoff">Take Off</button><button type="button" data-tool="estimate" data-soon="Estimate">Estimate<span class="soon">Soon</span></button><button type="button" data-tool="dailylog" data-soon="Daily Log">Daily Log<span class="soon">Soon</span></button><button type="button" data-soon="Schedule">Schedule<span class="soon">Soon</span></button><button type="button" data-soon="RFI" data-tip="Request for Information" aria-label="RFI, Request for Information">RFI<span class="soon">Soon</span></button><button type="button" data-soon="PCO" data-tip="Proposed Change Order" aria-label="PCO, Proposed Change Order">PCO<span class="soon">Soon</span></button><button type="button" data-soon="SOV" data-tip="Schedule of Values" aria-label="SOV, Schedule of Values">SOV<span class="soon">Soon</span></button><button type="button" data-soon="Submittal Schedule">Submittal Schedule<span class="soon">Soon</span></button><button type="button" data-soon="Delay Notice">Delay Notice<span class="soon">Soon</span></button><button type="button" data-soon="Closeout Package">Closeout Package<span class="soon">Soon</span></button><button type="button" data-soon="As Built Drawings">As Built Drawings<span class="soon">Soon</span></button></div><p class="sub" id="pvToolMsg" role="status"></p></div></div></div>
       </section>
       <section class="panel pv-wide" aria-labelledby="pvProjH">
         <h2 id="pvProjH">My projects</h2>
@@ -539,17 +539,17 @@ table.costs td.num,table.costs th.num{text-align:right;white-space:nowrap}table.
 <div class="modal" id="logoModal" role="dialog" aria-modal="true" aria-labelledby="logoH" hidden>
   <div class="dialog wide">
     <h2 id="logoH">Set up your company template?</h2>
-    <p>Your files are in. Add your logo, slogan and contact details once, and Buldee puts them on every takeoff, estimate, schedule, daily log and letter it makes, the same way Daskal's letterhead looks.</p>
+    <p>Your files are in. Add your logo, slogan and contact details once, and Buldee puts them on every takeoff, estimate, schedule, daily log and letter it makes, on your own letterhead.</p>
     <div class="prof">
       <div class="form">
         <label class="full">Logo
           <span class="logo-row"><button type="button" id="logoChoose">Choose logo</button><img id="pfLogoThumb" alt="" hidden><span id="logoErr" class="sub" style="margin:0"></span></span>
         </label>
         <input type="file" id="logoPicker" accept="image/*" hidden>
-        <label class="full">Company name<input id="pf-name" placeholder="Daskal LLC"></label>
+        <label class="full">Company name<input id="pf-name" placeholder="Buldee.ai"></label>
         <label class="full">Slogan<input id="pf-slogan" placeholder="I built this with Buldee.ai"></label>
-        <label class="full">Address<input id="pf-addr" placeholder="15 Boonton Ave, Butler NJ 07405"></label>
-        <label>Phone<input id="pf-tel" type="tel" placeholder="973-551-5407"></label>
+        <label class="full">Address<input id="pf-addr" placeholder="Street, city, state, ZIP"></label>
+        <label>Phone<input id="pf-tel" type="tel" placeholder="Main office line"></label>
         <label>Fax<input id="pf-fax" type="tel" placeholder="optional"></label>
         <label>Email<input id="pf-email" type="email" placeholder="office@yourcompany.com"></label>
         <label>Website<input id="pf-web" placeholder="yourcompany.com"></label>
@@ -647,10 +647,10 @@ const KINDS = {
 const DAILY_LOG_ON = false;
 const SOON_SKILLS = new Set(["scheduling","purchase","dailylog","estimate"]); /* Damjan 2026-12-16: Estimate and Daily Log inactive again */
 const SKILLS = [
-  {id:"daskal-takeoff", name:"Quantity takeoff", what:"Quantities by CSI division on the Buldee Estimate Template, with Walls, Flooring and ACT tabs. No prices.",
+  {id:"buldee-takeoff", name:"Quantity takeoff", what:"Quantities by CSI division on the Buldee Estimate Template, with Walls, Flooring and ACT tabs. No prices.",
    needs:[["drawings","Drawings"],["specs","Specs"],["addenda","Addenda",true],["bidform","Bid form",true]],
    out:["Summary","Walls","Flooring","ACT"],
-   skill:"/daskal-takeoff", steps:["Read Project Info, bid form and scope of work","Map drawing sheets and apply addenda","Div 01 rows (office, site management, allowance) and bond","Walls by wall type","Flooring and ceilings by type","Doors by opening, specialties and MEP counts","Fill the Buldee Estimate Template (quantities only, no prices)"]},
+   skill:"/buldee-takeoff", steps:["Read Project Info, bid form and scope of work","Map drawing sheets and apply addenda","Div 01 rows (office, site management, allowance) and bond","Walls by wall type","Flooring and ceilings by type","Doors by opening, specialties and MEP counts","Fill the Buldee Estimate Template (quantities only, no prices)"]},
   {id:"estimate", name:"Bid estimate", what:"Prices the takeoff on the same Buldee Estimate Template, from sub quotes and market prices.",
    needs:[["takeoff","Takeoff"]], ask:"Markup % to use?",
    out:["Summary"],
@@ -776,7 +776,7 @@ function route(){
   const plans = have("drawings") || have("specs");
   const tk = have("takeoff");
   const field = have("photos") || have("notes");
-  r["daskal-takeoff"] = plans && !tk ? ["rec","Drawings and specs are here and there is no takeoff yet."]
+  r["buldee-takeoff"] = plans && !tk ? ["rec","Drawings and specs are here and there is no takeoff yet."]
                       : plans && tk ? ["off","A takeoff is already in the files."]
                       : ["off","Needs drawings or specs."];
   r["estimate"] = tk ? ["rec","A takeoff is here and has no prices yet."]
@@ -874,7 +874,7 @@ async function run(){
   }
   let markup=null;
   if(picked.has("estimate")){ markup=await askMarkup(); if(markup===null) return; }
-  const tool=picked.has("estimate")?"estimate":picked.has("daskal-takeoff")?"takeoff":null;
+  const tool=picked.has("estimate")?"estimate":picked.has("buldee-takeoff")?"takeoff":null;
   if(!isSample && tool && files.length && files.every(f=>FILEMAP.has(f.name)) && (await liveReady())[tool]) return runLive(job,tool,markup);
   const log = $("#log"); log.innerHTML = "";
   $("#run").disabled = true;
@@ -894,12 +894,12 @@ async function run(){
     card.appendChild(out);
   }
   let info=null;
-  if(!isSample && (picked.has("daskal-takeoff")||picked.has("estimate"))){
+  if(!isSample && (picked.has("buldee-takeoff")||picked.has("estimate"))){
     const note=document.createElement("p"); note.className="sub"; note.textContent="Reading project information from your files…"; log.appendChild(note);
     info=await readProjectInfo(files,n=>{ note.textContent="Reading project information from "+n+"…"; });
     const n=INFO_KEYS.filter(k=>info[k]).length; note.textContent=(info.name?`Project: ${info.name}. `:"")+(n?`Found ${n} of 7 project info items (owner, architect, bid date and so on) in your files.`:"No project info (owner, architect, bid date) found in your files.");
   }
-  const ran=SKILLS.filter(s=>picked.has(s.id)); const xname=outName(job,picked.has("estimate")&&!picked.has("daskal-takeoff"));
+  const ran=SKILLS.filter(s=>picked.has(s.id)); const xname=outName(job,picked.has("estimate")&&!picked.has("buldee-takeoff"));
   const xf=document.createElement("div"); xf.className="xfile";
   xf.innerHTML=`<div class="xicon">XLSX</div><div class="xbody"><b>${esc(xname)}</b><span>One Excel file on the Buldee Estimate Template, ${new Set(ran.flatMap(s=>s.out)).size} tabs: ${esc([...new Set(ran.flatMap(s=>s.out))].join(", "))}${profile?` · ${esc(profile.name||"your")} letterhead on every tab`:""}</span></div>`;
   log.appendChild(xf);
@@ -926,7 +926,7 @@ $("#picker").addEventListener("change",e=>{ addFiles(keepFiles([...e.target.file
 document.addEventListener("drop",e=>{ if(!(e.dataTransfer&&e.dataTransfer.files.length)) return; if(view==="profile") pvStage([...e.dataTransfer.files]); else addFiles(keepFiles([...e.dataTransfer.files]).map(f=>[f.name,f.size])); });
 $("#home").onclick=()=>{$("#limitMsg").textContent="";$("#landMsg").textContent="";files=[];manual=false;dlMode=false;$("#log").innerHTML="";render();};
 const SAMPLE_JOB="Bridgewater-Raritan Middle School Classroom Interior Renovations";
-window.buldeeSampleXlsx=(est,btn)=>saveXlsx("Sample Take Off - "+SAMPLE_JOB+".xlsx",()=>buildWorkbook({job:SAMPLE_JOB,sample:true,ids:est?["daskal-takeoff","estimate"]:["daskal-takeoff"],markup:SAMPLE_MARKUP,noPrices:true}),btn);
+window.buldeeSampleXlsx=(est,btn)=>saveXlsx("Sample Take Off - "+SAMPLE_JOB+".xlsx",()=>buildWorkbook({job:SAMPLE_JOB,sample:true,ids:est?["buldee-takeoff","estimate"]:["buldee-takeoff"],markup:SAMPLE_MARKUP,noPrices:true}),btn);
 $("#sampleEst").onclick=()=>openSampleView(true);
 /* Web view of the sample take off, opened in a new tab, on the visitor's company letterhead (logo from My profile > Company template). */
 const SAMPLE_MARKUP=15;
@@ -1240,7 +1240,7 @@ function jobTitle(rec){ return rec&&rec.named&&rec.job?String(rec.job).trim():""
 async function projectViewHTML(rec){
   const bytes=await projectBytes(rec); await excelReady();
   const wb=new ExcelJS.Workbook(); await wb.xlsx.load(bytes); const out=await reshapeBytes(bytes,jobTitle(rec));
-  const ids=rec.ids||[], kind=ids.includes("estimate")?"Priced estimate":ids.includes("daskal-takeoff")?"Quantity takeoff":ids.includes("dailylog")?"Daily log":"Buldee output";
+  const ids=toolIds(rec), kind=ids.includes("estimate")?"Priced estimate":ids.includes("buldee-takeoff")?"Quantity takeoff":ids.includes("dailylog")?"Daily log":"Buldee output";
   const name=(rec.outs&&rec.outs[0])||(rec.live&&rec.files&&rec.files[0]&&rec.files[0].name)||"Buldee Estimate Template.xlsx";
   // Title: the project name the take off read from the drawings (Summary A1), not the job/file name (Damjan 2026-12-05).
   let sd=null; try{ sd=parseSummary(wb.getWorksheet("Summary")); }catch(e){}
@@ -1471,7 +1471,7 @@ function showLogo(){
   const im=$("#logoImg");
   if(profile&&profile.logo){ im.src=profile.logo; im.hidden=false; } else im.hidden=true;
   $("#addLogo").textContent=profile?"Edit company template":"Set up company template";
-  const sub=document.querySelector(".brand p"); if(sub) sub.textContent=(profile&&profile.name)||"Daskal LLC";
+  const sub=document.querySelector(".brand p"); if(sub) sub.textContent=(profile&&profile.name)||"Buldee.ai";
 }
 PF.forEach(k=>$("#pf-"+k).addEventListener("input",e=>{ draft[k]=e.target.value; drawSheet(); }));
 $("#logoChoose").onclick=()=>$("#logoPicker").click();
@@ -1604,7 +1604,9 @@ function openProfile(){ $("#pvDone").textContent=""; if(!user){ $("#regModal").h
 /* My projects groups runs by job name (a date in front of the name is ignored). */
 function projKey(j){ return String(j||"").replace(/^\d{2}-\d{2}-\d{4}\s*/,"").trim().toLowerCase(); }
 function projOpen(){ try{ return JSON.parse(localStorage.getItem("buldee-proj-open")||"{}")||{}; }catch(e){ return {}; } }
-const RUN_TYPE={"daskal-takeoff":"Take Off",takeoff:"Take Off",estimate:"Estimate",dailylog:"Daily Log",scheduling:"Schedule",schedule:"Schedule",purchase:"Purchase"};
+/* Projects saved before 2026-12-27 carry the take off tool's old id. */
+function toolIds(rec){ return (rec.ids||[]).map(id=>id==="daskal-takeoff"?"buldee-takeoff":id); }
+const RUN_TYPE={"daskal-takeoff":"Take Off","buldee-takeoff":"Take Off",takeoff:"Take Off",estimate:"Estimate",dailylog:"Daily Log",scheduling:"Schedule",schedule:"Schedule",purchase:"Purchase"};
 function runTypes(runs){ const m=new Map(); runs.forEach(x=>{ const ids=(x.ids&&x.ids.length)?x.ids:(x.tools||[]); new Set(ids.map(id=>RUN_TYPE[id]||String(id).replace(/ \(split test\)$/,""))).forEach(t=>m.set(t,(m.get(t)||0)+1)); }); return [...m]; }
 function closeProfile(){ view=null; try{ if(location.hash) history.replaceState(null,"",location.pathname+location.search); }catch(e){} render(); }
 document.querySelectorAll("#toolRow button").forEach(b=>b.onclick=()=>{ if(b.dataset.tool==="dailylog") return startDailyLog(); preTool=b.dataset.tool; $("#picker").click(); });
@@ -1871,9 +1873,9 @@ const BT_TABS={
   "Purchase Orders":(wb,p,j)=>btList(wb,p,j,"Purchase Orders",["PO no.","Vendor","Items","Total","Date"],[["PO-001","","","",""]])
 };
 function makeWorkbook(rec){
-  const wb=new ExcelJS.Workbook(); wb.creator="Buldee"; const job=(rec.info&&rec.info.name)||rec.job||"Job"; const ids=rec.ids||[];
+  const wb=new ExcelJS.Workbook(); wb.creator="Buldee"; const job=(rec.info&&rec.info.name)||rec.job||"Job"; const ids=toolIds(rec);
   const tabs=SKILLS.filter(s=>ids.includes(s.id)).flatMap(s=>s.out);
-  const hasT=ids.includes("daskal-takeoff"), hasE=ids.includes("estimate");
+  const hasT=ids.includes("buldee-takeoff"), hasE=ids.includes("estimate");
   if(rec.dl&&ids.includes("dailylog")&&!hasT&&!hasE){ dlWorkbook(wb,branded(profile),rec.dl,job); return wb; }
   if(hasT||hasE||!tabs.length) btSummary(wb,branded(profile),job,hasE?"priced":"takeoff",rec.sample?SAMPLE_INFO:rec.info,rec.markup,rec.noPrices);
   tabs.forEach(t=>{ const b=BT_TABS[t]; if(b) b(wb,branded(profile),job); });
@@ -2254,7 +2256,7 @@ async function runLive(job,tool,markup,dlog){
   const free=!est&&!daily&&freeLeft()>0;
   if(!free && !(await ensureCard(daily?"Daily logs are not part of the free take offs. ":""))){ back(); return; }
   const log=$("#log"); log.innerHTML=""; $("#run").disabled=true;
-  const tid=est?"estimate":daily?"dailylog":"daskal-takeoff", split=!est&&!daily&&SPLIT_TEST;
+  const tid=est?"estimate":daily?"dailylog":"buldee-takeoff", split=!est&&!daily&&SPLIT_TEST;
   const s=SKILLS.find(k=>k.id===tid);
   const card=document.createElement("div"); card.className="job-run";
   card.innerHTML=`<h4><span>${s.name} <code class="skilltag">/${tid}</code></span><span class="runctl"><span class="pill next">Running</span><button class="stopbtn" type="button" disabled title="Stop is available while the run is working">Stop</button></span></h4><ul class="steps"><li class="active">${files.length?`Uploading ${files.length} file${files.length>1?"s":""}`:daily&&dlReuse&&dlReuse.inputs&&dlReuse.inputs.length?`Using the ${dlReuse.inputs.length} file${dlReuse.inputs.length>1?"s":""} uploaded for this job's take off`:"No photos or files to upload"}</li><li>${daily?"Writing the daily log and supplementary sheet on Anthropic (usually 3 to 10 minutes)":est?`Pricing the job at ${markup}% markup (runs the takeoff first if you didn't upload one; often 30 to 90 minutes)`:SPLIT_TEST?"Split take off (test): the lead agent reads the set, then trade agents work in parallel and their tabs are merged":"Running the takeoff on Anthropic (often 20 to 60 minutes)"}</li><li>${daily?"Saving the daily log as Word and PDF":"Saving the Excel file on the Buldee Estimate Template"}</li></ul><p class="sub" id="liveMsg" style="margin:8px 0 0"></p>`;

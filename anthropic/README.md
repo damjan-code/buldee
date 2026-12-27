@@ -1,12 +1,12 @@
 # Anthropic setup for Buldee
 
-The Take Off button runs the `daskal-takeoff` skill, the Estimate button runs the `estimate` skill and the Daily Log button runs the `dailylog` skill, on Anthropic Managed Agents.
+The Take Off button runs the `buldee-takeoff` skill, the Estimate button runs the `estimate` skill and the Daily Log button runs the `dailylog` skill, on Anthropic Managed Agents.
 
-- `skills/daskal-takeoff/` - Damjan's daskal-takeoff skill, word for word, with a "Running on Buldee" section 0 in place of the Dropbox download steps and `assets/Buldee Estimate Template.xlsx`.
-- `skills/estimate/` - Damjan's estimate skill, word for word, with a "Running on Buldee" section 0: markup from the page, takeoff first if none was uploaded, and prices from uploaded quotes, uploaded past bids, then market prices (Daskal's own past bids are not used on the site).
-- `skills/dailylog/` - Damjan's dailylog skill, word for word, with a "Running on Buldee" section 0 (answers come from the page, job files are optional, the log is one Excel file on the person's letterhead, no Dropbox filing). Two Daskal staff details (a name and an email address) are left out because this repo is public.
-- `agents/buldee-takeoff.md` - the Take Off agent (Claude Opus 5.5 in fast mode, daskal-takeoff, the xlsx skill, web tools off).
-- `agents/buldee-estimate.md` - the Estimate agent (Claude Opus 5.5 in fast mode; estimate + daskal-takeoff + xlsx, web search on for market prices).
+- `skills/buldee-takeoff/` - Damjan's takeoff skill with Daskal's own details taken out and a "Running on Buldee" section 0 in place of the Dropbox download steps and `assets/Buldee Estimate Template.xlsx`.
+- `skills/estimate/` - Damjan's estimate skill with Daskal's own details taken out and a "Running on Buldee" section 0: markup from the page, takeoff first if none was uploaded, and prices from uploaded quotes, uploaded past bids, then market prices.
+- `skills/dailylog/` - Damjan's dailylog skill with Daskal's own details taken out and a "Running on Buldee" section 0 (answers come from the page, job files are optional, the log is one Excel file on the person's letterhead, no Dropbox filing). Two Daskal staff details (a name and an email address) are left out because this repo is public.
+- `agents/buldee-takeoff.md` - the Take Off agent (Claude Opus 5.5 in fast mode, buldee-takeoff, the xlsx skill, web tools off).
+- `agents/buldee-estimate.md` - the Estimate agent (Claude Opus 5.5 in fast mode; estimate + buldee-takeoff + xlsx, web search on for market prices).
 - `agents/buldee-dailylog.md` - the Daily Log agent (Claude Opus 5.5; dailylog + xlsx, web tools off). Created by setup.html with the others and found by name, so it needs no Vercel variable (`BULDEE_DAILYLOG_AGENT_ID` pins one).
 - `environments/buldee.yaml` - the cloud sandbox (limited network, package installs allowed).
 
