@@ -449,7 +449,7 @@ table.costs td.num,table.costs th.num{text-align:right;white-space:nowrap}table.
   <section class="panel how" aria-labelledby="howH">
     <h2 id="howH">How the real site would work</h2>
     <ol>
-      <li><b>Upload.</b> Drop the whole bid set, or paste a Google Drive or Dropbox link.</li>
+      <li><b>Upload.</b> Drop the whole bid set, or paste a Dropbox link in My profile.</li>
       <li><b>Sort.</b> Buldee reads each file's title block, first pages and sheet names and labels it: drawings, specs, addenda, bid form, takeoff, estimate, schedule, photos or field notes. Labels can be corrected.</li>
       <li><b>Pick tools.</b> Rules decide which of your skills can run on what's there, and in what order (takeoff → estimate → schedule). You confirm or override.</li>
       <li><b>Run and download.</b> Each chosen tool runs as a Buldee session with your files. Its questions (markup %, start date, crew counts) show up on the page. Buldee then makes one Excel file for the project, with a tab for each tool and your letterhead at the top, ready to download.</li>
@@ -490,8 +490,8 @@ table.costs td.num,table.costs th.num{text-align:right;white-space:nowrap}table.
         </div>
         <input type="file" id="pvPicker" multiple hidden>
         <form class="linkbox" id="pvLinkForm">
-          <label for="pvLink">Or take the files from Google Drive or Dropbox</label>
-          <div class="emailrow"><input id="pvLink" type="url" inputmode="url" placeholder="Paste a Google Drive or Dropbox folder or file link"><button>Add from link</button></div>
+          <label for="pvLink">Or take the files from Dropbox</label>
+          <div class="emailrow"><input id="pvLink" type="url" inputmode="url" placeholder="Paste a Dropbox folder or file link"><button>Add from link</button></div>
         </form>
         <p class="limit" id="pvMsg" role="status"></p>
         <div class="pvtools" id="pvTools" hidden>
@@ -875,8 +875,15 @@ async function run(){
   let markup=null;
   if(picked.has("estimate")){ markup=await askMarkup(); if(markup===null) return; }
   const tool=picked.has("estimate")?"estimate":picked.has("buldee-takeoff")?"takeoff":null;
-  if(!isSample && tool && files.length && files.every(f=>FILEMAP.has(f.name)) && (await liveReady())[tool]) return runLive(job,tool,markup);
   const log = $("#log"); log.innerHTML = "";
+  /* Only the sample job is simulated. Real files either run for real or say why not: they must never end in
+     an Excel file of sample quantities (Damjan 2026-12-27). */
+  if(!isSample){
+    const why=await unreadable(files)||(!tool?"Pick Take Off to run this job.":(await liveReady())[tool]?"":"Buldee couldn't start the run right now. Check your connection and press Run selected tools again.");
+    if(!why) return runLive(job,tool,markup);
+    const c=document.createElement("div"); c.className="job-run"; c.innerHTML='<h4><span>The run didn\'t start</span><span class="pill off">Stopped</span></h4><p class="sub" style="margin:4px 0 0"></p>';
+    c.querySelector("p").textContent=why+" You weren't charged."; log.appendChild(c); c.scrollIntoView({block:"center",behavior:"smooth"}); return;
+  }
   $("#run").disabled = true;
   for (const s of SKILLS.filter(s=>picked.has(s.id))){
     const card = document.createElement("div"); card.className="job-run";
@@ -920,10 +927,10 @@ const bb=$("#bigbox");
 bb.addEventListener("click",()=>$("#picker").click());
 bb.addEventListener("keydown",e=>{ if(e.key==="Enter"||e.key===" "){e.preventDefault();$("#picker").click();} });
 $("#addMore").onclick=()=>$("#picker").click();
-$("#picker").addEventListener("change",e=>{ addFiles(keepFiles([...e.target.files]).map(f=>[f.name,f.size])); e.target.value=""; });
+$("#picker").addEventListener("change",e=>{ addPicked([...e.target.files]); e.target.value=""; });
 ["dragover","dragenter"].forEach(t=>document.addEventListener(t,e=>{e.preventDefault();bb.classList.add("over");}));
 ["dragleave","drop"].forEach(t=>document.addEventListener(t,e=>{e.preventDefault();bb.classList.remove("over");}));
-document.addEventListener("drop",e=>{ if(!(e.dataTransfer&&e.dataTransfer.files.length)) return; if(view==="profile") pvStage([...e.dataTransfer.files]); else addFiles(keepFiles([...e.dataTransfer.files]).map(f=>[f.name,f.size])); });
+document.addEventListener("drop",e=>{ if(!(e.dataTransfer&&e.dataTransfer.files.length)) return; if(view==="profile") pvStage([...e.dataTransfer.files]); else addPicked([...e.dataTransfer.files]); });
 $("#home").onclick=()=>{$("#limitMsg").textContent="";$("#landMsg").textContent="";files=[];manual=false;dlMode=false;$("#log").innerHTML="";render();};
 const SAMPLE_JOB="Bridgewater-Raritan Middle School Classroom Interior Renovations";
 window.buldeeSampleXlsx=(est,btn)=>saveXlsx("Sample Take Off - "+SAMPLE_JOB+".xlsx",()=>buildWorkbook({job:SAMPLE_JOB,sample:true,ids:est?["buldee-takeoff","estimate"]:["buldee-takeoff"],markup:SAMPLE_MARKUP,noPrices:true}),btn);
@@ -957,7 +964,7 @@ tr.tot td{font-weight:bold}
 .plan{display:block;width:100%;height:auto;background:#fff}.dwgk{display:grid;grid-template-columns:1fr minmax(260px,380px);gap:16px;padding:12px 14px;border-top:1px solid var(--line)}@media (max-width:760px){.dwgk{grid-template-columns:1fr}}
 .lg{display:flex;flex-direction:column;gap:6px;font-size:13px}.lg i{display:inline-block;width:22px;height:12px;margin-right:8px;vertical-align:middle;border-radius:2px}table.calc{min-width:0}
 @media print{.dwg{break-inside:avoid}}a.tab-link{font-size:12px;color:var(--accent)}.notes{color:var(--muted);font-size:13px;margin-top:18px}.foot{margin-top:28px;padding-top:10px;border-top:1px solid var(--line);text-align:center;color:var(--accent);font-size:12.5px}
-@media (max-width:640px){.sheet{margin:0;border:0;border-radius:0;padding:18px 16px}.head{grid-template-columns:1fr}.co{text-align:left}}
+@media (max-width:640px){.sheet{width:100%;margin:0;border:0;border-radius:0;padding:18px 16px}.head{grid-template-columns:1fr}.co{text-align:left}}
 @media print{.bar{display:none}body{background:#fff}.sheet{border:0;margin:0;max-width:none}.pane{display:block!important}}
 `; }
 function viewHead(p){ const e=esc;
@@ -1581,7 +1588,7 @@ function fillProfile(){
   const open=projOpen();
   $("#pvProjects").innerHTML = pr.length ? `<div class="tw"><table class="proj"><thead><tr><th>Job name</th><th>Files</th></tr></thead><tbody>${groups.map((g,gi)=>{ const isOpen=open[g.k]!==undefined?open[g.k]:gi===0;
     return `<tr class="pgrp"><td colspan="2">${DAILY_LOG_ON?`<button type="button" class="primary pgdl" data-i="${g.runs[0]}" title="Fill in today's daily log for this job">Daily Log</button>`:""}<button type="button" class="ptog" data-g="${esc(g.k)}" aria-expanded="${isOpen}"><span class="caret" aria-hidden="true">${isOpen?"&minus;":"+"}</span><b>${esc(g.job)}</b></button><div class="sub" style="margin:2px 0 0 28px">${g.runs.length} run${g.runs.length>1?"s":""}</div></td></tr>`+
-    g.runs.map(i=>{ const x=pr[i]; return `<tr class="prun"${isOpen?"":" hidden"} data-g="${esc(g.k)}"><td><span class="rlabel">${esc(runTypes([x]).map(t=>t[0]).join(", ")||"Run")}</span>${x.sample?' <span class="pill off">Sample</span>':""}<div class="sub" style="margin:2px 0 0">${projWhen(x)}${(x.tools||[]).some(t=>/split/.test(t))?" · split test":""}</div></td><td><div class="xrow"><span class="mono">${esc((x.outs||[])[0]||"")}</span>${x.live&&x.status==="payment_failed"?`<span class="pill off">Payment needed</span><button class="primary ppay" data-i="${i}" type="button">Pay</button>`:x.live&&x.status!=="done"?`<span class="pill ${x.status==="failed"?"off":"next"}">${x.status==="failed"?(x.reason==="stopped"?"Stopped":"Failed"):"Running"}</span><button class="stopbtn pstop" data-i="${i}" type="button"${x.status==="running"?"":" disabled"}>Stop</button>`:(x.live&&!isXlsxRun(x)?`<button class="primary vwl" data-i="${i}" type="button">View</button>`:`<button class="vwp" data-i="${i}" type="button">View</button><button class="primary dlp" data-i="${i}" type="button">Download</button>`)}<button class="xdel pdel" data-i="${i}" type="button" aria-label="Delete this ${esc(x.job)} run" title="Delete this run">&times;</button></div></td></tr>`; }).join(""); }).join("")}</tbody></table></div>`
+    g.runs.map(i=>{ const x=pr[i]; return `<tr class="prun"${isOpen?"":" hidden"} data-g="${esc(g.k)}"><td><span class="rlabel">${esc(runTypes([x]).map(t=>t[0]).join(", ")||"Run")}</span>${x.sample?' <span class="pill off">Sample</span>':""}<div class="sub" style="margin:2px 0 0">${projWhen(x)}${(x.tools||[]).some(t=>/split/.test(t))?" · split test":""}</div></td><td><div class="xrow"><span class="mono">${esc((x.outs||[])[0]||"")}</span>${x.live&&x.status==="payment_failed"?`<span class="pill off">Payment needed</span><button class="primary ppay" data-i="${i}" type="button">Pay</button>`:x.live&&x.status!=="done"?`<span class="pill ${x.status==="failed"?"off":"next"}">${x.status==="failed"?(x.reason==="stopped"?"Stopped":"Failed"):"Running"}</span><button class="stopbtn pstop" data-i="${i}" type="button"${x.status==="running"?"":" disabled"}>Stop</button>`:notReal(x)?`<span class="pill off">Not a real take off</span><span class="sub">Your files didn't reach Buldee, so this one held sample numbers. Add the files and run it again.</span>`:(x.live&&!isXlsxRun(x)?`<button class="primary vwl" data-i="${i}" type="button">View</button>`:`<button class="vwp" data-i="${i}" type="button">View</button><button class="primary dlp" data-i="${i}" type="button">Download</button>`)}<button class="xdel pdel" data-i="${i}" type="button" aria-label="Delete this ${esc(x.job)} run" title="Delete this run">&times;</button></div></td></tr>`; }).join(""); }).join("")}</tbody></table></div>`
     : '<p class="empty">No projects yet. Upload a job and it will show up here with its Excel file.</p>';
   $("#pvProjects").querySelectorAll(".dlp").forEach(b=>b.onclick=e=>downloadProject(pr[+b.dataset.i],e.target));
   $("#pvProjects").querySelectorAll(".pgdl").forEach(b=>b.onclick=()=>dlForProject(pr[+b.dataset.i]));
@@ -1638,8 +1645,8 @@ $("#rgLogoPick").addEventListener("change",e=>{ const f=e.target.files[0]; e.tar
   if(!/^image\//.test(f.type)){ $("#rgLogoErr").textContent="Choose a PNG, JPG or SVG image."; return; }
   $("#rgLogoErr").textContent=""; const r=new FileReader(); r.onload=()=>{ rgLogo=r.result; $("#rgLogoThumb").src=rgLogo; $("#rgLogoThumb").hidden=false; $("#rgLogoBtn").textContent="Change logo"; drawRgSheet(); }; r.readAsDataURL(f); });
 const pvd=$("#pvDrop"); let pvFiles=[];
-function pvStage(list){ keepFiles(list);
-  const notes=[]; const big=list.filter(f=>f.size>MAX_BYTES); if(big.length) notes.push(`${big.map(f=>f.name).join(", ")} ${big.length>1?"are":"is"} over 500 MB and ${big.length>1?"were":"was"} not added.`);
+function pvStage(list){ const empty=emptyNote(list); list=keepFiles(list.filter(f=>f.size));
+  const notes=empty?[empty]:[]; const big=list.filter(f=>f.size>MAX_BYTES); if(big.length) notes.push(`${big.map(f=>f.name).join(", ")} ${big.length>1?"are":"is"} over 500 MB and ${big.length>1?"were":"was"} not added.`);
   let ok=list.filter(f=>f.size<=MAX_BYTES); const room=MAX_FILES-pvFiles.length;
   if(ok.length>room){ notes.push(`A project can have up to ${MAX_FILES} files.`); ok=ok.slice(0,Math.max(room,0)); }
   pvFiles=pvFiles.concat(ok.map(f=>[f.name,f.size,undefined,0])); $("#pvMsg").textContent=notes.join(" "); pvDraw(); pvUpload();
@@ -1649,13 +1656,13 @@ function pvUpload(){ /* prototype: simulated upload that starts as soon as files
   if(pvTimer) return;
   pvTimer=setInterval(()=>{
     let busy=false;
-    pvFiles.forEach(f=>{ if((f[3]||0)<100){ busy=true; const mb=Math.max(1,(f[1]||2e6)/1048576); f[3]=Math.min(100,(f[3]||0)+Math.max(4,40/Math.sqrt(mb))); } });
+    pvFiles.forEach(f=>{ if(!f[2]&&(f[3]||0)<100){ busy=true; const mb=Math.max(1,(f[1]||2e6)/1048576); f[3]=Math.min(100,(f[3]||0)+Math.max(4,40/Math.sqrt(mb))); } });
     pvDraw();
     if(!busy){ clearInterval(pvTimer); pvTimer=null; }
   },120);
 }
 function pvDraw(){
-  $("#pvChips").innerHTML=pvFiles.map((f,i)=>{ const p=Math.round(f[3]||0), d=p>=100; return `<span class="chip${f[2]?" link":""}${d?" done":""}"><span title="${esc(f[0])}">${esc(f[0])}</span><span class="st">${d?"&#10003; Uploaded":(f[2]?"Importing ":"Uploading ")+p+"%"}</span><button type="button" data-i="${i}" aria-label="Remove ${esc(f[0])}">&times;</button>${d?"":`<i class="bar" style="width:${p}%"></i>`}</span>`; }).join("");
+  $("#pvChips").innerHTML=pvFiles.map((f,i)=>{ const p=Math.round(f[3]||0), d=p>=100; return `<span class="chip${f[2]?" link":""}${d?" done":""}"><span title="${esc(f[0])}">${esc(f[0])}</span><span class="st">${d?"&#10003; Uploaded":f[2]?"Importing from Dropbox…":"Uploading "+p+"%"}</span><button type="button" data-i="${i}" aria-label="Remove ${esc(f[0])}">&times;</button>${d||f[2]?"":`<i class="bar" style="width:${p}%"></i>`}</span>`; }).join("");
   $("#pvChips").querySelectorAll("button").forEach(b=>b.onclick=e=>{ e.stopPropagation(); pvFiles.splice(+b.dataset.i,1); pvDraw(); });
   const allUp=pvFiles.length&&pvFiles.every(f=>(f[3]||0)>=100);
   $("#pvDzText").hidden=pvFiles.length>0; $("#pvTools").hidden=!allUp;
@@ -1682,14 +1689,26 @@ document.querySelectorAll("#pvTools button").forEach(b=>b.onclick=()=>{
   manual=true; picked=new Set([b.dataset.tool]); render(); run();
 });
 
-$("#pvLinkForm").addEventListener("submit",e=>{ e.preventDefault();
-  const raw=$("#pvLink").value.trim(); let u; try{ u=new URL(raw); }catch(err){ $("#pvMsg").textContent="Paste a full link that starts with https://"; return; }
-  const h=u.hostname.replace(/^www\./,""); let src=null;
-  if(/(^|\.)drive\.google\.com$|(^|\.)docs\.google\.com$/.test(h)) src="Google Drive"; else if(/(^|\.)dropbox\.com$/.test(h)) src="Dropbox";
-  if(!src){ $("#pvMsg").textContent="That link isn't from Google Drive or Dropbox. Paste a link from one of those."; return; }
-  if(pvFiles.length>=MAX_FILES){ $("#pvMsg").textContent=`A project can have up to ${MAX_FILES} files.`; return; }
-  const seg=decodeURIComponent(u.pathname.split("/").filter(Boolean).pop()||"shared folder").replace(/\?.*$/,"");
-  pvFiles.push([`${src}: ${seg.length>30?seg.slice(0,30)+"…":seg}`,0,src,0]); $("#pvLink").value=""; $("#pvMsg").textContent=""; pvDraw(); pvUpload(); });
+/* The server copies the files behind the link; nothing is added until every one of them has arrived. */
+const LINK_ERR={bad_link:"That isn't a Dropbox link. In Dropbox, use Share, then Copy link, and paste it here.",
+  not_shared:"Dropbox didn't let Buldee open that link. In Dropbox, set the link so anyone with it can view and download, with no password, then copy it again.",
+  too_large:"That link is too big to import: up to 500 MB for one file or 450 MB for a folder. Paste links to smaller folders or single files instead.",
+  empty:"There are no files behind that link.",
+  dropbox_failed:"Dropbox didn't answer. Try again in a moment."};
+$("#pvLinkForm").addEventListener("submit",async e=>{ e.preventDefault();
+  const raw=$("#pvLink").value.trim(), say=t=>{ $("#pvMsg").textContent=t; }; let u; try{ u=new URL(raw); }catch(err){ say("Paste a full link that starts with https://"); return; }
+  if(/(^|\.)google\.com$/.test(u.hostname)){ say("Google Drive links can't be imported yet. Download the files, then add them with the + button."); return; }
+  if(!/(^|\.)dropbox\.com$/.test(u.hostname)){ say(LINK_ERR.bad_link); return; }
+  const seg=u.pathname.split("/").filter(Boolean).pop()||"shared folder"; let label=seg; try{ label=decodeURIComponent(seg); }catch(err){}
+  const chip=[/^[^.]+\.\w+$/.test(label)?label:"Dropbox link",0,"Dropbox",0]; pvFiles.push(chip); $("#pvLink").value=""; say("Keep this page open until the files are in."); pvDraw();
+  let r=null, d={}; try{ r=await liveFetch("/api/import-link",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({url:raw})}); d=await r.json().catch(()=>({})); }catch(err){}
+  const at=pvFiles.indexOf(chip); if(at<0) return; // removed while it was importing
+  pvFiles.splice(at,1);
+  if(r&&r.ok&&Array.isArray(d.files)&&d.files.length){
+    const got=keepFiles(d.files.map(f=>({name:f.name,size:f.size,staged:{fileId:f.fileId,name:f.name,sig:f.sig}}))); got.forEach(g=>{ g.staged.name=g.name; });
+    pvFiles.splice(at,0,...got.map(g=>[g.name,g.size,undefined,100])); say(`${got.length} file${got.length>1?"s":""} added from Dropbox.`);
+  } else { $("#pvLink").value=raw; say(!r?"The connection was lost before the files arrived. Try again.":d.error==="access_code"?"That access code didn't work.":LINK_ERR[d.error]||"The files couldn't be imported. Try again, or add them with the + button."); }
+  pvDraw(); });
 
 /* ---------- Buldee Estimate Template (xlsx, ExcelJS) ---------- */
 const BT_DIVS=[["01","General Requirements"],["02","Existing Conditions"],["03","Concrete"],["04","Masonry (Patching & Parging)"],["05","Metals"],["06","Wood, Plastics & Composites"],["07","Thermal & Moisture Protection"],["08","Openings"],["09","Finishes"],["0908","Wall Assemblies"],["10","Specialties"],["11","Equipment"],["12","Furnishings (Window Shades)"],["13","Special Construction"],["14","Conveying Equipment"],["21","Fire Suppression"],["22","Plumbing (Fixtures)"],["23","HVAC (Mechanical)"],["25","Integrated Automation"],["26","Electrical (Lighting)"],["27","Communications"],["28","Electronic Safety & Security"],["31","Earthwork"],["32","Exterior Improvements"],["33","Utilities"],["34","Transportation"],["35","Waterway & Marine Construction"]];
@@ -2153,13 +2172,36 @@ async function saveXlsx(filename,make,btn){
 }
 /* Output file name (Damjan 2026-12-05): the job name plus TO for a take off (EST for an estimate). */
 function outName(job,est){ return `${String(job||"Job").trim()} - ${est?"EST":"TO"}.xlsx`; }
+/* Runs from before Dec 27, 2026 that were built from sample quantities because the files never reached Buldee. */
+function notReal(rec){ return !!rec&&!rec.live&&!rec.sample&&(rec.ids||[]).some(i=>i==="buldee-takeoff"||i==="estimate"); }
 function downloadProject(rec,btn){ if(rec&&rec.live) return liveDownload(rec,btn); if(rec) saveXlsx((rec.outs&&rec.outs[0])||"Buldee Estimate Template.xlsx",()=>buildWorkbook(rec),btn); }
 
 /* ---------- Live runs (real site only): Take Off runs the skill on Anthropic ---------- */
 const FILEMAP=new Map();
-function keepFiles(list){ list.forEach(f=>{ if(f&&f.name&&typeof f.size==="number") FILEMAP.set(f.name,f); }); return list; }
+/* Files are looked up by name, so a second file with a name already in this job ("Drawings.pdf" from another
+   folder, "image.jpg" from an iPhone) gets a number instead of replacing the first one. */
+function keepFiles(list){
+  const used=new Set([...files.map(f=>f.name),...pvFiles.map(f=>f[0]),...(pending||[]).map(f=>f[0])].map(n=>n.toLowerCase()));
+  return list.filter(f=>f&&f.name&&typeof f.size==="number").map(f=>{
+    let n=f.name, k=2; while(used.has(n.toLowerCase())) n=f.name.replace(/(\.[^.]*)?$/,x=>` (${k++})${x}`);
+    used.add(n.toLowerCase());
+    const g=n===f.name?f:f.staged?Object.assign({},f,{name:n}):new File([f],n,{type:f.type,lastModified:f.lastModified});
+    FILEMAP.set(n,g); return g; }); }
+/* A phone hands over an empty file when Dropbox or iCloud hasn't downloaded it to the phone yet. */
+function emptyNote(list){ const e=list.filter(f=>!f.size).map(f=>f.name); return e.length?`${e.join(", ")} came through empty and ${e.length>1?"were":"was"} not added. Open ${e.length>1?"them":"it"} in the Dropbox or Files app first so ${e.length>1?"they download":"it downloads"} to this device, then add ${e.length>1?"them":"it"} again.`:""; }
+function addPicked(list){ const empty=emptyNote(list), ok=keepFiles(list.filter(f=>f.size)); if(ok.length) addFiles(ok.map(f=>[f.name,f.size]));
+  if(empty){ const m=files.length?$("#limitMsg"):$("#landMsg"); m.textContent=[m.textContent,empty].filter(Boolean).join(" "); } }
+/* What stops these files from being read, or "" when they are fine. Run before a take off starts. */
+async function unreadable(list){
+  for(const f of list){ const g=FILEMAP.get(f.name);
+    if(!g) return `${f.name} isn't available any more. Delete it and add it again.`;
+    if(g.staged) continue;
+    try{ const head=new TextDecoder("latin1").decode(await g.slice(0,1024).arrayBuffer());
+      if(/\.pdf$/i.test(f.name)&&!head.includes("%PDF-")) return `${f.name} isn't a readable PDF. Open it in Dropbox to check it, then add it again.`;
+    }catch(e){ return `${f.name} couldn't be read from this device. Open it in the Dropbox or Files app first so it downloads, then delete it here and add it again.`; } }
+  return ""; }
 let liveP=null;
-function liveReady(){ if(!liveP) liveP=fetch("/api/runs",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(d=>{ BILLING=(d&&d.billing)||null; updateBadge(); if(view==="profile") fillProfile(); return {takeoff:!!(d&&d.ready),estimate:!!(d&&d.estimate),dailylog:!!(d&&d.dailylog)}; }).catch(()=>({takeoff:false,estimate:false,dailylog:false})); return liveP; }
+function liveReady(){ if(!liveP) liveP=fetch("/api/runs",{cache:"no-store"}).then(r=>{ if(!r.ok) throw new Error("runs "+r.status); return r.json(); }).then(d=>{ BILLING=(d&&d.billing)||null; updateBadge(); if(view==="profile") fillProfile(); return {takeoff:!!(d&&d.ready),estimate:!!(d&&d.estimate),dailylog:!!(d&&d.dailylog)}; }).catch(()=>{ liveP=null; return {takeoff:false,estimate:false,dailylog:false}; }); return liveP; }
 liveReady();
 /* Paid runs need the access code. Check it on the server first, and ask for it in a box on the page if it's missing or wrong. */
 async function ensureCode(){
@@ -2268,14 +2310,18 @@ async function runLive(job,tool,markup,dlog){
   let blobs=[];
   /* A daily log can have no files at all: then there is nothing to upload. */
   if(files.length) try{
+    let pd={}, upload=null;
+    if(files.some(f=>!FILEMAP.get(f.name).staged)){ // files from a Dropbox link are already stored
     msg.textContent="Checking the file storage…";
     const pre=await fetch("/api/upload",{cache:"no-store",headers:codeHeader()});
-    const pd=await pre.json().catch(()=>({}));
+    pd=await pre.json().catch(()=>({}));
     if(!pre.ok) throw new Error(pd.error==="no_blob_store"?"no Blob store is connected to the site in Vercel":pd.error==="access_code"?"access code":("file storage isn't working ("+(pd.message||pd.error||pre.status)+")"));
     msg.textContent="Loading the uploader…";
-    const {upload}=await import("https://esm.sh/@vercel/blob@2.9.0/client");
+    ({upload}=await import("https://esm.sh/@vercel/blob@2.9.0/client"));
+    }
     for(const f of files){
       const file=FILEMAP.get(f.name);
+      if(file.staged){ blobs.push(file.staged); continue; }
       // Abort if no bytes move for 3 minutes, so a stalled upload shows an error instead of spinning forever.
       const ac=new AbortController(); let stall;
       const arm=()=>{ clearTimeout(stall); stall=setTimeout(()=>ac.abort(),180000); };
