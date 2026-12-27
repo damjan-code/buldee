@@ -575,7 +575,7 @@ table.costs td.num,table.costs th.num{text-align:right;white-space:nowrap}table.
       <label>Your phone<input id="rg-phone" type="tel" autocomplete="tel"></label>
       <div class="adrs" id="rgAdrs"></div>
       <label class="full">Work email<input id="rg-email" type="email" autocomplete="email" required></label>
-      <label class="full">Password<input id="rg-pass" type="password" autocomplete="new-password" minlength="8" required placeholder="At least 8 characters"></label>
+      <label class="full">Password<input id="rg-pass" type="password" autocomplete="new-password" minlength="9" required placeholder="9+ characters, a number and a symbol"></label>
       <div class="full rg-lh" hidden>
         <h3>Company letterhead</h3>
         <p class="sub" style="margin:0 0 10px">Buldee builds your letterhead from these and puts it on your takeoffs, estimates, schedules and logs.</p>
@@ -1308,7 +1308,8 @@ $("#regForm").addEventListener("submit",e=>{ e.preventDefault();
   if(!v("rg-first")) miss.push("first name"); if(!v("rg-last")) miss.push("last name"); if(!v("rg-company")) miss.push("company");
   const adr=readAdr("rg"); miss.push(...adrMissing(adr));
   if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v("rg-email"))) miss.push("a valid work email");
-  if($("#rg-pass").value.length<8) miss.push("a password of at least 8 characters");
+  /* Same rule as strongPassword in lib/accounts.ts. */
+  const pw=$("#rg-pass").value; if(pw.length<9||!/\d/.test(pw)||!/[^\p{L}\p{M}\p{N}\s]/u.test(pw)) miss.push("a password of at least 9 characters with a number and a symbol");
   if(!$("#rg-terms").checked) miss.push("agreement to the Terms");
   if(miss.length){ $("#regErr").textContent="Please add "+miss.join(", ")+"."; return; }
   const name=v("rg-first")+" "+v("rg-last"), det={first:v("rg-first"),last:v("rg-last"),company:v("rg-company"),role:$("#rg-role").value,phone:v("rg-phone"),email:v("rg-email"),...adr};
@@ -1319,7 +1320,7 @@ async function registerAccount(name,det){
   if(btn) btn.disabled=false;
   if(dbOff(x)){ sendConfirmEmail(name,det); return; }
   if(x.d.error==="exists"){ $("#regErr").textContent="An account with this email already exists. Log in instead, or use \"Forgot user name or password?\" on the login screen."; return; }
-  if(!x.d.ok){ $("#regErr").textContent=x.d.error==="too_large"?"Your logo is too large. Please use a smaller image.":"We couldn't create your account right now. Please try again."; return; }
+  if(!x.d.ok){ $("#regErr").textContent=x.d.error==="too_large"?"Your logo is too large. Please use a smaller image.":x.d.error==="weak_password"?"Your password needs at least 9 characters with a number and a symbol.":"We couldn't create your account right now. Please try again."; return; }
   $("#rg-pass").value="";
   if(x.d.token){ useAccount(x.d.token,x.d.account); return; }
   sendConfirmEmail(name,det);
