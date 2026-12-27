@@ -83,6 +83,8 @@ Only browsers that opened `buldee.ai/?test=split` use it (a yellow bar shows it'
 
 ## Google sign-in
 
+> The sign-in logos are off the pages as of December 27, 2026, until Google, Apple, LinkedIn and Salesforce are finished. The Google code below still works; the logos need to go back into `public/index.html`.
+
 The Google logo sends people to Google's own sign-in page, where they enter their Gmail address and password (Buldee never sees the password). Google sends back their name and verified email.
 
 1. In [Google Cloud Console](https://console.cloud.google.com/), create a project (e.g. "Buldee"), then open **APIs & Services → OAuth consent screen**: app name Buldee, support email, authorized domain `buldee.ai`, scopes `openid`, `email`, `profile`. Publish the app (In production) so anyone with a Google account can sign in.
