@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build a daily log as Word (.docx) on Damjan's blank Daily Log template (5 pages):
+"""Build a daily log as Word (.docx) on the blank Daily Log template (5 pages):
   page 1  letterhead, DAILY LOG, Date / Report No., PROJECT INFORMATION, WEATHER, CREW ON SITE (+ TOTAL)
   page 2  EQUIPMENT ON SITE, WORK PERFORMED TODAY, DELIVERIES / MATERIALS RECEIVED, INSPECTIONS / VISITORS
   page 3  SAFETY INCIDENTS / TOOLBOX TALKS, DELAYS, ISSUES OR PROBLEMS, RFIs / CHANGE ORDERS / OWNER DIRECTIVES (TODAY ONLY),

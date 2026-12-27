@@ -6,7 +6,7 @@ config:
     type: limited
     allow_package_managers: true
     allowed_hosts: [www.homedepot.com, www.lowes.com, www.grainger.com, www.ferguson.com, www.supplyhouse.com, www.menards.com, www.rsmeans.com, www.costowl.com, www.homewyse.com, www.fixr.com]
-  # The same tools the daskal-takeoff skill uses when it runs in Claude:
+  # The same tools the buldee-takeoff skill uses when it runs in Claude:
   # poppler-utils = pdftotext / pdftoppm (text with -layout and -bbox, page renders),
   # LibreOffice = formula recalculation (calc) and Word-to-PDF for daily logs (writer), tesseract = reading scanned sheets with no text.
   packages:
