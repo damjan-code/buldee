@@ -3,6 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Buldee</title>
+<script src="/live.js"></script>
 <link rel="manifest" href="/manifest.webmanifest">
 <meta name="theme-color" content="#1f477b">
 <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
@@ -733,11 +734,13 @@ function applyAccount(a){ if(!a) return null;
   if(a.company){ profile=a.company; try{localStorage.setItem("conny-profile",JSON.stringify(profile));}catch(e){} showLogo(); }
   if(Array.isArray(a.projects)) try{ const m=mergeProjects(a.projects); projSent=JSON.stringify(a.projects); localStorage.setItem("buldee-projects",JSON.stringify(m)); if(JSON.stringify(m)!==projSent) syncProjects(); }catch(e){}
   const p=Object.assign({},a.profile||{},{email:a.email}); delete p.via;
-  if(p.billing&&p.billing.token) try{ localStorage.setItem("buldee-billing",p.billing.token); localStorage.setItem("buldee-card",JSON.stringify(p.billing.card||null)); }catch(e){}
+  const pb=p[BILL_KEY]; if(pb&&pb.token) try{ localStorage.setItem("buldee-billing",pb.token); localStorage.setItem("buldee-card",JSON.stringify(pb.card||null)); }catch(e){}
   return p; }
-/* The saved Stripe card (billing token) goes with the account, so it comes back on another device. */
+/* The saved Stripe card (billing token) goes with the account, so it comes back on another device.
+   buldee.ai/live keeps its real card apart from the normal site's (which can be a Stripe test card). */
+const BILL_KEY=window.BULDEE_LIVE?"billingLive":"billing";
 function keepBilling(){ if(!sess||!user) return; let t="",c=null; try{ t=localStorage.getItem("buldee-billing")||""; c=JSON.parse(localStorage.getItem("buldee-card")||"null"); }catch(e){}
-  if(!t||(user.billing&&user.billing.token===t)) return; user.billing={token:t,card:c}; try{localStorage.setItem("buldee-user",JSON.stringify(user));}catch(e){} syncProfile(); }
+  if(!t||(user[BILL_KEY]&&user[BILL_KEY].token===t)) return; user[BILL_KEY]={token:t,card:c}; try{localStorage.setItem("buldee-user",JSON.stringify(user));}catch(e){} syncProfile(); }
 function useAccount(token,a){ if(token) setSess(token); const p=applyAccount(a); if(!p) return;
   signIn("email",[p.first,p.last].filter(Boolean).join(" ")||p.name||p.email,p); }
 function profileForServer(){ const p=Object.assign({},user||{}); delete p.via; delete p.verified; return p; }
@@ -1344,7 +1347,7 @@ async function addFunds(){
 }
 /* When Stripe finishes in another tab (card saved or funds added), refresh the balance here and keep the
    billing token on the account, even if this tab missed the moment (popup blocked, tab asleep). */
-addEventListener("storage",e=>{ if(e.key==="buldee-billing"||e.key==="buldee-card-at"){ keepBilling(); if(view==="profile") showBalance(); } });
+addEventListener("storage",e=>{ if(/^(live:)?buldee-(billing|card-at)$/.test(e.key||"")){ keepBilling(); if(view==="profile") showBalance(); } });
 addEventListener("focus",()=>{ if(BILLING&&view==="profile"){ keepBilling(); showBalance(); } });
 async function setupRegPay(){
   if(!BILLING) return;

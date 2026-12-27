@@ -5,8 +5,22 @@
 import Stripe from "stripe";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { client } from "./anthropic.js";
+import { type Mode, modeOf } from "./live.js";
 
-export const billingOn = () => !!process.env.STRIPE_SECRET_KEY;
+// buldee.ai/live charges real cards, so it only takes live keys: STRIPE_LIVE_SECRET_KEY, or
+// STRIPE_SECRET_KEY once that is a live key too. The normal site uses STRIPE_SECRET_KEY, test or live.
+const secretKey = (mode: Mode): string => {
+  const site = (process.env.STRIPE_SECRET_KEY ?? "").trim();
+  if (mode === "site") return site;
+  return [(process.env.STRIPE_LIVE_SECRET_KEY ?? "").trim(), site].find((k) => /^(sk|rk)_live_/.test(k)) ?? "";
+};
+export const publishableKey = (mode: Mode): string => {
+  const site = (process.env.STRIPE_PUBLISHABLE_KEY ?? "").trim();
+  if (mode === "site") return site;
+  return [(process.env.STRIPE_LIVE_PUBLISHABLE_KEY ?? "").trim(), site].find((k) => k.startsWith("pk_live_")) ?? "";
+};
+
+export const billingOn = (mode: Mode) => !!secretKey(mode);
 
 // Buldee's markup on top of the Anthropic cost, in percent. 30 unless BULDEE_MARKUP_PERCENT is set.
 export const MARKUP_PERCENT = (() => {
@@ -17,29 +31,30 @@ export const MARKUP_PERCENT = (() => {
 // Stripe can't charge a card less than $0.50, so smaller runs are not charged.
 export const MIN_CHARGE_CENTS = 50;
 
-let _stripe: Stripe | null = null;
-export const stripe = () => (_stripe ??= new Stripe(process.env.STRIPE_SECRET_KEY ?? ""));
+const _stripe: Partial<Record<Mode, Stripe>> = {};
+export const stripe = (mode: Mode) => (_stripe[mode] ??= new Stripe(secretKey(mode)));
 
 export const siteUrl = () => (process.env.BULDEE_SITE_URL || "https://buldee.ai").replace(/\/+$/, "");
 
 // The page keeps a signed token for its Stripe customer, so nobody can bill someone else's card.
-const key = () => "buldee-billing:" + (process.env.BULDEE_EMAIL_SECRET || process.env.STRIPE_SECRET_KEY || "");
-const sign = (cus: string) => createHmac("sha256", key()).update(cus).digest("base64url");
-export const billingToken = (cus: string) => `${cus}.${sign(cus)}`;
-export function customerFromToken(token: string | null | undefined): string | null {
+// Tokens from /live are signed apart: its customers don't exist under the normal site's test key.
+const key = (mode: Mode) => (mode === "live" ? "buldee-billing-live:" : "buldee-billing:") + (process.env.BULDEE_EMAIL_SECRET || secretKey(mode));
+const sign = (cus: string, mode: Mode) => createHmac("sha256", key(mode)).update(cus).digest("base64url");
+export const billingToken = (cus: string, mode: Mode) => `${cus}.${sign(cus, mode)}`;
+export function customerFromToken(token: string | null | undefined, mode: Mode): string | null {
   const m = /^(cus_[A-Za-z0-9]+)\.([A-Za-z0-9_-]+)$/.exec(token ?? "");
   if (!m) return null;
-  const a = Buffer.from(sign(m[1])), b = Buffer.from(m[2]);
+  const a = Buffer.from(sign(m[1], mode)), b = Buffer.from(m[2]);
   return a.length === b.length && timingSafeEqual(a, b) ? m[1] : null;
 }
-export const customerFromReq = (req: Request) => customerFromToken(req.headers.get("x-buldee-billing"));
+export const customerFromReq = (req: Request) => customerFromToken(req.headers.get("x-buldee-billing"), modeOf(req));
 
 export const priceCents = (costCents: number) => Math.ceil(costCents * (1 + MARKUP_PERCENT / 100));
 
 // Prepaid balance: people can add funds ahead of time. Stripe keeps it as the customer's credit
 // balance (customer.balance is negative when they have credit). Runs use it before the card.
-export async function balanceCents(cus: string): Promise<number> {
-  const c = await stripe().customers.retrieve(cus);
+export async function balanceCents(cus: string, mode: Mode): Promise<number> {
+  const c = await stripe(mode).customers.retrieve(cus);
   if ((c as Stripe.DeletedCustomer).deleted) return 0;
   return Math.max(0, -((c as Stripe.Customer).balance || 0));
 }
@@ -47,8 +62,8 @@ export const TOPUP_MIN_CENTS = 1000; // $10
 export const TOPUP_MAX_CENTS = 1000000; // $10,000
 
 export type Card = { brand: string; last4: string } | null;
-export async function defaultCard(cus: string): Promise<Card> {
-  const c = await stripe().customers.retrieve(cus, { expand: ["invoice_settings.default_payment_method"] });
+export async function defaultCard(cus: string, mode: Mode): Promise<Card> {
+  const c = await stripe(mode).customers.retrieve(cus, { expand: ["invoice_settings.default_payment_method"] });
   if ((c as Stripe.DeletedCustomer).deleted) return null;
   const pm = (c as Stripe.Customer).invoice_settings?.default_payment_method;
   if (!pm || typeof pm === "string") return null;
@@ -87,7 +102,8 @@ export async function chargeRun(runId: string, costCents: number, meta: Meta): P
     await client.beta.sessions.update(runId, { metadata: { billed: "waived", billing_error: null } });
     return { state: "waived", costCents, chargeCents: 0 };
   }
-  const s = stripe();
+  // The run remembers where its customer was made, whichever page asks for its status.
+  const s = stripe(meta.stripe_mode === "live" ? "live" : "site");
   const c = (await s.customers.retrieve(cus)) as Stripe.Customer;
 
   // Prepaid balance first. What was taken is recorded on the run, so a retry (after a decline, or
