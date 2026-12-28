@@ -1,6 +1,7 @@
 // GET /api/run-status?id=sesn_... - where a run is, and its Excel file once done.
 import { checkAccess, client, configured, json } from "../lib/anthropic.js";
 import { billFromMeta, chargeRun, priceCents } from "../lib/billing.js";
+import { liveCostCents } from "../lib/livecost.js";
 
 export async function GET(req: Request): Promise<Response> {
   const denied = checkAccess(req) ?? configured();
@@ -10,16 +11,21 @@ export async function GET(req: Request): Promise<Response> {
 
   const session = await client.beta.sessions.retrieve(id);
   // What the run has used so far, at list prices, and how long it has been working.
-  const u = (session as { usage?: { list_cost?: { amount?: string }; active_seconds?: number } }).usage;
+  const u = session.usage;
   const meta = (session as { metadata?: Record<string, string> }).metadata ?? {};
   const costCents = Number(u?.list_cost?.amount ?? 0) || 0;
   // priceCents: what the person would be charged if the run ended now (paid runs only).
   const usage = { costCents, activeSeconds: u?.active_seconds ?? 0, ...(meta.stripe_customer ? { priceCents: priceCents(costCents, meta.pricing) } : {}) };
   const out = (b: Record<string, unknown>) => json({ ...b, usage });
+  // Still working: the cost includes the model requests finished so far, so the page's counter keeps up.
+  const running = async (b: Record<string, unknown> = {}) => {
+    const cents = await liveCostCents(id, session.agent.model.id, costCents, usage.activeSeconds, u?.server_tool_use?.web_search_requests ?? 0);
+    return json({ status: "running", ...b, usage: { ...usage, costCents: cents, ...(meta.stripe_customer ? { priceCents: priceCents(cents, meta.pricing) } : {}) } });
+  };
   // Stopped with the Stop button: no Excel file and no charge.
   if (meta.stopped) return out({ status: "failed", reason: "stopped" });
   if (session.status === "terminated") return out({ status: "failed", reason: "terminated" });
-  if (session.status !== "idle") return out({ status: "running", ...(meta.split ? { workers: await workers(id) } : {}) });
+  if (session.status !== "idle") return running(meta.split ? { workers: await workers(id) } : {});
 
   // Idle: find out why from the latest idle event.
   const page = await client.beta.sessions.events.list(id, { order: "desc", limit: 50 });
@@ -36,7 +42,7 @@ export async function GET(req: Request): Promise<Response> {
         deny_message: "Unattended run: skip this step and note it under Key Assumptions.",
       })),
     });
-    return out({ status: "running" });
+    return running();
   }
   if (stop?.type === "budget_reached") return out({ status: "failed", reason: "budget_reached" });
   if (stop && stop.type !== "end_turn") return out({ status: "failed", reason: stop.type });

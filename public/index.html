@@ -253,6 +253,8 @@ table.proj td:nth-child(2){white-space:nowrap}
 .prepay p{margin:0 0 4px}
 .prepay-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 table.costs td.num,table.costs th.num{text-align:right;white-space:nowrap}table.costs tfoot td{font-weight:600;border-bottom:0;border-top:2px solid var(--line)}
+.odo{display:inline-flex;line-height:1.3em;color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.odo-d{height:1.3em;overflow:hidden}.odo-d>span{display:block;will-change:transform}.odo-d i{display:block;height:1.3em;font-style:normal}
 .runcosts{border:1px solid var(--line);border-radius:8px;padding:0 14px}.runcosts summary{cursor:pointer;font-weight:600;padding:12px 0;list-style:none;display:flex;align-items:center;gap:8px}.runcosts summary::-webkit-details-marker{display:none}.runcosts summary::after{content:"";margin-left:auto;width:8px;height:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);transition:transform .15s}.runcosts[open] summary::after{transform:rotate(-135deg)}.runcosts[open]{padding-bottom:12px}
 .rg-pay .cardh{font-family:var(--display);font-size:14px;margin:0 0 6px}
 .rg-pay .payfree{margin:2px 0 6px;color:var(--ok);font-weight:600}
@@ -2478,6 +2480,32 @@ async function nameFromSummary(runId,fl){
     if(n.length<4||n.length>150||/^(buldee|daskal)\b/i.test(n)) return;
     const est=(x.ids||[]).includes("estimate"); updateRun(runId,{job:n,outs:[outName(n,est)],fromCovers:false,coverName:true});
   }catch(e){ console.warn("Buldee: job name from Summary",e); } }
+/* Running cost as an odometer (Damjan 2026-12-27): the digits roll from the last real figure up to the new one
+   and stop there. They never run ahead of the cost the server reported. */
+function rollCost(el,cents){
+  const to=Math.max(cents,el._to||0); if(el._to===to) return;
+  const from=el._v||0, t0=performance.now(), ms=Math.min(12000,1200+(to-from)*300); el._to=to;
+  el.setAttribute("role","img"); el.setAttribute("aria-label",money(to));
+  if(matchMedia("(prefers-reduced-motion: reduce)").matches){ el._v=to; el.textContent=money(to); return; }
+  const n=Math.max(3,String(Math.floor(to)).length);
+  if(el._n!==n){ el._n=n; const strip=`<span class="odo-d"><span>${[0,1,2,3,4,5,6,7,8,9,0].map(x=>`<i>${x}</i>`).join("")}</span></span>`;
+    el.innerHTML="$"+strip.repeat(n-2)+"."+strip.repeat(2); }
+  const cols=[...el.querySelectorAll(".odo-d>span")].reverse();
+  const draw=v=>{ el._v=v; let turn=v%1; // a wheel turns only while the one to its right goes from 9 to 0
+    cols.forEach((c,k)=>{ const dig=Math.floor(v/10**k)%10; c.style.transform=`translateY(${-(dig+turn)*100/11}%)`; turn=dig===9?turn:0; }); };
+  cancelAnimationFrame(el._raf); draw(from);
+  const step=now=>{ if(!el.isConnected) return; const p=Math.min(1,Math.max(0,(now-t0)/ms)); draw(p<1?from+(to-from)*p:to); if(p<1) el._raf=requestAnimationFrame(step); };
+  el._raf=requestAnimationFrame(step);
+}
+/* "Running for 9 min · $1.24 used so far." The parts stay in place between updates so the cost can roll. */
+function liveLine(m,min,d){
+  if(!m.querySelector(".odo")) m.innerHTML='<span class="lv-t"></span><span class="lv-c" hidden> · <b class="odo"></b> <span class="lv-w"></span></span>. You can leave this page: the job is in <a href="#profile">My projects</a>.';
+  const u=d.usage||{}, w=d.workers, c=u.priceCents||u.costCents||0;
+  m.querySelector(".lv-t").textContent=`Running for ${min} min`+(w&&w.total?` · Trade agents: ${w.done} of ${w.total} done`:"");
+  if(!c) return;
+  m.querySelector(".lv-w").textContent=u.priceCents?"so far, charged when done":"used so far";
+  m.querySelector(".lv-c").hidden=false; rollCost(m.querySelector(".odo"),c);
+}
 async function pollRun(runId,cb){
   if(POLLING.has(runId)&&!cb) return; POLLING.add(runId);
   const t0=Date.now();
@@ -2488,9 +2516,7 @@ async function pollRun(runId,cb){
     if(d.status==="payment_failed"){ updateRun(runId,{status:"payment_failed",bill:d.bill,usage:d.usage}); POLLING.delete(runId); if(cb&&cb.onPayFail) cb.onPayFail(d.bill); return; }
     if(d.status==="done"){ updateRun(runId,{status:"done",files:d.files,usage:d.usage,bill:d.bill,timing:d.timing||{endedAt:new Date().toISOString()}}); await nameFromSummary(runId,d.files); POLLING.delete(runId); let x=null; saveProjects(pr=>{ x=pr.find(p=>p.runId===runId); }); if(cb&&cb.onDone) cb.onDone(x); return; }
     if(d.status==="failed"){ updateRun(runId,{status:"failed",reason:d.reason}); POLLING.delete(runId); if(cb&&cb.onFail) cb.onFail(d.reason); return; }
-    const m=document.getElementById("liveMsg"); const u=d.usage||{}; const used=u.priceCents?` · ${money(u.priceCents)} so far, charged when done`:u.costCents?` · ${money(u.costCents)} used so far`:"";
-    const wk=d.workers&&d.workers.total?` · Trade agents: ${d.workers.done} of ${d.workers.total} done`:"";
-    if(cb&&m) m.innerHTML=`Running for ${Math.round((Date.now()-t0)/60000)} min${wk}${used}. You can leave this page: the job is in <a href="#profile">My projects</a>.`;
+    const m=document.getElementById("liveMsg"); if(cb&&m) liveLine(m,Math.round((Date.now()-t0)/60000),d);
   }
 }
 
