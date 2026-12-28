@@ -187,6 +187,8 @@ table.dl-rev .warn{color:var(--amber)}
 .lt-btns button[data-p=Salesforce] svg{width:34px}
 .lt-btns .mk,.sso .mk{width:22px;height:22px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;font-family:var(--display);font-weight:800;font-size:11px;background:var(--chip);color:var(--ink);flex:none}
 .lt-line{width:100%;margin:2px 0 4px;text-align:center;color:var(--muted);font-size:15px}
+.termslink{color:var(--muted);font-size:13px}
+.regform .chk a{color:var(--navy);font-weight:600}
 .lt-user{display:flex;gap:10px;align-items:center;font-size:13px;color:var(--muted)}
 .reglink{background:none;border:none;padding:0;font:inherit;font-weight:700;color:var(--navy);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .regform{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -426,6 +428,7 @@ table.costs td.num,table.costs th.num{text-align:right;white-space:nowrap}table.
       <p class="lt-line" id="ltLine"><button class="reglink" id="ltReg" type="button">Register</button> and try our services for free.</p>
       <span class="lt-user" id="ltUser" hidden><span id="ltWho"></span><button class="linkish" id="ltProfile">My profile</button><button class="linkish" id="ltOut">Sign out</button></span>
     </nav>
+    <a class="termslink" href="/terms" target="_blank" rel="noopener">Terms and Conditions</a>
   </main>
   <div id="work" hidden>
   <header class="top">
@@ -612,7 +615,7 @@ table.costs td.num,table.costs th.num{text-align:right;white-space:nowrap}table.
           <div class="sheet rg-sheet" id="rgSheet" aria-label="Letterhead preview"></div>
         </div>
       </div>
-      <label class="full chk"><input type="checkbox" id="rg-terms" required> I agree to the Terms and Privacy Policy</label>
+      <label class="full chk"><input type="checkbox" id="rg-terms" required> <span>I agree to the <a href="/terms" target="_blank" rel="noopener">Terms and Conditions</a></span></label>
       <p class="regerr full" id="regErr" role="alert"></p>
       <div class="row full"><button type="button" id="regCancel">Cancel</button><button class="primary" id="regSubmit">Create free account</button></div>
     </form>
@@ -1339,17 +1342,19 @@ $("#regForm").addEventListener("submit",e=>{ e.preventDefault();
   if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v("rg-email"))) miss.push("a valid work email");
   /* Same rule as strongPassword in lib/accounts.ts. */
   const pw=$("#rg-pass").value; if(pw.length<9||!/\d/.test(pw)||!/[^\p{L}\p{M}\p{N}\s]/u.test(pw)) miss.push("a password of at least 9 characters with a number and a symbol");
-  if(!$("#rg-terms").checked) miss.push("agreement to the Terms");
+  if(!$("#rg-terms").checked) miss.push("agreement to the Terms and Conditions");
   if(miss.length){ $("#regErr").textContent="Please add "+miss.join(", ")+"."; return; }
   const name=v("rg-first")+" "+v("rg-last"), det={first:v("rg-first"),last:v("rg-last"),company:v("rg-company"),role:$("#rg-role").value,phone:v("rg-phone"),email:v("rg-email"),...adr};
   registerAccount(name,det); });
+/* The version of /terms shown at registration. Same date as lib/terms.ts and public/terms.html. */
+const TERMS_VERSION="2026-12-28";
 async function registerAccount(name,det){
   const btn=$("#regForm button[type=submit]")||$("#regForm button.primary"); if(btn) btn.disabled=true;
-  const x=await acctApi("POST",{action:"register",email:det.email,password:$("#rg-pass").value,profile:Object.assign({name},det),company:profile});
+  const x=await acctApi("POST",{action:"register",email:det.email,password:$("#rg-pass").value,profile:Object.assign({name},det),company:profile,terms:TERMS_VERSION});
   if(btn) btn.disabled=false;
   if(dbOff(x)){ sendConfirmEmail(name,det); return; }
   if(x.d.error==="exists"){ $("#regErr").textContent="An account with this email already exists. Log in instead, or use \"Forgot user name or password?\" on the login screen."; return; }
-  if(!x.d.ok){ $("#regErr").textContent=x.d.error==="too_large"?"Your logo is too large. Please use a smaller image.":x.d.error==="weak_password"?"Your password needs at least 9 characters with a number and a symbol.":"We couldn't create your account right now. Please try again."; return; }
+  if(!x.d.ok){ $("#regErr").textContent=x.d.error==="too_large"?"Your logo is too large. Please use a smaller image.":x.d.error==="terms"?"Our Terms and Conditions were updated. Reload this page and register again.":x.d.error==="weak_password"?"Your password needs at least 9 characters with a number and a symbol.":"We couldn't create your account right now. Please try again."; return; }
   $("#rg-pass").value="";
   if(x.d.token){ useAccount(x.d.token,x.d.account); return; }
   sendConfirmEmail(name,det);

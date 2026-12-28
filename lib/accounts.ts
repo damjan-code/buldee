@@ -22,8 +22,12 @@ export function sql() {
       company jsonb,
       projects jsonb NOT NULL DEFAULT '[]'::jsonb,
       created_at timestamptz NOT NULL DEFAULT now(),
-      updated_at timestamptz NOT NULL DEFAULT now()
-    )`.then(() => undefined).catch((e) => { ready = null; throw e; });
+      updated_at timestamptz NOT NULL DEFAULT now(),
+      terms jsonb NOT NULL DEFAULT '[]'::jsonb
+    )`
+      // Each time the person agreed to the terms: [{version, at}], newest last. Tables made before it existed get it here.
+      .then(() => q`ALTER TABLE buldee_accounts ADD COLUMN IF NOT EXISTS terms jsonb NOT NULL DEFAULT '[]'::jsonb`)
+      .then(() => undefined).catch((e) => { ready = null; throw e; });
   }
   return { q, ready };
 }

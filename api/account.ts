@@ -1,11 +1,13 @@
 // Buldee accounts API (Postgres via DATABASE_URL; see lib/accounts.ts).
-// POST {action:"register", email, password, profile, company}  -> creates the account
+// POST {action:"register", email, password, profile, company, terms}  -> creates the account; terms is the
+//      version of /terms the person agreed to, saved with the time (lib/terms.ts)
 // POST {action:"login", email, password}                       -> { token, account }
 // GET  (Authorization: Bearer <token>)                         -> { account }
 // PUT  (Bearer) {profile?, company?, projects?, password?}     -> saves, returns { account }
 // Without a database it answers 503 not_configured and the page keeps working from the browser.
 import { json } from "../lib/anthropic.js";
 import { publicProjects } from "../lib/billing.js";
+import { TERMS_VERSION } from "../lib/terms.js";
 import { checkPassword, dbUrl, getAccount, hashPassword, makeSession, normEmail, readSession, sql, strongPassword, toAccount, validEmail } from "../lib/accounts.js";
 
 const emailOn = () => !!process.env.RESEND_API_KEY && !!process.env.BULDEE_EMAIL_FROM;
@@ -29,6 +31,8 @@ export async function POST(req: Request): Promise<Response> {
 
   if (b.action === "register") {
     if (!strongPassword(pw)) return json({ error: "weak_password" }, 400);
+    // Only the version now on /terms counts: a page left open since before a change has to be reloaded.
+    if (b.terms !== TERMS_VERSION) return json({ error: "terms" }, 400);
     const big = tooBig(b); if (big) return json({ error: "too_large", field: big }, 413);
     const old = await getAccount(email);
     if (old && old.pass_hash && (old.verified || !emailOn())) return json({ error: "exists" }, 409);
@@ -36,11 +40,13 @@ export async function POST(req: Request): Promise<Response> {
     const company = obj(b.company);
     const hash = await hashPassword(pw);
     const verified = !emailOn();
+    const agreed = JSON.stringify([{ version: TERMS_VERSION, at: new Date().toISOString() }]);
     const { q, ready } = sql(); await ready;
-    await q`INSERT INTO buldee_accounts (email, pass_hash, verified, profile, company)
-            VALUES (${email}, ${hash}, ${verified}, ${JSON.stringify(profile)}::jsonb, ${company ? JSON.stringify(company) : null}::jsonb)
+    await q`INSERT INTO buldee_accounts (email, pass_hash, verified, profile, company, terms)
+            VALUES (${email}, ${hash}, ${verified}, ${JSON.stringify(profile)}::jsonb, ${company ? JSON.stringify(company) : null}::jsonb, ${agreed}::jsonb)
             ON CONFLICT (email) DO UPDATE SET pass_hash = EXCLUDED.pass_hash, profile = EXCLUDED.profile,
-              company = COALESCE(EXCLUDED.company, buldee_accounts.company), updated_at = now()`;
+              company = COALESCE(EXCLUDED.company, buldee_accounts.company),
+              terms = buldee_accounts.terms || EXCLUDED.terms, updated_at = now()`;
     const a = await getAccount(email);
     // With email set up, the login only works after the confirmation link is clicked.
     return json({ ok: true, needsConfirm: !verified && !(a && a.verified), ...(a && a.verified ? { token: makeSession(email), account: publicAcct(a) } : {}) });
