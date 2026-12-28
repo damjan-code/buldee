@@ -1389,7 +1389,7 @@ async function setupRegPay(){
   $("#pvBalTop").onclick=e=>{ e.preventDefault(); $("#rgPay").scrollIntoView({behavior:"smooth",block:"start"}); }; showBalance();
   $("#rgPay").hidden=false;
   $("#rgPayFree").hidden=!(freeLeft()>0);
-  $("#rgPayTxt").textContent=`Add the card Buldee charges after your ${FREE_TAKEOFFS} free take offs: each run's ${BILLING.priceText}, charged when the run finishes. Nothing is charged now.`;
+  $("#rgPayTxt").textContent=`Add the card Buldee charges after your ${FREE_TAKEOFFS} free take offs: each run's cost and savings are shown under the Run Costs tab.`;
   const have=savedCard(); let tok=""; try{ tok=localStorage.getItem("buldee-billing")||""; }catch(e){}
   if(have&&tok){ rgCardDone(have); return; }
   if(rgPayMounted) return; rgPayMounted=true;
