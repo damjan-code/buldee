@@ -1,6 +1,6 @@
 // GET /api/run-status?id=sesn_... - where a run is, and its Excel file once done.
 import { checkAccess, client, configured, json } from "../lib/anthropic.js";
-import { billFromMeta, chargeRun, priceCents } from "../lib/billing.js";
+import { PRICING, billFromMeta, chargeRun, priceCents, publicBill } from "../lib/billing.js";
 import { liveCostCents } from "../lib/livecost.js";
 
 export async function GET(req: Request): Promise<Response> {
@@ -14,13 +14,15 @@ export async function GET(req: Request): Promise<Response> {
   const u = session.usage;
   const meta = (session as { metadata?: Record<string, string> }).metadata ?? {};
   const costCents = Number(u?.list_cost?.amount ?? 0) || 0;
-  // priceCents: what the person would be charged if the run ended now (paid runs only).
-  const usage = { costCents, activeSeconds: u?.active_seconds ?? 0, ...(meta.stripe_customer ? { priceCents: priceCents(costCents, meta.pricing) } : {}) };
+  // priceCents: the price if the run ended now. A run nobody pays for shows the price it would have had.
+  // Only prices go to the page, never the cost behind them (see publicBill in lib/billing.ts).
+  const price = (cents: number) => priceCents(cents, meta.stripe_customer ? meta.pricing : PRICING);
+  const usage = { activeSeconds: u?.active_seconds ?? 0, priceCents: price(costCents), charged: !!meta.stripe_customer };
   const out = (b: Record<string, unknown>) => json({ ...b, usage });
   // Still working: the cost includes the model requests finished so far, so the page's counter keeps up.
   const running = async (b: Record<string, unknown> = {}) => {
     const cents = await liveCostCents(id, session.agent.model.id, costCents, usage.activeSeconds, u?.server_tool_use?.web_search_requests ?? 0);
-    return json({ status: "running", ...b, usage: { ...usage, costCents: cents, ...(meta.stripe_customer ? { priceCents: priceCents(cents, meta.pricing) } : {}) } });
+    return json({ status: "running", ...b, usage: { ...usage, priceCents: price(cents) } });
   };
   // Stopped with the Stop button: no Excel file and no charge.
   if (meta.stopped) return out({ status: "failed", reason: "stopped" });
@@ -58,11 +60,11 @@ export async function GET(req: Request): Promise<Response> {
   if (!files.length) return out({ status: "finishing" });
   // Pay per run: charge the saved card the run's price, once. The Excel file is
   // released after the charge goes through (or right away when billing is off).
-  const bill = meta.stripe_customer ? await chargeRun(id, usage.costCents, meta) : billFromMeta(meta, usage.costCents);
-  if (bill.state === "declined") return out({ status: "payment_failed", bill });
+  const bill = meta.stripe_customer ? await chargeRun(id, costCents, meta) : billFromMeta(meta, costCents);
+  if (bill.state === "declined") return out({ status: "payment_failed", bill: publicBill(bill) });
   // When the run started and finished, so My projects can show how long it took.
   const timing = { startedAt: session.created_at, endedAt: idle && "processed_at" in idle ? idle.processed_at : null };
-  return out({ status: "done", files, bill, timing });
+  return out({ status: "done", files, bill: publicBill(bill), timing });
 }
 
 // Split test runs: how many trade groups the lead has handed out and how many have finished.

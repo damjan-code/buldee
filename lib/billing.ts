@@ -71,9 +71,6 @@ export const RUNS_PER_MONTH = envNumber("BULDEE_RUNS_PER_MONTH", 50, 1, 1000000)
 export const STRIPE_PERCENT = envNumber("BULDEE_STRIPE_PERCENT", 2.9, 0, 10);
 export const STRIPE_FIXED_CENTS = envNumber("BULDEE_STRIPE_FIXED_CENTS", 30, 0, 1000);
 
-// How the price is worked out, for the page and the card form ("each run's ...").
-export const PRICE_TEXT = `costs (AI, hosting and card processing) plus ${OVERHEAD_PERCENT}% overhead, then a ${MARKUP_PERCENT}% markup`;
-
 // Recorded on each run when it starts, so a run is charged by the price the person was shown.
 // Runs without it started under the earlier price: the Anthropic cost plus the markup.
 export const PRICING = "costs";
@@ -142,6 +139,20 @@ export type Bill = {
   message?: string;
 };
 type Meta = Record<string, string>;
+
+// Customers see what a run costs them, never how that price is set (Damjan 2026-12-27). Everything the
+// site sends to the page goes through these: no AI cost, overhead or markup. The admin page has the AI cost.
+export const publicBill = ({ state, chargeCents, fromBalanceCents, message }: Bill) => ({ state, chargeCents, fromBalanceCents, message });
+export function publicProjects(projects: unknown[]): unknown[] {
+  const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
+  return projects.map((p) => {
+    if (!isObj(p)) return p;
+    const out = { ...p };
+    if (isObj(p.bill)) { const { costCents, pricing, ...bill } = p.bill; out.bill = bill; }
+    if (isObj(p.usage)) { const { costCents, ...usage } = p.usage; out.usage = usage; }
+    return out;
+  });
+}
 
 export function billFromMeta(meta: Meta | undefined, costCents: number): Bill {
   const m = meta ?? {};
