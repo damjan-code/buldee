@@ -39,9 +39,9 @@ You were given one group of trade tabs. Do only those trades, to the full depth 
 1. **Shared prep, yourself, quickly.** List all job files with sizes. Extract the text of every PDF page into /mnt/session/work/text/ (one file per page). Map every page to its sheet number and save /mnt/session/work/sheet-map.json. Read the bid form, 01 10 00 and every addendum, and save the scope, by-others items, alternates and addendum changes to /mnt/session/work/scope.md. Fill the project information block (A1, A2, B5 to B11) as the skill says. Don't take off quantities in this step.
 2. **Hand out the trades, all at once.** In one turn, send a TRADE TASK to a copy of yourself for each group below, so they all work at the same time. Each message starts with "TRADE TASK", names the group letter and its tabs, and lists the job folder, the shared prep paths and the output folder /mnt/session/work/<group letter>/. Copies see none of your conversation, so put everything they need in the message.
    - A: Walls, Paint
-   - B: Flooring, ACT
+   - B: Flooring, Tile, ACT (flooring.md)
    - C: Doors-Hardware, Specialties-Equipment, Casework-Furnishings, Carpentry
-   - D: Demo, Concrete-Structural, Masonry, Metals, Thermal-Moisture
+   - D: Demo, Concrete-Structural, Masonry, Metals, Thermal-Moisture, Roofing (roofing.md)
    - E: Plumbing, Fire Protection, HVAC
    - F: Electrical, FA-Comm-Security, plus any trade in the drawings that no other group covers
    Leave a group out only when the job clearly has no work in any of its trades, and say so under Key Assumptions.
