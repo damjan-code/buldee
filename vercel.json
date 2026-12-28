@@ -39,6 +39,10 @@
       "destination": "/setup.html"
     },
     {
+      "source": "/terms",
+      "destination": "/terms.html"
+    },
+    {
       "source": "/admin",
       "destination": "/admin.html"
     }

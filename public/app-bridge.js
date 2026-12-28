@@ -126,6 +126,14 @@
     return fake;
   };
 
+  // Links that open a new tab (the terms, for one) go the same way, so a half-filled form isn't lost.
+  document.addEventListener("click", function (e) {
+    var a = e.target && e.target.closest && e.target.closest('a[target="_blank"][href]');
+    if (!a || e.defaultPrevented || /^(mailto|tel|sms|blob|data):/i.test(a.href)) return;
+    e.preventDefault();
+    window.open(a.href);
+  });
+
   /* ---------- 3. Stripe return (buldee://stripe-return?cs=...) ---------- */
   function finishStripe(search) {
     if (P.Browser) P.Browser.close().catch(function () {});
