@@ -57,6 +57,11 @@ export const RUN_BUDGET_CENTS = /^[1-9]\d*$/.test(process.env.BULDEE_RUN_BUDGET_
 
 export const client = new Anthropic(); // reads ANTHROPIC_API_KEY
 
+// Error text shown to customers never names the AI provider (Damjan 2026-12-27). The full message goes to the server log.
+export function publicReason(msg: string): string {
+  return /anthropic|claude/i.test(msg) ? "Buldee's run service isn't available right now. Please try again later" : msg;
+}
+
 export function json(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
     status,

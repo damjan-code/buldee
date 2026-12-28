@@ -705,7 +705,7 @@ const SAMPLES = {
   bid:[["A-101 First Floor Plan.pdf",4.2e6],["A-201 Reflected Ceiling Plan.pdf",3.1e6],["Specifications - Div 09 Finishes.pdf",7.8e6],["Existing classroom photo.jpg",2.4e6]],
   field:[["IMG_4410.jpg",2.9e6],["IMG_4411.jpg",3.1e6],["IMG_4415.jpg",2.7e6],["Field notes 11-25.txt",0.01e6]]
 };
-/* No file-count limit. 500 MB per file is the most the Anthropic Files API accepts. */
+/* No file-count limit. 500 MB per file is the most one stored file can be. */
 const MAX_FILES=Infinity, MAX_BYTES=500*1024*1024;
 
 let files = []; let view = null;
@@ -2196,7 +2196,7 @@ function outName(job,est){ return `${String(job||"Job").trim()} - ${est?"EST":"T
 function notReal(rec){ return !!rec&&!rec.live&&!rec.sample&&(rec.ids||[]).some(i=>i==="buldee-takeoff"||i==="estimate"); }
 function downloadProject(rec,btn){ if(rec&&rec.live) return liveDownload(rec,btn); if(rec) saveXlsx((rec.outs&&rec.outs[0])||"Buldee Estimate Template.xlsx",()=>buildWorkbook(rec),btn); }
 
-/* ---------- Live runs (real site only): Take Off runs the skill on Anthropic ---------- */
+/* ---------- Live runs (real site only): Take Off runs the skill ---------- */
 const FILEMAP=new Map();
 /* Files are looked up by name, so a second file with a name already in this job ("Drawings.pdf" from another
    folder, "image.jpg" from an iPhone) gets a number instead of replacing the first one. */
@@ -2321,7 +2321,7 @@ async function runLive(job,tool,markup,dlog){
   const tid=est?"estimate":daily?"dailylog":"buldee-takeoff", split=!est&&!daily&&SPLIT_TEST;
   const s=SKILLS.find(k=>k.id===tid);
   const card=document.createElement("div"); card.className="job-run";
-  card.innerHTML=`<h4><span>${s.name} <code class="skilltag">/${tid}</code></span><span class="runctl"><span class="pill next">Running</span><button class="stopbtn" type="button" disabled title="Stop is available while the run is working">Stop</button></span></h4><ul class="steps"><li class="active">${files.length?`Uploading ${files.length} file${files.length>1?"s":""}`:daily&&dlReuse&&dlReuse.inputs&&dlReuse.inputs.length?`Using the ${dlReuse.inputs.length} file${dlReuse.inputs.length>1?"s":""} uploaded for this job's take off`:"No photos or files to upload"}</li><li>${daily?"Writing the daily log and supplementary sheet on Anthropic (usually 3 to 10 minutes)":est?`Pricing the job at ${markup}% markup (runs the takeoff first if you didn't upload one; often 30 to 90 minutes)`:SPLIT_TEST?"Split take off (test): the lead agent reads the set, then trade agents work in parallel and their tabs are merged":"Running the takeoff on Anthropic (often 20 to 60 minutes)"}</li><li>${daily?"Saving the daily log as Word and PDF":"Saving the Excel file on the Buldee Estimate Template"}</li></ul><p class="sub" id="liveMsg" style="margin:8px 0 0"></p>`;
+  card.innerHTML=`<h4><span>${s.name} <code class="skilltag">/${tid}</code></span><span class="runctl"><span class="pill next">Running</span><button class="stopbtn" type="button" disabled title="Stop is available while the run is working">Stop</button></span></h4><ul class="steps"><li class="active">${files.length?`Uploading ${files.length} file${files.length>1?"s":""}`:daily&&dlReuse&&dlReuse.inputs&&dlReuse.inputs.length?`Using the ${dlReuse.inputs.length} file${dlReuse.inputs.length>1?"s":""} uploaded for this job's take off`:"No photos or files to upload"}</li><li>${daily?"Writing the daily log and supplementary sheet (usually 3 to 10 minutes)":est?`Pricing the job at ${markup}% markup (runs the takeoff first if you didn't upload one; often 30 to 90 minutes)`:SPLIT_TEST?"Split take off (test): the lead agent reads the set, then trade agents work in parallel and their tabs are merged":"Running the takeoff (often 20 to 60 minutes)"}</li><li>${daily?"Saving the daily log as Word and PDF":"Saving the Excel file on the Buldee Estimate Template"}</li></ul><p class="sub" id="liveMsg" style="margin:8px 0 0"></p>`;
   log.appendChild(card);
   const lis=card.querySelectorAll("li"), pill=card.querySelector(".pill"), msg=card.querySelector("#liveMsg"), stopB=card.querySelector(".stopbtn");
   const fail=t=>{ stopB.disabled=true; pill.className="pill off"; pill.textContent="Stopped"; msg.textContent=t; $("#run").disabled=false; };
@@ -2588,7 +2588,7 @@ async function liveDownload(rec,btn,idx){
 /* ---------- Daily Log (Damjan 2026-12-07: his /dailylog skill on the site) ----------
    Like the skill: project info and weather are filled in first and shown for corrections, then each
    remaining field is asked one at a time, then the whole log is shown for review. The answers go to the
-   Daily Log agent (anthropic/skills/dailylog), which builds the 5-page Word + PDF log with the supplementary sheet.
+   Daily Log agent, which builds the 5-page Word + PDF log with the supplementary sheet.
    Weather comes from the National Weather Service through /api/weather. */
 const DL_HEADER=[["number","Job number"],["address","Job address"],["owner","Owner / client"],["gc","General contractor"],["super","Superintendent"],["architect","Architect / engineer"],["scope","Contract or scope summary"],["report","Report No."]];
 const DL_WEATHER=[["conditions","Conditions"],["highF","High (°F)"],["lowF","Low (°F)"],["precip","Precipitation"],["wind","Wind"]];
