@@ -82,7 +82,8 @@ In Vercel add:
 | `BULDEE_OVERHEAD_PERCENT` | optional, defaults to `5` |
 | `BULDEE_VERCEL_MONTHLY_CENTS` | optional, defaults to `2000` ($20) |
 | `BULDEE_GITHUB_MONTHLY_CENTS` | optional, defaults to `0` |
-| `BULDEE_RUNS_PER_MONTH` | optional, defaults to `50`; the paid runs the two monthly bills are split over |
+| `BULDEE_HOSTING_MONTHLY_CENTS` | optional, defaults to `1616` ($16.16, an estimate for the Neon database and the buldee.ai domain). Only used for profit on the admin page; it does not change prices |
+| `BULDEE_RUNS_PER_MONTH` | optional, defaults to `50`; the runs the monthly bills are split over, in prices and on the admin page |
 | `BULDEE_STRIPE_PERCENT`, `BULDEE_STRIPE_FIXED_CENTS` | optional, default to `2.9` and `30` |
 | `BULDEE_SITE_URL` | optional, defaults to `https://buldee.ai` (where Stripe sends people back) |
 

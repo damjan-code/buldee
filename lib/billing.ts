@@ -21,6 +21,9 @@ export const publishableKey = (mode: Mode): string => {
   return [(process.env.STRIPE_LIVE_PUBLISHABLE_KEY ?? "").trim(), site].find((k) => k.startsWith("pk_live_")) ?? "";
 };
 
+// Payments made with a Stripe test key are practice: no money moves.
+export const testCards = (mode: Mode) => /^(sk|rk)_test_/.test(secretKey(mode));
+
 export const billingOn = (mode: Mode) => !!secretKey(mode);
 
 // Why card payments aren't working on /live, in words for the person setting it up; null when they are.
@@ -66,6 +69,9 @@ export const OVERHEAD_PERCENT = envNumber("BULDEE_OVERHEAD_PERCENT", 5, 0, 100);
 // Vercel and GitHub are monthly bills, so each paid run carries an equal share of them.
 export const VERCEL_MONTHLY_CENTS = envNumber("BULDEE_VERCEL_MONTHLY_CENTS", 2000, 0, 1000000);
 export const GITHUB_MONTHLY_CENTS = envNumber("BULDEE_GITHUB_MONTHLY_CENTS", 0, 0, 1000000);
+// Database and domain, for the admin page's profit only: in the price they are covered by the overhead.
+// Estimate: Neon Launch about $2.83 a month, buldee.ai about $159.99 a year.
+export const HOSTING_MONTHLY_CENTS = envNumber("BULDEE_HOSTING_MONTHLY_CENTS", 1616, 0, 1000000);
 export const RUNS_PER_MONTH = envNumber("BULDEE_RUNS_PER_MONTH", 50, 1, 1000000);
 // Stripe's fee on a US card: 2.9% of the charge plus $0.30.
 export const STRIPE_PERCENT = envNumber("BULDEE_STRIPE_PERCENT", 2.9, 0, 10);
