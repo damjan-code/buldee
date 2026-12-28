@@ -42,9 +42,36 @@ A Claude run of this skill on a real bid set (a high school art room renovation)
 - Read the bid form / scope of work to learn exactly what the contractor must install vs. what is by owner, by others, or alternates. Read every addendum and apply changes.
 
 ## 2. Do the takeoff
+### Precision and highlighted drawings: every other division (required)
+Every division without its own file here (`flooring.md`, `roofing.md`, `plumbing.md`) is measured as precisely, and shown on highlighted drawings the same way, as in `roofing.md`.
+
+**Measuring**
+1. **Zoom before placing any point.** Find corners on a 50-100 dpi overview, then place each point on a crop of that corner at 300 dpi or more, where a drawn line is at least 6-10 px thick. Never place a point from the overview.
+2. **The point goes on the corner itself:** the intersection of the centerlines of the two lines that meet there, off by at most half a line width. Never stop short of a corner or cut across it.
+3. **Trace the correct line.** Room areas (ceilings, paint, interior demo) follow the inside face of the walls. Slabs, footings, paving and building footprints follow their own drawn edge. Demo areas follow the demo keynote or hatch boundary. Measure demo and new work separately, even in the same place.
+4. **A point at every change of direction:** every jog, notch, angled edge and inside corner. No rounding or straightening. Close each outline on its first point.
+5. **Linear items** (walls, partitions, curbs, fences, pipe, duct, conduit, beams, trim) start and end on the exact corner or end point, with a point at every turn. Where two walls meet, don't count the corner twice.
+6. **Counted items** (doors, windows, fixtures, devices, equipment, specialties) are marked on the center of the symbol and numbered in sequence.
+7. **Keep the measurements:** list each outline's segment lengths in feet and inches, its perimeter LF and its area SF, plus the sheet and point coordinates so it can be rechecked.
+8. **Check against printed dimensions.** If a scaled length is off by more than 1%, fix the scale or the points before using it. Use the printed dimension where there is one, and mark the rest "scaled". Compare counts with the schedules and explain any difference.
+9. **Corner check image** for every measured area: small zoomed crops of each corner with a crosshair on the point, numbered in trace order. Small rooms on the same sheet can share one image. If a point is off the corner, move it and remeasure.
+
+**Highlighted drawings**
+1. **Every quantity is traceable to a highlighted drawing.** Areas are shaded semi-transparent with a thin dark traced edge, lines are traced in bold, and counted items are circled and numbered.
+2. **Write the quantity and unit on the image** next to each item ("ACT-1 - Room 104 - 947 SF", "W1 - 86 LF", "Type A lights - 24 EA").
+3. **Colors:** demolition in yellow. New work in red when there is one type, or one fixed color per type or system, the same on every image. Add a small color legend to each image.
+4. **Dark header band** on each image with the sheet number and what was taken off.
+5. **Point to the image** in each row's Basis column ("see image 3 - Partitions"). In tabs with no Basis column, put it in Notes.
+6. If a quantity comes from a schedule, detail or note, highlight that row, detail or note on its crop.
+7. Put the images on the trade's tab in column I, or to the right of the table where it is wider, with each corner check image after its drawing.
+8. **Before delivering:** every row with a measured or counted quantity has its highlighted image, and the totals on the images match the tab.
+
+Lump-sum and duration rows with nothing drawn (Division 01, bond, allowances, testing) don't need an image.
+
+### General rules
 - Go sheet by sheet through the drawings; read schedules and keynotes, not just plan graphics. Use the drawing scale to measure (LF, SF, SY, CY, EA, LS, etc.).
 - Put each item under its CSI division. Record the spec section or plan tag (e.g. "09 65 13 / RB-1", "Door 104A", "A-201 note 4") in the Spec / tag column.
-- Net qty = measured quantity. Qty incl. waste = net x (1 + waste). Default waste: flooring/tile/ACT/gypsum board 10%, carpet tile 5-10%, paint 5%, base/trim 5-10%, counted items (doors, fixtures, accessories) 0%. State the factor used.
+- Net qty = measured quantity. Qty incl. waste = net x (1 + waste). Default waste: scopes with their own file (flooring.md, roofing.md, plumbing.md) use that file's factors; ACT/gypsum board 10%, paint 5%, trim 5-10%, counted items (doors, fixtures, accessories) 0%. State the factor used.
 - Do not price anything: no unit prices, markup or price basis notes.
 - Never invent quantities you can't see. If a sheet is missing or unreadable, flag it in Key Assumptions instead of guessing.
 
@@ -125,8 +152,14 @@ At the bottom of the ACT tab, add a **Ceiling type totals** table: ceiling type 
 
 ### Roofing (Div 07) — follow `roofing.md`
 Follow **`roofing.md`** in this skill's directory for all roofing work (roof demo, roof wood, insulation and cover board, membrane, sheet metal and flashing, penetrations and accessories, masonry at the roof): measure the roof areas first, then fill a **Roofing** tab by its eight sections with the highlighted drawings, and link the Div 07 lines on the Summary to it. Roof demo and roof wood stay in Div 07. Quantities only.
+- **Thermal-Moisture tab** keeps only the Div 07 work that isn't roofing (wall insulation, air barriers, waterproofing, EIFS, firestopping, wall sealants).
+- **Count once:** masonry at the roof goes on the Roofing tab and not on Masonry. Roof drains go on either Roofing or Plumbing, following the spec section that covers them. State the choice in Key Assumptions.
 
-### Plumbing (Div 22) — full piping takeoff on a "Plumbing" tab
+### Plumbing (Div 22) — follow `plumbing.md`, on a "Plumbing" tab
+Follow **`plumbing.md`** in this skill's directory for which sheets and specs to read, its seven takeoff sections, its fitting and hanger formulas, its waste factors, the **Piping totals by system** table and the drawings. In this takeoff:
+- Where the project spec states a hanger spacing or insulation thickness, use the spec instead of the file's default.
+- Use the list below as a coverage check, so nothing in it is missed. Where it differs from `plumbing.md`, `plumbing.md` wins.
+
 Take off **all piping and associated accessories**, not just fixtures, from the plumbing plans, risers, details, schedules and spec sections (22 05 xx, 22 07 19, 22 11 16, 22 13 16 etc.). Sections on the tab:
 1. **Fixtures & equipment** by tag with make/model (sinks, lavs, WCs, eyewash, EWC, water heaters, pumps, mixing valves).
 2. **Piping by system, size and material** – CW, HW, HWR, sanitary, vent, gas, storm, condensate – measured on the plans at scale plus risers/drops to fixtures; one row per system + size + material.
@@ -168,7 +201,7 @@ Insert a row named **BOND** immediately below the "Total Division 01 - General R
 Besides Summary, the workbook gets **one tab per trade**, each with its own takeoff table (**Item | Spec / tag | Basis | Net qty | Waste % | Qty incl. waste | Unit**) and the marked-up drawings it was taken from: **Walls · Flooring · Tile · ACT · Paint · Roofing · Demo · Concrete-Structural · Masonry · Metals · Carpentry · Thermal-Moisture · Doors-Hardware · Specialties-Equipment · Casework-Furnishings · Fire Protection · Plumbing · HVAC · Electrical · FA-Comm-Security**. A trade with no drawings still gets its tab with a red note saying so. Summary lines link to the trade tabs.
 
 ### Drawing renderings (all trade tabs)
-- Render sheets with `pdftoppm` (90–110 dpi), crop to the area taken off and mark up with PIL: areas shaded semi-transparent per type with a label; linear items traced in a bold color per type/system (CW blue, HW red, HWR orange); counted items circled and numbered; every image gets a dark header band with the sheet number and what was taken off.
+- Follow the highlighted-drawing standard in section 2. Render sheets with `pdftoppm` (110–160 dpi), crop to the area taken off and mark up with PIL: areas shaded semi-transparent per type with a label; linear items traced in a bold color per type/system (CW blue, HW red, HWR orange); counted items circled and numbered; every image gets a dark header band with the sheet number and what was taken off.
 - Keep crops at least ~760 px wide so the header fits; save as JPEG quality ~72, 700–1100 px wide.
 - Insert with `openpyxl.drawing.image.Image`: per-room images on that room's row (set the row height to fit), other images stacked in column I with a caption cell above each.
 - If a sheet has no searchable text (common on MEP sheets), say so and count visually from the rendering.
