@@ -5,12 +5,13 @@
 // PUT  (Bearer) {profile?, company?, projects?, password?}     -> saves, returns { account }
 // Without a database it answers 503 not_configured and the page keeps working from the browser.
 import { json } from "../lib/anthropic.js";
+import { publicProjects } from "../lib/billing.js";
 import { checkPassword, dbUrl, getAccount, hashPassword, makeSession, normEmail, readSession, sql, strongPassword, toAccount, validEmail } from "../lib/accounts.js";
 
 const emailOn = () => !!process.env.RESEND_API_KEY && !!process.env.BULDEE_EMAIL_FROM;
 const size = (v: unknown) => JSON.stringify(v ?? null).length;
 const obj = (v: unknown) => (v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : null);
-const publicAcct = (a: Awaited<ReturnType<typeof getAccount>>) => (a ? { email: a.email, verified: a.verified, profile: a.profile, company: a.company, projects: a.projects } : null);
+const publicAcct = (a: Awaited<ReturnType<typeof getAccount>>) => (a ? { email: a.email, verified: a.verified, profile: a.profile, company: a.company, projects: publicProjects(a.projects) } : null);
 
 function tooBig(b: Record<string, unknown>): string | null {
   if (b.profile !== undefined && size(b.profile) > 150_000) return "profile";
@@ -83,5 +84,6 @@ export async function PUT(req: Request): Promise<Response> {
   }
   const rows = await q`SELECT * FROM buldee_accounts WHERE email = ${email}`;
   if (!rows[0]) return json({ error: "signed_out" }, 401);
-  return json({ ok: true, account: toAccount(rows[0]) });
+  const a = toAccount(rows[0]);
+  return json({ ok: true, account: { ...a, projects: publicProjects(a.projects) } });
 }

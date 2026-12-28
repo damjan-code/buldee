@@ -7,11 +7,11 @@
 //   (also saves the card). GET ?cs= then credits the balance once.
 //   If the page already has a billing token (x-buldee-billing), the new card goes on the same customer.
 // GET  /api/billing?cs=cs_...           -> { token, card }  after Checkout returns: makes that card the default.
-// GET  /api/billing                     -> { on, markupPercent, priceText, card }  card is null until one is saved.
+// GET  /api/billing                     -> { on, card, balanceCents }  card is null until one is saved.
 import type Stripe from "stripe";
 import { checkAccess, json } from "../lib/anthropic.js";
 import {
-  MARKUP_PERCENT, PRICE_TEXT, TOPUP_MAX_CENTS, TOPUP_MIN_CENTS, balanceCents, billingOn, billingToken, customerFromReq, defaultCard, liveProblem, publishableKey, siteUrl, stripe,
+  TOPUP_MAX_CENTS, TOPUP_MIN_CENTS, balanceCents, billingOn, billingToken, customerFromReq, defaultCard, liveProblem, publishableKey, siteUrl, stripe,
 } from "../lib/billing.js";
 import { modeOf } from "../lib/live.js";
 
@@ -49,7 +49,7 @@ export async function POST(req: Request): Promise<Response> {
     });
     return json({ url: cs.url });
   }
-  const note = { submit: { message: `Buldee charges this card after each run finishes: the run's ${PRICE_TEXT}. Nothing is charged now.` } };
+  const note = { submit: { message: `Buldee charges this card after each run finishes. You see the price while it runs. Nothing is charged now.` } };
   const pk = publishableKey(mode);
   if (body.embedded && /^pk_(test|live)_/.test(pk)) {
     const cs = await s.checkout.sessions.create({
@@ -111,7 +111,7 @@ export async function GET(req: Request): Promise<Response> {
   }
   const cus = customerFromReq(req);
   return json({
-    on: true, markupPercent: MARKUP_PERCENT, priceText: PRICE_TEXT,
+    on: true,
     card: cus ? await defaultCard(cus, mode).catch(() => null) : null,
     balanceCents: cus ? await balanceCents(cus, mode).catch(() => 0) : 0,
   });

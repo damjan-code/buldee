@@ -714,7 +714,7 @@ let files = []; let view = null;
 const $ = s => document.querySelector(s);
 const fmt = b => b>=1e6 ? (b/1e6).toFixed(1)+" MB" : Math.max(1,Math.round(b/1e3))+" KB";
 
-/* Pay per run: set when the site charges cards ({markupPercent, priceText}); null when billing is off. */
+/* Pay per run: set when the site charges cards; null when billing is off. */
 let BILLING=null;
 const FREE_TAKEOFFS=3; let freeUsed=0, demoUsed=false, isSample=false;
 try{ freeUsed=parseInt(localStorage.getItem("buldee-free-used")||"",10)||(localStorage.getItem("buldee-demo-used")==="1"?1:0); }catch(e){}
@@ -1595,9 +1595,9 @@ function fillProfile(){
   $("#pvSaved").textContent="";
   const rd=regDone(); $("#pvUpPanel").hidden=!rd; $("#pvRegNote").hidden=rd; document.querySelector(".pv-grid").classList.toggle("solo",!rd);
   $("#pvCard").innerHTML=cardHTML(); wireFace(); $("#pvEdit").onclick=()=>setEdit(true); setEdit(!rd);
-  { const n=freeLeft(), paid=BILLING?`After that, each run is charged to your card when it finishes: its ${BILLING.priceText}.`:"";
+  { const n=freeLeft(), paid=BILLING?`After that, each run is charged to your card when it finishes.`:"";
     $("#pvPlanPill").className="pill "+(n||BILLING?"rec":"next"); $("#pvPlanPill").textContent=n?`${n} free take off${n>1?"s":""} left`:BILLING?"Pay per run":"Free take offs used";
-    $("#pvPlanTxt").textContent=n?`You have ${n} of ${FREE_TAKEOFFS} free take offs left. ${paid}`.trim():BILLING?`Each run is charged to your card when it finishes: its ${BILLING.priceText}.`:"You have used your free take offs."; }
+    $("#pvPlanTxt").textContent=n?`You have ${n} of ${FREE_TAKEOFFS} free take offs left. ${paid}`.trim():BILLING?`Each run is charged to your card when it finishes.`:"You have used your free take offs."; }
   $("#pvSheet").innerHTML=sheetHTML(profile||{});
   liveReady().then(setupRegPay);
   $("#pvTplTxt").textContent = profile ? `Saved for ${profile.name||"your company"}.` : "Not set up yet. Add your logo and contact details so they go on your outputs.";
@@ -2253,15 +2253,15 @@ function codeHeader(){ let c="",b=""; try{ c=localStorage.getItem("buldee-code")
 async function ensureCard(lead){
   let d=null; try{ d=await fetch("/api/billing",{cache:"no-store",headers:codeHeader()}).then(r=>r.ok?r.json():null); }catch(e){}
   if(!d || !d.on || d.card || d.balanceCents>0) return true;
-  return askCard(d.priceText,"",lead);
+  return askCard("",lead);
 }
 const money=c=>(c<0?"-$":"$")+(Math.abs(c||0)/100).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
-function askCard(price,why,lead){
+function askCard(why,lead){
   return new Promise(res=>{
     const log=$("#log"); log.innerHTML="";
     const box=document.createElement("div"); box.className="job-run";
     box.innerHTML=`<h4><span>${why?"Update your card":"Add a card"}</span></h4><p class="sub" style="margin:4px 0 10px"></p><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button class="primary" type="button">${why?"Use another card":"Add a card"}</button><button type="button">Cancel</button></div><p class="sub cardMsg" style="margin:8px 0 0"></p>`;
-    box.querySelector("p").textContent=(why?why+" ":"")+`${why||lead?lead||"":`You've used your ${FREE_TAKEOFFS} free take offs${freeLeft()?" (Estimate runs are always paid)":""}. `}Buldee is pay per run: when a job finishes, your card is charged that run's ${price}. You see the price so far while it runs. Nothing is charged now.`;
+    box.querySelector("p").textContent=(why?why+" ":"")+`${why||lead?lead||"":`You've used your ${FREE_TAKEOFFS} free take offs${freeLeft()?" (Estimate runs are always paid)":""}. `}Buldee is pay per run: your card is charged when a job finishes. You see the price so far while it runs. Nothing is charged now.`;
     log.appendChild(box); box.scrollIntoView({block:"center",behavior:"smooth"});
     const [go,cancel]=box.querySelectorAll("button"), cm=box.querySelector(".cardMsg");
     // card-saved.html (opened by Stripe in the other tab) writes buldee-card-at when a card is saved.
@@ -2399,7 +2399,7 @@ const OUTSOURCED_SHARE=0.5;
 function outsourcedCents(){ return Math.round(estimatorCents()*OUTSOURCED_SHARE); }
 function fillRunCosts(pr){
   const box=$("#pvCosts"); if(!box) return;
-  $("#pvCostTxt").textContent=`Buldee cost is what you paid for the run: its ${BILLING?BILLING.priceText:"costs plus Buldee's markup"}, paid from your prepaid balance first, then your card through Stripe. Actual estimator cost is what the same job costs with an estimator: about $120,000 a year at 40 hours a week and 3 to 5 job estimates a week, so about ${money(estimatorCents())} per job. Outsourced estimator cost is half of that, about ${money(outsourcedCents())} per job. Saves is the actual estimator cost minus the Buldee cost.`;
+  $("#pvCostTxt").textContent=`Buldee cost is what you paid for the run, from your prepaid balance first, then your card through Stripe. Actual estimator cost is what the same job costs with an estimator: about $120,000 a year at 40 hours a week and 3 to 5 job estimates a week, so about ${money(estimatorCents())} per job. Outsourced estimator cost is half of that, about ${money(outsourcedCents())} per job. Saves is the actual estimator cost minus the Buldee cost.`;
   const runs=pr.filter(x=>x.live&&!x.sample);
   if(!runs.length){ box.innerHTML='<p class="empty">No runs yet. Each take off or estimate you run shows up here with its cost.</p>'; return; }
   let tB=0,tE=0,tO=0;
@@ -2410,7 +2410,7 @@ function fillRunCosts(pr){
     else if(x.free){ paid=0; how="Free take off"; }
     else if(x.status==="payment_failed"){ cost=money(b.chargeCents||0); how="Payment needed"; }
     else if(x.status==="failed"){ how="Stopped, not charged"; }
-    else { const sf=u.priceCents||u.costCents; cost=sf?money(sf)+" so far":""; how="Running"; }
+    else { const sf=u.priceCents; cost=sf?money(sf)+" so far":""; how="Running"; }
     let ec="", oc="", sv="";
     if(paid!=null&&(x.ids||[]).includes("dailylog")){ cost=money(paid); paid=null; }
     if(paid!=null){ const e=estimatorCents(), o=outsourcedCents(); cost=money(paid); ec=money(e); oc=money(o); sv=money(e-paid); tB+=paid; tE+=e; tO+=o; }
@@ -2419,10 +2419,10 @@ function fillRunCosts(pr){
 }
 function billText(b){
   if(!b||b.state==="none") return "";
-  if(b.state==="paid"){ const pct=BILLING?BILLING.markupPercent:30, fb=b.fromBalanceCents||0, base=b.pricing==="costs"?`(AI cost ${money(b.costCents)}, plus hosting and card processing, overhead and markup)`:`(AI cost ${money(b.costCents)} plus ${pct}%)`;
-    if(fb>=b.chargeCents) return `Paid ${money(b.chargeCents)} from your Buldee balance ${base}.`;
-    if(fb>0) return `Paid ${money(b.chargeCents)} ${base}: ${money(fb)} from your balance, ${money(b.chargeCents-fb)} charged to your card.`;
-    return `Charged ${money(b.chargeCents)} to your card ${base}.`; }
+  if(b.state==="paid"){ const fb=b.fromBalanceCents||0;
+    if(fb>=b.chargeCents) return `Paid ${money(b.chargeCents)} from your Buldee balance.`;
+    if(fb>0) return `Paid ${money(b.chargeCents)}: ${money(fb)} from your balance, ${money(b.chargeCents-fb)} charged to your card.`;
+    return `Charged ${money(b.chargeCents)} to your card.`; }
   if(b.state==="waived") return `No charge: this run cost under $0.50.`;
   return "";
 }
@@ -2440,7 +2440,7 @@ function payFail(runId,b,ui){
 async function retryPay(runId,why){
   // If they've added funds since, try the balance first; otherwise ask for another card.
   let d=null; try{ d=await fetch("/api/billing",{cache:"no-store",headers:codeHeader()}).then(r=>r.ok?r.json():null); }catch(e){}
-  if(!(d&&d.balanceCents>0) && !(await askCard(BILLING?BILLING.priceText:"costs plus Buldee's markup",why))) return;
+  if(!(d&&d.balanceCents>0) && !(await askCard(why))) return;
   updateRun(runId,{status:"running"});
   const log=$("#log"); log.innerHTML="";
   const card=document.createElement("div"); card.className="job-run";
@@ -2500,10 +2500,10 @@ function rollCost(el,cents){
 /* "Running for 9 min · $1.24 used so far." The parts stay in place between updates so the cost can roll. */
 function liveLine(m,min,d){
   if(!m.querySelector(".odo")) m.innerHTML='<span class="lv-t"></span><span class="lv-c" hidden> · <b class="odo"></b> <span class="lv-w"></span></span>. You can leave this page: the job is in <a href="#profile">My projects</a>.';
-  const u=d.usage||{}, w=d.workers, c=u.priceCents||u.costCents||0;
+  const u=d.usage||{}, w=d.workers, c=u.priceCents||0;
   m.querySelector(".lv-t").textContent=`Running for ${min} min`+(w&&w.total?` · Trade agents: ${w.done} of ${w.total} done`:"");
   if(!c) return;
-  m.querySelector(".lv-w").textContent=u.priceCents?"so far, charged when done":"used so far";
+  m.querySelector(".lv-w").textContent=u.charged?"so far, charged when done":"so far, not charged to you";
   m.querySelector(".lv-c").hidden=false; rollCost(m.querySelector(".odo"),c);
 }
 async function pollRun(runId,cb){

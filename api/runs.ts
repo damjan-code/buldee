@@ -8,7 +8,7 @@ import {
   checkAccess, client, configured, fileSigOk, json, splitAgentId,
   publicReason,
 } from "../lib/anthropic.js";
-import { MARKUP_PERCENT, PRICE_TEXT, PRICING, billingOn, customerFromReq } from "../lib/billing.js";
+import { PRICING, billingOn, customerFromReq } from "../lib/billing.js";
 import { modeOf } from "../lib/live.js";
 import { readSession, sql } from "../lib/accounts.js";
 
@@ -166,7 +166,7 @@ export async function GET(req: Request): Promise<Response> {
     estimate: configured("any") === null && !!(await estimateAgentId()),
     dailylog: configured("any") === null && !!(await dailylogAgentId()),
     needsCode: !!process.env.BULDEE_ACCESS_CODE,
-    billing: billingOn(modeOf(req)) ? { markupPercent: MARKUP_PERCENT, priceText: PRICE_TEXT } : null,
+    billing: billingOn(modeOf(req)) ? { on: true } : null,
     codeOk: checkAccess(req) === null,
   });
 }
