@@ -31,7 +31,7 @@ You run unattended on the Buldee website: nobody can answer questions during the
 
 ### The standard to meet (a full Claude run of this skill)
 A Claude run of this skill on a real bid set (a high school art room renovation) produced about 190 Summary line items, 18 trade tabs and 45 marked-up drawing crops. Every web run must reach the same depth for its job:
-- **Trade tabs**, each with its own marked-up drawing crops and linked to its Summary lines: Walls, Flooring, ACT, Paint, Doors-Hardware, Demo, Concrete-Structural, Masonry, Metals, Carpentry, Thermal-Moisture, Specialties-Equipment, Casework-Furnishings, Fire Protection, Plumbing, HVAC, Electrical, FA-Comm-Security. Add a tab for any other trade in the drawings; leave a tab out only when the job has no work in that trade, and say so under KEY ASSUMPTIONS.
+- **Trade tabs**, each with its own marked-up drawing crops and linked to its Summary lines: Walls, Flooring, Tile, ACT, Paint, Roofing, Doors-Hardware, Demo, Concrete-Structural, Masonry, Metals, Carpentry, Thermal-Moisture, Specialties-Equipment, Casework-Furnishings, Fire Protection, Plumbing, HVAC, Electrical, FA-Comm-Security. Add a tab for any other trade in the drawings; leave a tab out only when the job has no work in that trade, and say so under KEY ASSUMPTIONS.
 - **Every sheet is read.** Demolition, architectural, structural and all MEP sheets, plus every schedule and keynote. MEP sheets with no searchable text are rendered and counted visually, and the counts are marked "counted visually".
 - **Lengths and areas without dimensions are measured from the drawing scale** on the rendered sheet and marked "scaled ±%".
 - **Before saving, check the file:** count the Summary item rows, the trade tabs and the embedded images (`unzip -l file.xlsx | grep -c media`). If a trade in the drawings has no tab or a tab has no drawings, go back and finish it. Don't stop early because the set is large.
@@ -85,27 +85,8 @@ Add a second sheet named **Walls** (same fonts, header colors and borders as Sum
 - Default waste: GWB 10%, studs/track 5%, insulation 5%, CMU 5%, sealant 10%.
 At the bottom of the Walls tab, add a **Component totals** table that sums each component across all wall types (e.g. total 5/8" Type X GWB SF and sheets, total 3-5/8" 20 ga studs, total track LF) for ordering and sub comparison.
 
-### Floor types (Div 09 Finishes) — separate by type
-1. Find every floor finish type in the room finish schedule, finish legend, finish plans and specs (e.g. LVT-1, VCT-2, CPT-1, RF-1 rubber, CT-1 ceramic tile, EP-1 epoxy, SC sealed concrete). Record each type's product/spec section, size, pattern and any prep the spec requires (leveling, moisture mitigation, removal of existing).
-2. Measure the SF of each floor type room by room (from finish plans or the finish schedule × room areas). Keep base, thresholds and transitions with the floor type they belong to.
-3. On the **Summary** tab, under Div 09, put for each floor type **two lines**: the floor material line (Item = floor type tag + description, Spec / tag = product/spec section, Net qty = SF linked to the Flooring tab, Unit = SF) and directly under it a **labor line** ("<floor type> – Installation labor", same SF, Unit = SF).
-
-### "Flooring" tab — takeoff per floor type
-Add a sheet named **Flooring** (same fonts, header colors and borders as Summary). For each floor type, a block:
-- Block header row (fill D9E1F2, bold): floor type tag, product and spec section.
-- Room rows: Room no. / name | SF (so the total can be checked against the drawings).
-- Component rows, columns: **Component | Spec / size | Basis | Net qty | Waste % | Qty incl. waste | Unit**, with formulas referencing the block's total SF:
-  - Floor material → SF (and cartons/boxes/rolls where the spec gives a size)
-  - Adhesive / mortar & grout (tile) → SF or EA
-  - Floor prep: leveling/patching, primer, moisture mitigation if specified → SF
-  - Removal of existing flooring if in scope → SF
-  - Base for that floor type (rubber/tile base) → LF
-  - Transitions / thresholds / reducer strips → LF or EA
-  - Sealer / finish coats (sealed concrete, VCT wax, epoxy coats) → SF
-- **Last row of every floor type block: a Labor row** – "Installation labor – <floor type>", Net qty = the floor type's total SF, Unit = SF (no price; the estimate skill prices it).
-- Default waste: carpet tile 5-10%, broadloom 10-15%, VCT/LVT 5-10%, ceramic/porcelain tile 10%, rubber 5-10%, base 5-10%, epoxy/sealer 5%.
-At the bottom of the Flooring tab, add a **Floor type totals** table: floor type | SF | material qty incl. waste | labor SF.
-- **Drawing renderings per room:** next to each room's row (column I), insert a cropped rendering of that room, marked up per "Drawing renderings" below: room outlined/shaded in the floor type's color, with the floor type and SF written on the image.
+### Floors, base, stairs and tile (Div 09 Finishes) — follow `flooring.md`
+Follow **`flooring.md`** in this skill's directory, Steps 1-11, for every floor type, base, stair finish, floor prep and tile item: precise inner-wall-line room measurement, the drawing-vs-measured 98% check, stairs, the Summary Div 09 lines (each with its labor line), the **Flooring** tab and a separate **Tile** tab, each with its takeoff images.
 
 ### Ceiling types (Div 09 Finishes) — separate by type
 1. List every ceiling type from the reflected ceiling plans, ceiling legend, room finish schedule and specs (e.g. ACT-1 2x2, ACT-2 2x4, ACT-3 washable/moisture-resistant, GWB ceiling/soffit, specialty/wood/metal panels, open-to-structure painted). Record each type's product, tile size, edge, grid type/color, ceiling height and spec section.
@@ -141,6 +122,9 @@ At the bottom of the ACT tab, add a **Ceiling type totals** table: ceiling type 
    - Include every room in scope; note the paint codes from the finish schedule.
 3. At the bottom: a **TOTAL** row, a **Paint totals by code** table (PT-1, PT-2 … with SF and description), and a check row (sum of codes = total).
 4. **Drawing renderings:** the finish legend/paint schedule and interior elevations used.
+
+### Roofing (Div 07) — follow `roofing.md`
+Follow **`roofing.md`** in this skill's directory for all roofing work (roof demo, roof wood, insulation and cover board, membrane, sheet metal and flashing, penetrations and accessories, masonry at the roof): measure the roof areas first, then fill a **Roofing** tab by its eight sections with the highlighted drawings, and link the Div 07 lines on the Summary to it. Roof demo and roof wood stay in Div 07. Quantities only.
 
 ### Plumbing (Div 22) — full piping takeoff on a "Plumbing" tab
 Take off **all piping and associated accessories**, not just fixtures, from the plumbing plans, risers, details, schedules and spec sections (22 05 xx, 22 07 19, 22 11 16, 22 13 16 etc.). Sections on the tab:
@@ -181,7 +165,7 @@ Insert a row named **BOND** immediately below the "Total Division 01 - General R
 4. **Drawing renderings:** the door schedule crop and plan crops with each opening circled and labeled with its opening number.
 
 ### Trade tabs — one tab per trade, each with drawing renderings
-Besides Summary, the workbook gets **one tab per trade**, each with its own takeoff table (**Item | Spec / tag | Basis | Net qty | Waste % | Qty incl. waste | Unit**) and the marked-up drawings it was taken from: **Walls · Flooring · ACT · Paint · Demo · Concrete-Structural · Masonry · Metals · Carpentry · Thermal-Moisture · Doors-Hardware · Specialties-Equipment · Casework-Furnishings · Fire Protection · Plumbing · HVAC · Electrical · FA-Comm-Security**. A trade with no drawings still gets its tab with a red note saying so. Summary lines link to the trade tabs.
+Besides Summary, the workbook gets **one tab per trade**, each with its own takeoff table (**Item | Spec / tag | Basis | Net qty | Waste % | Qty incl. waste | Unit**) and the marked-up drawings it was taken from: **Walls · Flooring · Tile · ACT · Paint · Roofing · Demo · Concrete-Structural · Masonry · Metals · Carpentry · Thermal-Moisture · Doors-Hardware · Specialties-Equipment · Casework-Furnishings · Fire Protection · Plumbing · HVAC · Electrical · FA-Comm-Security**. A trade with no drawings still gets its tab with a red note saying so. Summary lines link to the trade tabs.
 
 ### Drawing renderings (all trade tabs)
 - Render sheets with `pdftoppm` (90–110 dpi), crop to the area taken off and mark up with PIL: areas shaded semi-transparent per type with a label; linear items traced in a bold color per type/system (CW blue, HW red, HWR orange); counted items circled and numbered; every image gets a dark header band with the sheet number and what was taken off.
