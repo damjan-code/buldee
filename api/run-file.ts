@@ -1,5 +1,5 @@
 // GET /api/run-file?id=sesn_...&file=file_... - download a run's Excel file.
-import { checkAccess, client, configured, json } from "../lib/anthropic.js";
+import { checkAccess, client, configured, json, publicReason } from "../lib/anthropic.js";
 import { billFromMeta } from "../lib/billing.js";
 
 export async function GET(req: Request): Promise<Response> {
@@ -15,7 +15,7 @@ export async function GET(req: Request): Promise<Response> {
     // Say what went wrong, so the page can tell the person instead of a bare "couldn't open".
     console.error("run-file failed", id, fileId, e);
     const status = (e as { status?: number }).status;
-    return json({ error: "download_failed", detail: String((e as Error)?.message ?? e).slice(0, 300) }, status && status >= 400 && status < 600 ? status : 502);
+    return json({ error: "download_failed", detail: publicReason(String((e as Error)?.message ?? e).slice(0, 300)) }, status && status >= 400 && status < 600 ? status : 502);
   }
 }
 

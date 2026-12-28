@@ -6,6 +6,7 @@ import { toFile } from "@anthropic-ai/sdk";
 import {
   AGENT_ID, estimateAgentId, dailylogAgentId, ENVIRONMENT_ID, RUN_BUDGET_CENTS,
   checkAccess, client, configured, fileSigOk, json, splitAgentId,
+  publicReason,
 } from "../lib/anthropic.js";
 import { MARKUP_PERCENT, PRICE_TEXT, PRICING, billingOn, customerFromReq } from "../lib/billing.js";
 import { modeOf } from "../lib/live.js";
@@ -40,7 +41,7 @@ export async function POST(req: Request): Promise<Response> {
     const err = e as { status?: number; message?: string; error?: { error?: { message?: string } } };
     const msg = String(err?.error?.error?.message || err?.message || "unknown error").replace(/\s+/g, " ").slice(0, 300);
     console.error("runs: start failed", err?.status, msg);
-    return json({ error: "start_failed", status: err?.status ?? null, detail: msg }, 502);
+    return json({ error: "start_failed", status: err?.status ?? null, detail: publicReason(msg) }, 502);
   }
 }
 
